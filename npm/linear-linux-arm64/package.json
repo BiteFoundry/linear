@@ -1,0 +1,20 @@
+{
+  "name": "@bitefoundry/linear-linux-arm64",
+  "version": "0.1.0",
+  "description": "Prebuilt linear binary for Linux arm64",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BiteFoundry/linear.git",
+    "directory": "npm/linear-linux-arm64"
+  },
+  "license": "MIT",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin"
+  ]
+}

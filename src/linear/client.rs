@@ -1,0 +1,439 @@
+//! Async Linear GraphQL HTTP client with corporate extra-CA TLS trust, rate-limit tracking,
+//! and 429 exponential backoff.
+
+use std::{
+    sync::{Arc, Mutex, RwLock},
+    time::{Duration, Instant},
+};
+
+use anyhow::{Context, Result};
+use bitefoundry_runtime::{
+    sync::{parse_retry_after_secs, ErrorBackoffState},
+    tls::{annotate_tls_error, client_builder},
+};
+use reqwest::header::HeaderMap;
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
+use tracing::{debug, warn};
+
+use super::{
+    mutations::{
+        build_create_issue_mutation, build_update_issue_mutation, create_issue_variables,
+        update_issue_variables, MUTATION_COMMENT_CREATE, MUTATION_ISSUE_ARCHIVE,
+    },
+    queries::{
+        build_issue_detail_query, build_list_issues_query, QUERY_VIEWER_AND_ORG,
+        QUERY_WORKSPACE_METADATA,
+    },
+    types::{
+        CommentCreateData, GraphQlError, GraphQlRequest, GraphQlResponse, IssueArchiveData,
+        IssueDetailData, IssueMutationData, IssuePage, IssuesPageData, PageInfo, ViewerOrgData,
+        WorkspaceMetadataData,
+    },
+};
+use crate::{
+    auth::LinearAuthManager,
+    config::AppConfig,
+    models::{
+        CodedError, CreateIssueInput, IssueDetail, LinearComment, LinearIssue, RateLimitSnapshot,
+        UpdateIssueInput, ViewerContext, WorkspaceMetadata,
+    },
+};
+
+const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const DEFAULT_BACKOFF_BASE_MS: u64 = 2_000;
+
+/// Async Linear GraphQL API client.
+#[derive(Clone)]
+pub struct LinearClient {
+    http: reqwest::Client,
+    endpoint: String,
+    auth: LinearAuthManager,
+    rate_limit: Arc<RwLock<RateLimitSnapshot>>,
+    backoff: Arc<Mutex<ErrorBackoffState>>,
+}
+
+impl LinearClient {
+    /// Builds a [`LinearClient`] using the configured endpoint and `bitefoundry-runtime::tls`.
+    pub fn new(cfg: &AppConfig, auth: LinearAuthManager) -> Result<Self> {
+        let endpoint = cfg.resolved_api_base_url();
+        Self::with_endpoint(cfg, auth, endpoint)
+    }
+
+    /// Builds a [`LinearClient`] targeting an explicit GraphQL `endpoint` (useful for mock tests).
+    pub fn with_endpoint(
+        cfg: &AppConfig,
+        auth: LinearAuthManager,
+        endpoint: impl Into<String>,
+    ) -> Result<Self> {
+        let http = client_builder(&cfg.tls_extra_ca_config())?
+            .timeout(DEFAULT_REQUEST_TIMEOUT)
+            .build()
+            .context("Failed to construct Linear HTTP client")?;
+        Ok(Self {
+            http,
+            endpoint: endpoint.into(),
+            auth,
+            rate_limit: Arc::new(RwLock::new(RateLimitSnapshot::default())),
+            backoff: Arc::new(Mutex::new(ErrorBackoffState::new(DEFAULT_BACKOFF_BASE_MS))),
+        })
+    }
+
+    /// Returns the active GraphQL endpoint URL.
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    /// Returns the latest observed Linear API rate-limit and complexity budget headers.
+    pub fn rate_limit_snapshot(&self) -> RateLimitSnapshot {
+        self.rate_limit
+            .read()
+            .map(|guard| guard.clone())
+            .unwrap_or_default()
+    }
+
+    /// Returns `true` if recent HTTP 429 responses placed the client in backoff.
+    pub fn is_backed_off(&self) -> bool {
+        self.backoff
+            .lock()
+            .is_ok_and(|b| b.is_backed_off(Instant::now()))
+    }
+
+    /// Returns the number of consecutive transient/rate-limit failures recorded on the client.
+    pub fn consecutive_backoff_failures(&self) -> u32 {
+        self.backoff.lock().map_or(0, |b| b.consecutive_failures())
+    }
+
+    /// Fetches the authenticated viewer and workspace organization.
+    pub async fn viewer_and_org(&self) -> Result<ViewerContext> {
+        let data: ViewerOrgData = self.execute_graphql(QUERY_VIEWER_AND_ORG, None).await?;
+        Ok(data.into())
+    }
+
+    /// Fetches all workspace metadata (teams, workflow states, cycles, projects, labels, users).
+    pub async fn fetch_workspace_metadata(&self) -> Result<WorkspaceMetadata> {
+        let data: WorkspaceMetadataData =
+            self.execute_graphql(QUERY_WORKSPACE_METADATA, None).await?;
+        Ok(data.into())
+    }
+
+    /// Fetches one Relay-paginated page of issues, optionally restricted to `updatedAt >= updated_after`.
+    pub async fn list_issues_page(
+        &self,
+        updated_after: Option<&str>,
+        after: Option<&str>,
+        first: usize,
+    ) -> Result<IssuePage> {
+        let limit = first.clamp(1, 250);
+        let query = build_list_issues_query(updated_after.is_some());
+        let variables = match updated_after {
+            Some(ts) => json!({
+                "first": limit,
+                "after": after,
+                "updatedAfter": ts,
+            }),
+            None => json!({
+                "first": limit,
+                "after": after,
+            }),
+        };
+
+        let data: IssuesPageData = self.execute_graphql(&query, Some(variables)).await?;
+        let page_info = data.issues.page_info.unwrap_or(PageInfo {
+            has_next_page: false,
+            end_cursor: None,
+        });
+        let issues = data
+            .issues
+            .nodes
+            .into_iter()
+            .map(LinearIssue::from)
+            .collect();
+        Ok(IssuePage { issues, page_info })
+    }
+
+    /// Fetches a single issue by UUID or identifier (`ENG-123`) including comments and sub-issues.
+    pub async fn get_issue_detail(&self, id_or_identifier: &str) -> Result<IssueDetail> {
+        let key = id_or_identifier.trim();
+        if key.is_empty() {
+            return Err(CodedError::invalid_argument("issue id or identifier is required").into());
+        }
+        let query = build_issue_detail_query();
+        let data: IssueDetailData = self
+            .execute_graphql(&query, Some(json!({ "id": key })))
+            .await?;
+        let detail = data
+            .issue
+            .ok_or_else(|| CodedError::not_found(format!("Issue not found: {key}")))?;
+        Ok(detail.into())
+    }
+
+    /// Creates a new Linear issue via `issueCreate`.
+    pub async fn create_issue(&self, input: &CreateIssueInput) -> Result<LinearIssue> {
+        let query = build_create_issue_mutation();
+        let variables = create_issue_variables(input)?;
+        let data: IssueMutationData = self.execute_graphql(&query, Some(variables)).await?;
+        if !data.payload.success {
+            return Err(
+                CodedError::api_error("Linear issueCreate returned success=false", None).into(),
+            );
+        }
+        let issue = data.payload.issue.ok_or_else(|| {
+            CodedError::api_error("Linear issueCreate omitted issue payload", None)
+        })?;
+        Ok(issue.into())
+    }
+
+    /// Updates an existing Linear issue via `issueUpdate`.
+    pub async fn update_issue(&self, id: &str, input: &UpdateIssueInput) -> Result<LinearIssue> {
+        let query = build_update_issue_mutation();
+        let variables = update_issue_variables(id, input)?;
+        let data: IssueMutationData = self.execute_graphql(&query, Some(variables)).await?;
+        if !data.payload.success {
+            return Err(
+                CodedError::api_error("Linear issueUpdate returned success=false", None).into(),
+            );
+        }
+        let issue = data.payload.issue.ok_or_else(|| {
+            CodedError::api_error("Linear issueUpdate omitted issue payload", None)
+        })?;
+        Ok(issue.into())
+    }
+
+    /// Adds a Markdown comment to an issue via `commentCreate`.
+    pub async fn add_comment(&self, issue_id: &str, body: &str) -> Result<LinearComment> {
+        if issue_id.trim().is_empty() || body.trim().is_empty() {
+            return Err(
+                CodedError::invalid_argument("issue_id and comment body are required").into(),
+            );
+        }
+        let variables = json!({
+            "input": {
+                "issueId": issue_id.trim(),
+                "body": body,
+            }
+        });
+        let data: CommentCreateData = self
+            .execute_graphql(MUTATION_COMMENT_CREATE, Some(variables))
+            .await?;
+        if !data.comment_create.success {
+            return Err(
+                CodedError::api_error("Linear commentCreate returned success=false", None).into(),
+            );
+        }
+        let comment = data.comment_create.comment.ok_or_else(|| {
+            CodedError::api_error("Linear commentCreate omitted comment payload", None)
+        })?;
+        Ok(comment.into_model(issue_id.trim()))
+    }
+
+    /// Archives an issue via `issueArchive`.
+    pub async fn archive_issue(&self, id: &str) -> Result<bool> {
+        if id.trim().is_empty() {
+            return Err(CodedError::invalid_argument("issue id is required").into());
+        }
+        let data: IssueArchiveData = self
+            .execute_graphql(MUTATION_ISSUE_ARCHIVE, Some(json!({ "id": id.trim() })))
+            .await?;
+        Ok(data.issue_archive.success)
+    }
+
+    async fn execute_graphql<T: DeserializeOwned>(
+        &self,
+        query: &str,
+        variables: Option<Value>,
+    ) -> Result<T> {
+        let resolved = self.auth.resolve_credentials().await?;
+        let auth_header = resolved.credentials.authorization_header();
+        let req_body = GraphQlRequest { query, variables };
+
+        debug!(endpoint = %self.endpoint, "sending Linear GraphQL request");
+        let resp = self
+            .http
+            .post(&self.endpoint)
+            .header(reqwest::header::AUTHORIZATION, auth_header)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .json(&req_body)
+            .send()
+            .await
+            .map_err(|err| {
+                annotate_tls_error(
+                    anyhow::Error::new(err).context("Failed to send Linear GraphQL request"),
+                    crate::config::EXTRA_CA_ENV_VAR,
+                )
+            })?;
+
+        let status = resp.status();
+        self.update_rate_limit_headers(resp.headers());
+        let retry_after = extract_retry_after_header(resp.headers());
+        let body_text = resp
+            .text()
+            .await
+            .context("Failed to read Linear GraphQL response body")?;
+
+        if status.as_u16() == 401 {
+            return Err(CodedError::not_authenticated(
+                "Linear rejected credentials (HTTP 401). Verify LINEAR_API_KEY or re-run `linear login`.",
+            )
+            .into());
+        }
+        if status.as_u16() == 403 {
+            return Err(CodedError::permission_denied(format!(
+                "Linear denied permission (HTTP 403): {}",
+                truncate_body(&body_text)
+            ))
+            .into());
+        }
+        if status.as_u16() == 429 {
+            let secs = retry_after.or_else(|| parse_retry_after_secs(&body_text));
+            if let Ok(mut backoff) = self.backoff.lock() {
+                backoff.record_transient_failure(Instant::now());
+            }
+            warn!(retry_after_secs = ?secs, "Linear API rate-limited request (HTTP 429)");
+            return Err(CodedError::rate_limited(
+                format!(
+                    "Linear API rate limited (HTTP 429): {}",
+                    truncate_body(&body_text)
+                ),
+                secs,
+            )
+            .into());
+        }
+        if !status.is_success() {
+            return Err(CodedError::api_error(
+                format!(
+                    "Linear API HTTP {}: {}",
+                    status.as_u16(),
+                    truncate_body(&body_text)
+                ),
+                Some(status.as_u16()),
+            )
+            .into());
+        }
+
+        let envelope: GraphQlResponse<T> = serde_json::from_str(&body_text).with_context(|| {
+            format!(
+                "Failed to decode Linear GraphQL JSON response: {}",
+                truncate_body(&body_text)
+            )
+        })?;
+
+        if !envelope.errors.is_empty() {
+            return Err(map_graphql_errors(&envelope.errors, &self.backoff).into());
+        }
+
+        if let Ok(mut backoff) = self.backoff.lock() {
+            backoff.record_success();
+        }
+
+        envelope.data.ok_or_else(|| {
+            CodedError::api_error(
+                "Linear GraphQL response contained neither data nor errors",
+                None,
+            )
+            .into()
+        })
+    }
+
+    fn update_rate_limit_headers(&self, headers: &HeaderMap) {
+        let requests_limit = parse_u64_header(headers, "x-ratelimit-requests-limit");
+        let requests_remaining = parse_u64_header(headers, "x-ratelimit-requests-remaining");
+        let requests_reset_ms = parse_u64_header(headers, "x-ratelimit-requests-reset");
+        let complexity_limit = parse_u64_header(headers, "x-ratelimit-complexity-limit");
+        let complexity_remaining = parse_u64_header(headers, "x-ratelimit-complexity-remaining");
+
+        if requests_limit.is_none()
+            && requests_remaining.is_none()
+            && requests_reset_ms.is_none()
+            && complexity_limit.is_none()
+            && complexity_remaining.is_none()
+        {
+            return;
+        }
+
+        if let Ok(mut snap) = self.rate_limit.write() {
+            if requests_limit.is_some() {
+                snap.requests_limit = requests_limit;
+            }
+            if requests_remaining.is_some() {
+                snap.requests_remaining = requests_remaining;
+            }
+            if requests_reset_ms.is_some() {
+                snap.requests_reset_ms = requests_reset_ms;
+            }
+            if complexity_limit.is_some() {
+                snap.complexity_limit = complexity_limit;
+            }
+            if complexity_remaining.is_some() {
+                snap.complexity_remaining = complexity_remaining;
+            }
+        }
+    }
+}
+
+fn map_graphql_errors(
+    errors: &[GraphQlError],
+    backoff: &Arc<Mutex<ErrorBackoffState>>,
+) -> CodedError {
+    let joined = errors
+        .iter()
+        .map(|e| e.message.as_str())
+        .collect::<Vec<_>>()
+        .join("; ");
+    let first_code = errors
+        .first()
+        .and_then(GraphQlError::extension_code)
+        .unwrap_or("");
+    let lower_msg = joined.to_ascii_lowercase();
+
+    if first_code.eq_ignore_ascii_case("AUTHENTICATION_ERROR")
+        || lower_msg.contains("authentication required")
+        || lower_msg.contains("invalid api key")
+    {
+        return CodedError::not_authenticated(joined);
+    }
+    if first_code.eq_ignore_ascii_case("FORBIDDEN") || lower_msg.contains("not authorized") {
+        return CodedError::permission_denied(joined);
+    }
+    if first_code.eq_ignore_ascii_case("ENTITY_NOT_FOUND") || lower_msg.contains("entity not found")
+    {
+        return CodedError::not_found(joined);
+    }
+    if first_code.eq_ignore_ascii_case("RATELIMITED") || lower_msg.contains("rate limit") {
+        if let Ok(mut b) = backoff.lock() {
+            b.record_transient_failure(Instant::now());
+        }
+        return CodedError::rate_limited(joined, parse_retry_after_secs(&lower_msg));
+    }
+    if first_code.eq_ignore_ascii_case("INVALID_INPUT")
+        || first_code.eq_ignore_ascii_case("BAD_USER_INPUT")
+    {
+        return CodedError::invalid_argument(joined);
+    }
+    CodedError::api_error(joined, None)
+}
+
+fn parse_u64_header(headers: &HeaderMap, name: &str) -> Option<u64> {
+    headers
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+}
+
+fn extract_retry_after_header(headers: &HeaderMap) -> Option<u64> {
+    headers
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+}
+
+fn truncate_body(body: &str) -> String {
+    const MAX: usize = 240;
+    let trimmed = body.trim();
+    if trimmed.chars().count() <= MAX {
+        trimmed.to_string()
+    } else {
+        let prefix: String = trimmed.chars().take(MAX).collect();
+        format!("{prefix}…")
+    }
+}

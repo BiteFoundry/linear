@@ -1,0 +1,183 @@
+//! Linear GraphQL query definitions.
+
+/// Fetches the authenticated viewer and workspace organization.
+pub const QUERY_VIEWER_AND_ORG: &str = r#"
+query ViewerAndOrg {
+  viewer {
+    id
+    name
+    displayName
+    email
+    admin
+    active
+  }
+  organization {
+    id
+    name
+    urlKey
+  }
+}
+"#;
+
+/// Fetches workspace metadata (teams, workflow states, cycles, projects, labels, users)
+/// in a single GraphQL round-trip for bootstrap sync.
+pub const QUERY_WORKSPACE_METADATA: &str = r#"
+query WorkspaceMetadata {
+  teams(first: 100) {
+    nodes {
+      id
+      key
+      name
+      description
+      color
+    }
+  }
+  workflowStates(first: 250) {
+    nodes {
+      id
+      name
+      type
+      color
+      position
+      team { id }
+    }
+  }
+  cycles(first: 100) {
+    nodes {
+      id
+      number
+      name
+      startsAt
+      endsAt
+      progress
+      isActive
+      team { id }
+    }
+  }
+  projects(first: 100) {
+    nodes {
+      id
+      name
+      state
+      progress
+      targetDate
+      description
+      lead { name displayName }
+    }
+  }
+  issueLabels(first: 250) {
+    nodes {
+      id
+      name
+      color
+      team { id }
+    }
+  }
+  users(first: 250) {
+    nodes {
+      id
+      name
+      displayName
+      email
+      active
+    }
+  }
+}
+"#;
+
+/// Shared GraphQL selection set for a Linear issue node.
+pub const ISSUE_FIELDS: &str = r#"
+  id
+  identifier
+  title
+  description
+  priority
+  estimate
+  url
+  archivedAt
+  createdAt
+  updatedAt
+  state { id name type }
+  team { id key }
+  assignee { id name displayName }
+  cycle { id number name }
+  project { id name }
+  parent { id identifier }
+  labels(first: 50) {
+    nodes { id name }
+  }
+"#;
+
+/// Fetches a Relay-paginated page of issues, optionally filtered by `updatedAt >= $updatedAfter`.
+pub fn build_list_issues_query(has_updated_after: bool) -> String {
+    if has_updated_after {
+        format!(
+            r#"
+query ListIssuesDelta($first: Int!, $after: String, $updatedAfter: DateTimeOrDuration!) {{
+  issues(
+    first: $first
+    after: $after
+    orderBy: updatedAt
+    includeArchived: true
+    filter: {{ updatedAt: {{ gte: $updatedAfter }} }}
+  ) {{
+    nodes {{
+      {ISSUE_FIELDS}
+    }}
+    pageInfo {{
+      hasNextPage
+      endCursor
+    }}
+  }}
+}}
+"#
+        )
+    } else {
+        format!(
+            r#"
+query ListIssuesPage($first: Int!, $after: String) {{
+  issues(
+    first: $first
+    after: $after
+    orderBy: updatedAt
+  ) {{
+    nodes {{
+      {ISSUE_FIELDS}
+    }}
+    pageInfo {{
+      hasNextPage
+      endCursor
+    }}
+  }}
+}}
+"#
+        )
+    }
+}
+
+/// Fetches a single issue (by UUID or identifier like `ENG-123`) together with comments and sub-issues.
+pub fn build_issue_detail_query() -> String {
+    format!(
+        r#"
+query IssueDetail($id: String!) {{
+  issue(id: $id) {{
+    {ISSUE_FIELDS}
+    comments(first: 100) {{
+      nodes {{
+        id
+        body
+        createdAt
+        updatedAt
+        user {{ id name displayName }}
+      }}
+    }}
+    children(first: 100) {{
+      nodes {{
+        {ISSUE_FIELDS}
+      }}
+    }}
+  }}
+}}
+"#
+    )
+}

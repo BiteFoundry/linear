@@ -1,0 +1,138 @@
+//! Linear GraphQL mutations and input variable builders.
+
+use serde_json::{json, Map, Value};
+
+use super::queries::ISSUE_FIELDS;
+use crate::models::{CodedError, CreateIssueInput, UpdateIssueInput};
+
+/// Builds the `issueCreate` GraphQL mutation string.
+pub fn build_create_issue_mutation() -> String {
+    format!(
+        r#"
+mutation CreateIssue($input: IssueCreateInput!) {{
+  issueCreate(input: $input) {{
+    success
+    issue {{
+      {ISSUE_FIELDS}
+    }}
+  }}
+}}
+"#
+    )
+}
+
+/// Builds the `issueUpdate` GraphQL mutation string.
+pub fn build_update_issue_mutation() -> String {
+    format!(
+        r#"
+mutation UpdateIssue($id: String!, $input: IssueUpdateInput!) {{
+  issueUpdate(id: $id, input: $input) {{
+    success
+    issue {{
+      {ISSUE_FIELDS}
+    }}
+  }}
+}}
+"#
+    )
+}
+
+/// GraphQL mutation for adding a comment to an issue.
+pub const MUTATION_COMMENT_CREATE: &str = r#"
+mutation AddComment($input: CommentCreateInput!) {
+  commentCreate(input: $input) {
+    success
+    comment {
+      id
+      body
+      createdAt
+      updatedAt
+      user { id name displayName }
+    }
+  }
+}
+"#;
+
+/// GraphQL mutation for archiving an issue.
+pub const MUTATION_ISSUE_ARCHIVE: &str = r#"
+mutation ArchiveIssue($id: String!) {
+  issueArchive(id: $id) {
+    success
+  }
+}
+"#;
+
+/// Validates and serializes [`CreateIssueInput`] into GraphQL `variables`.
+pub fn create_issue_variables(input: &CreateIssueInput) -> anyhow::Result<Value> {
+    if input.team_id.trim().is_empty() {
+        return Err(CodedError::invalid_argument("team_id is required to create an issue").into());
+    }
+    if input.title.trim().is_empty() {
+        return Err(CodedError::invalid_argument("title is required to create an issue").into());
+    }
+    if let Some(p) = input.priority {
+        if !(0..=4).contains(&p) {
+            return Err(
+                CodedError::invalid_argument(format!("priority must be 0..=4, got {p}")).into(),
+            );
+        }
+    }
+
+    let mut obj = Map::new();
+    obj.insert("teamId".to_string(), json!(input.team_id.trim()));
+    obj.insert("title".to_string(), json!(input.title.trim()));
+    insert_opt(&mut obj, "description", &input.description);
+    insert_opt(&mut obj, "priority", &input.priority);
+    insert_opt(&mut obj, "estimate", &input.estimate);
+    insert_opt(&mut obj, "stateId", &input.state_id);
+    insert_opt(&mut obj, "assigneeId", &input.assignee_id);
+    insert_opt(&mut obj, "cycleId", &input.cycle_id);
+    insert_opt(&mut obj, "projectId", &input.project_id);
+    insert_opt(&mut obj, "parentId", &input.parent_id);
+    insert_opt(&mut obj, "labelIds", &input.label_ids);
+
+    Ok(json!({ "input": Value::Object(obj) }))
+}
+
+/// Validates and serializes [`UpdateIssueInput`] into GraphQL `variables`.
+pub fn update_issue_variables(id: &str, input: &UpdateIssueInput) -> anyhow::Result<Value> {
+    if id.trim().is_empty() {
+        return Err(CodedError::invalid_argument("issue id is required").into());
+    }
+    if let Some(p) = input.priority {
+        if !(0..=4).contains(&p) {
+            return Err(
+                CodedError::invalid_argument(format!("priority must be 0..=4, got {p}")).into(),
+            );
+        }
+    }
+
+    let mut obj = Map::new();
+    insert_opt(&mut obj, "title", &input.title);
+    insert_opt(&mut obj, "description", &input.description);
+    insert_opt(&mut obj, "priority", &input.priority);
+    insert_opt(&mut obj, "estimate", &input.estimate);
+    insert_opt(&mut obj, "stateId", &input.state_id);
+    insert_opt(&mut obj, "assigneeId", &input.assignee_id);
+    insert_opt(&mut obj, "cycleId", &input.cycle_id);
+    insert_opt(&mut obj, "projectId", &input.project_id);
+    insert_opt(&mut obj, "parentId", &input.parent_id);
+    insert_opt(&mut obj, "labelIds", &input.label_ids);
+
+    if obj.is_empty() {
+        return Err(CodedError::invalid_argument(
+            "update_issue requires at least one field to change",
+        )
+        .into());
+    }
+
+    Ok(json!({ "id": id.trim(), "input": Value::Object(obj) }))
+}
+
+fn insert_opt<T: serde::Serialize>(map: &mut Map<String, Value>, key: &str, value: &Option<T>) {
+    if let Some(v) = value {
+        if let Ok(serialized) = serde_json::to_value(v) {
+            map.insert(key.to_string(), serialized);
+        }
+    }
+}

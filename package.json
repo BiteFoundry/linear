@@ -1,0 +1,46 @@
+{
+  "name": "@bitefoundry/linear",
+  "version": "0.1.0",
+  "description": "Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 & Kanban TUI (CLI, TUI, HTTP API, MCP)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BiteFoundry/linear.git"
+  },
+  "license": "MIT",
+  "bin": {
+    "linear": "bin/linear.js"
+  },
+  "files": [
+    "bin/linear.js",
+    "scripts/postinstall.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "linear",
+    "linear-cli",
+    "linear-tui",
+    "issue-tracker",
+    "kanban",
+    "cycles",
+    "projects",
+    "cli",
+    "tui",
+    "mcp"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "sync-version": "node scripts/sync-version.mjs",
+    "build:npm": "node scripts/build-npm.mjs"
+  },
+  "optionalDependencies": {
+    "@bitefoundry/linear-win32-x64": "0.1.0",
+    "@bitefoundry/linear-win32-arm64": "0.1.0",
+    "@bitefoundry/linear-darwin-x64": "0.1.0",
+    "@bitefoundry/linear-darwin-arm64": "0.1.0",
+    "@bitefoundry/linear-linux-x64": "0.1.0",
+    "@bitefoundry/linear-linux-arm64": "0.1.0"
+  }
+}
