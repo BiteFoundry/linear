@@ -30,8 +30,11 @@ default = []
 
 [dependencies]
 anyhow = "1"
+axum = "0.8"
 bitefoundry-auth = { git = "https://github.com/BiteFoundry/bitefoundry-auth", rev = "0a5e13a90c7c559194b0091ea6b3f68cfe85f69d" }
+bitefoundry-mcp = { git = "https://github.com/BiteFoundry/bitefoundry-mcp", rev = "57b15ce0ba3cb10e686d2f56aab55bf8b4d6d445" }
 bitefoundry-runtime = { git = "https://github.com/BiteFoundry/bitefoundry-runtime", rev = "179d1a5084b3f789991e9f36b83fac24bd659ed6", features = ["tls", "sync", "cli", "daemon", "updater"] }
+bitefoundry-serve = { git = "https://github.com/BiteFoundry/bitefoundry-serve", rev = "94f01d38ab0931657aa637ec66e98a5481bc0bab" }
 bitefoundry-sqlite = { git = "https://github.com/BiteFoundry/bitefoundry-sqlite", rev = "6bf1e1343c6548a0320afe2f0f5696d27b5cb0d1", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 clap = { version = "4", features = ["derive"] }

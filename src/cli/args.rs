@@ -1,0 +1,322 @@
+//! Clap CLI argument definitions for `linear`.
+
+use std::path::PathBuf;
+
+use bitefoundry_mcp::DEFAULT_MAX_OUTPUT_CHARS;
+use clap::{Args, Parser, Subcommand};
+
+use crate::config::DEFAULT_HTTP_PORT;
+
+/// Fast Linear terminal client & AI agent toolkit (CLI, TUI, HTTP API, MCP).
+#[derive(Debug, Parser)]
+#[command(
+    name = "linear",
+    version,
+    about = "Fast Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5, HTTP API (:8794) & MCP"
+)]
+pub struct Cli {
+    /// Emit machine-readable JSON output (errors emit JsonErrorEnvelope on stdout + exit 1).
+    #[arg(short = 'j', long, global = true)]
+    pub json: bool,
+
+    /// Emit clean print-friendly formatted output (no interactive chrome).
+    #[arg(short = 'p', long, global = true)]
+    pub print: bool,
+
+    /// Run offline against the built-in 20-issue deterministic demo workspace (zero login).
+    #[arg(long, global = true)]
+    pub demo: bool,
+
+    /// Disable ANSI color sequences in terminal output.
+    #[arg(long, global = true)]
+    pub no_color: bool,
+
+    /// Override configuration directory (also isolates credentials and local SQLite cache).
+    #[arg(long, global = true, value_name = "PATH")]
+    pub config_dir: Option<PathBuf>,
+
+    #[command(subcommand)]
+    pub command: Option<Command>,
+}
+
+/// Top-level `linear` subcommands.
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Manage Linear issues (list, get, create, update, move, comment, archive).
+    Issues {
+        #[command(subcommand)]
+        action: IssuesAction,
+    },
+    /// Search cached issues offline via SQLite FTS5 + CJK/short-token fallback.
+    Search {
+        /// Search query (identifier like ENG-12, title, description, comment, or label).
+        query: String,
+        /// Restrict results to a team key (e.g. ENG).
+        #[arg(long)]
+        team: Option<String>,
+        /// Maximum number of matches to return.
+        #[arg(long, default_value_t = 25)]
+        limit: usize,
+    },
+    /// List teams in the workspace.
+    Teams,
+    /// List workflow states (optionally filtered by team key).
+    States {
+        /// Filter states by team key (e.g. ENG).
+        #[arg(long)]
+        team: Option<String>,
+    },
+    /// List sprint cycles (optionally filtered by team key).
+    Cycles {
+        /// Filter cycles by team key (e.g. ENG).
+        #[arg(long)]
+        team: Option<String>,
+    },
+    /// List workspace projects.
+    Projects,
+    /// List workspace or team issue labels.
+    Labels {
+        /// Filter labels by team key (e.g. ENG).
+        #[arg(long)]
+        team: Option<String>,
+    },
+    /// Run workspace metadata bootstrap + incremental delta issue sync into local SQLite.
+    Sync,
+    /// Authenticate with Linear via Personal API key (`lin_api_...`) or OAuth 2.0 PKCE.
+    Login(LoginArgs),
+    /// Clear saved Linear credentials from the OS keyring / fallback store.
+    Logout,
+    /// Show the authenticated Linear viewer, workspace organization, and rate-limit status.
+    Whoami,
+    /// Inspect local config, TLS extra CAs, credentials, SQLite cache, and daemon status.
+    Doctor,
+    /// Start the hardened local HTTP JSON API server (default 127.0.0.1:8794).
+    Serve(ServeCmdArgs),
+    /// Start the stdio JSON-RPC 2.0 MCP server (20 safe tools).
+    Mcp {
+        /// Restrict MCP server to the 12 read-only tools (hides and blocks all 8 write tools).
+        #[arg(long)]
+        read_only: bool,
+        /// Maximum character budget for MCP tool responses before UTF-8 safe truncation.
+        #[arg(long, default_value_t = DEFAULT_MAX_OUTPUT_CHARS)]
+        max_output_chars: usize,
+    },
+    /// Manage the background Linear sync daemon.
+    Daemon {
+        #[command(subcommand)]
+        action: DaemonAction,
+    },
+    /// Check for or apply a SHA-256 verified release update from GitHub Releases.
+    Update {
+        /// Check for updates without modifying the installed binary.
+        #[arg(long)]
+        check: bool,
+        /// Reinstall even when already on the latest release.
+        #[arg(long)]
+        force: bool,
+    },
+}
+
+/// Issue management subcommands under `linear issues`.
+#[derive(Debug, Subcommand)]
+pub enum IssuesAction {
+    /// List issues with optional team, state, assignee, priority, cycle, and project filters.
+    List(IssueListArgs),
+    /// Show full issue detail including description, sub-issues, and comments.
+    Get {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+    },
+    /// Create a new Linear issue.
+    Create(IssueCreateArgs),
+    /// Update fields on an existing Linear issue.
+    Update(IssueUpdateArgs),
+    /// Move an issue across workflow state, cycle, project, or parent issue.
+    Move(IssueMoveArgs),
+    /// Add a Markdown comment to an issue.
+    Comment {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+        /// Markdown comment body.
+        body: String,
+    },
+    /// Archive an issue (requires `--confirm` safety flag).
+    Archive {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+        /// Required confirmation flag to execute destructive archive.
+        #[arg(long)]
+        confirm: bool,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct IssueListArgs {
+    /// Filter by team key or ID (e.g. ENG).
+    #[arg(long)]
+    pub team: Option<String>,
+    /// Filter by workflow state name or type (e.g. "In Progress", started, done).
+    #[arg(long)]
+    pub state: Option<String>,
+    /// Filter by assignee name, email, or user ID.
+    #[arg(long)]
+    pub assignee: Option<String>,
+    /// Filter by Linear priority (0=None, 1=Urgent, 2=High, 3=Medium, 4=Low).
+    #[arg(long)]
+    pub priority: Option<i32>,
+    /// Filter by cycle ID, number (e.g. 14), or "active".
+    #[arg(long)]
+    pub cycle: Option<String>,
+    /// Filter by project name or ID.
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Show only issues assigned to the authenticated viewer.
+    #[arg(long)]
+    pub mine: bool,
+    /// Show only issues in Triage state.
+    #[arg(long)]
+    pub triage: bool,
+    /// Maximum number of issues to return.
+    #[arg(long, default_value_t = 50)]
+    pub limit: usize,
+}
+
+#[derive(Debug, Args)]
+pub struct IssueCreateArgs {
+    /// Target team key or ID (e.g. ENG).
+    #[arg(long)]
+    pub team: String,
+    /// Issue title.
+    #[arg(long)]
+    pub title: String,
+    /// Optional Markdown description.
+    #[arg(long)]
+    pub description: Option<String>,
+    /// Optional Linear priority (0..=4).
+    #[arg(long)]
+    pub priority: Option<i32>,
+    /// Optional workflow state name or ID.
+    #[arg(long)]
+    pub state: Option<String>,
+    /// Optional assignee name, email, or user ID.
+    #[arg(long)]
+    pub assignee: Option<String>,
+    /// Optional cycle ID, number, or "active".
+    #[arg(long)]
+    pub cycle: Option<String>,
+    /// Optional project name or ID.
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Optional comma-separated label names or IDs (e.g. bug,perf).
+    #[arg(long, value_delimiter = ',')]
+    pub labels: Option<Vec<String>>,
+    /// Optional numeric story-point estimate.
+    #[arg(long)]
+    pub estimate: Option<f64>,
+}
+
+#[derive(Debug, Args)]
+pub struct IssueUpdateArgs {
+    /// Issue identifier (e.g. ENG-12) or UUID.
+    pub id_or_key: String,
+    #[arg(long)]
+    pub title: Option<String>,
+    #[arg(long)]
+    pub description: Option<String>,
+    #[arg(long)]
+    pub state: Option<String>,
+    #[arg(long)]
+    pub priority: Option<i32>,
+    #[arg(long)]
+    pub assignee: Option<String>,
+    #[arg(long)]
+    pub cycle: Option<String>,
+    #[arg(long)]
+    pub project: Option<String>,
+    #[arg(long)]
+    pub parent: Option<String>,
+    #[arg(long)]
+    pub estimate: Option<f64>,
+}
+
+#[derive(Debug, Args)]
+pub struct IssueMoveArgs {
+    /// Issue identifier (e.g. ENG-12) or UUID.
+    pub id_or_key: String,
+    /// Target workflow state name or ID.
+    #[arg(long)]
+    pub state: Option<String>,
+    /// Target cycle ID, number, or "active".
+    #[arg(long)]
+    pub cycle: Option<String>,
+    /// Target project name or ID.
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Target parent issue identifier (e.g. ENG-2) or UUID.
+    #[arg(long)]
+    pub parent: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct LoginArgs {
+    /// Linear Personal API key (`lin_api_...`) supplied directly.
+    #[arg(long)]
+    pub api_key: Option<String>,
+    /// Read the Linear Personal API key from stdin (non-interactive safe).
+    #[arg(long)]
+    pub api_key_stdin: bool,
+    /// Authenticate via OAuth 2.0 PKCE loopback browser flow (interactive TTY only).
+    #[arg(long)]
+    pub oauth: bool,
+    /// OAuth 2.0 client ID override (falls back to LINEAR_OAUTH_CLIENT_ID / config.toml).
+    #[arg(long)]
+    pub client_id: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct ServeCmdArgs {
+    /// Bind interface IP address or "localhost" (defaults to 127.0.0.1).
+    #[arg(long, default_value = "127.0.0.1")]
+    pub host: String,
+    /// TCP port to listen on.
+    #[arg(long, default_value_t = DEFAULT_HTTP_PORT)]
+    pub port: u16,
+    /// Explicit Bearer token (required on non-loopback binds; falls back to LINEAR_SERVE_TOKEN).
+    #[arg(long)]
+    pub token: Option<String>,
+    /// Disable Bearer auth on loopback binds only (rejected on non-loopback binds).
+    #[arg(long)]
+    pub allow_keyless: bool,
+    /// Exact browser origin (`scheme://host[:port]`) allowed cross-origin (repeatable).
+    #[arg(long = "allow-origin")]
+    pub allow_origin: Vec<String>,
+    /// Extra `Host` header name allowed besides loopback (repeatable).
+    #[arg(long = "allowed-host")]
+    pub allowed_host: Vec<String>,
+}
+
+/// Background daemon actions under `linear daemon`.
+#[derive(Debug, Subcommand)]
+pub enum DaemonAction {
+    /// Start the background sync daemon if not already running.
+    Start,
+    /// Stop the running background sync daemon.
+    Stop,
+    /// Show live daemon status.
+    Status,
+    /// Run the background sync daemon in the foreground (internal launcher target).
+    #[command(hide = true)]
+    Run,
+}
+
+/// Scans raw process arguments for `--json` or `-j` before clap exits on parse errors.
+pub fn wants_json_from_args(raw_args: &[String]) -> bool {
+    raw_args.iter().skip(1).any(|arg| {
+        arg == "--json"
+            || arg == "-j"
+            || (arg.starts_with('-')
+                && !arg.starts_with("--")
+                && arg.len() > 1
+                && arg[1..].contains('j'))
+    })
+}

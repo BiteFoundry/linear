@@ -149,8 +149,16 @@ impl LinearAuthManager {
     /// Creates an auth manager backed by the OS keyring (`bitefoundry-linear`) with `0600`
     /// fallback and the standard `LINEAR_*` external token broker.
     pub fn new(cfg: &AppConfig) -> Self {
-        let store_cfg = KeyringStoreConfig::new(KEYRING_SERVICE, crate::config::credentials_path())
-            .with_disable_keyring_env(DISABLE_KEYRING_ENV);
+        Self::new_in_dir(cfg, &crate::config::config_dir())
+    }
+
+    /// Creates an auth manager storing fallback credentials inside an explicit `config_dir`.
+    pub fn new_in_dir(cfg: &AppConfig, config_dir: &std::path::Path) -> Self {
+        let store_cfg = KeyringStoreConfig::new(
+            KEYRING_SERVICE,
+            crate::config::credentials_path_in(config_dir),
+        )
+        .with_disable_keyring_env(DISABLE_KEYRING_ENV);
         let store: Arc<dyn TokenStore<LinearCredentials>> =
             Arc::new(KeyringTokenStore::<LinearCredentials>::new(store_cfg));
         let broker = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR"))

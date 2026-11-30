@@ -1,0 +1,117 @@
+//! Top-level CLI command dispatcher wiring `AppConfig`, `--demo`, `LinearService`, HTTP, and MCP.
+
+use anyhow::Result;
+
+use super::{
+    account,
+    args::{Cli, Command},
+    format::OutputOptions,
+    issues, workspace,
+};
+use crate::{
+    config::{self, AppConfig},
+    mcp::{self, McpRunOptions},
+    serve::{self, ServeRunArgs},
+    service::LinearService,
+    tui,
+};
+
+/// Executes a parsed [`Cli`] command.
+pub async fn run_cli(cli: Cli) -> Result<()> {
+    let out = OutputOptions {
+        json: cli.json,
+        print: cli.print,
+        no_color: cli.no_color,
+    };
+    let config_dir_override = cli.config_dir.clone();
+    let cfg_dir = config::resolve_config_dir(config_dir_override.as_deref());
+    let data_dir = config::resolve_data_dir(config_dir_override.as_deref());
+    let cfg = AppConfig::load_from_dir(&cfg_dir)?;
+
+    let Some(command) = cli.command else {
+        return tui::run_tui(&cfg, cli.demo, out.json).await;
+    };
+
+    match command {
+        Command::Login(args) => account::handle_login(&cfg, &cfg_dir, args, out).await,
+        Command::Logout => account::handle_logout(&cfg, &cfg_dir, out),
+        Command::Doctor => account::handle_doctor(&cfg, &cfg_dir, &data_dir, cli.demo, out).await,
+        Command::Daemon { action } => account::handle_daemon(cfg, action, out).await,
+        Command::Update { check, force } => account::handle_update(&cfg, check, force, out).await,
+        Command::Mcp {
+            read_only,
+            max_output_chars,
+        } => {
+            mcp::run_stdio_lazy(
+                cfg,
+                config_dir_override,
+                McpRunOptions {
+                    demo: cli.demo,
+                    read_only,
+                    max_output_chars,
+                },
+            )
+            .await
+        }
+        Command::Serve(args) => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            let run_args = ServeRunArgs {
+                host: args.host,
+                port: args.port,
+                token: args.token,
+                allow_keyless: args.allow_keyless,
+                allow_origins: args.allow_origin,
+                allowed_hosts: args.allowed_host,
+            };
+            serve::run_http_server(service, run_args).await
+        }
+        Command::Whoami => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            account::handle_whoami(&service, out).await
+        }
+        Command::Issues { action } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            issues::handle_issues(&service, action, out).await
+        }
+        Command::Search { query, team, limit } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_search(&service, &query, team.as_deref(), limit, out).await
+        }
+        Command::Teams => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_teams(&service, out).await
+        }
+        Command::States { team } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_states(&service, team.as_deref(), out).await
+        }
+        Command::Cycles { team } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_cycles(&service, team.as_deref(), out).await
+        }
+        Command::Projects => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_projects(&service, out).await
+        }
+        Command::Labels { team } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_labels(&service, team.as_deref(), out).await
+        }
+        Command::Sync => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_sync(&service, out).await
+        }
+    }
+}
+
+fn open_service(
+    cfg: &AppConfig,
+    config_dir_override: Option<&std::path::Path>,
+    demo: bool,
+) -> Result<LinearService> {
+    if demo {
+        LinearService::demo()
+    } else {
+        LinearService::live(cfg.clone(), config_dir_override)
+    }
+}

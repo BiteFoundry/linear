@@ -1,0 +1,262 @@
+//! Unified Linear domain service shared across CLI, Local HTTP API (`:8794`), and MCP tools.
+//!
+//! Seamlessly supports both live Linear GraphQL + SQLite WAL/FTS5 sync and the deterministic
+//! zero-login `--demo` workspace fixture.
+
+pub mod reads;
+pub mod resolve;
+pub mod writes;
+
+use std::{
+    path::Path,
+    sync::{atomic::AtomicU64, Arc},
+};
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    auth::LinearAuthManager,
+    config::{self, AppConfig},
+    demo,
+    linear::LinearClient,
+    models::{RateLimitSnapshot, ViewerContext},
+    storage::Storage,
+    sync::{self, ISSUES_UPDATED_AT_CURSOR_KEY},
+};
+
+/// Filter parameters for [`LinearService::list_issues`].
+#[derive(Debug, Clone, Default)]
+pub struct IssueListQuery {
+    pub team: Option<String>,
+    pub state: Option<String>,
+    pub assignee: Option<String>,
+    pub priority: Option<i32>,
+    pub cycle: Option<String>,
+    pub project: Option<String>,
+    pub label: Option<String>,
+    pub mine: bool,
+    pub triage: bool,
+    pub include_archived: bool,
+    pub limit: usize,
+}
+
+/// High-level issue creation input accepting team keys, state names, assignee names, etc.
+#[derive(Debug, Clone, Default)]
+pub struct CreateIssueRequest {
+    pub team: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub priority: Option<i32>,
+    pub state: Option<String>,
+    pub assignee: Option<String>,
+    pub cycle: Option<String>,
+    pub project: Option<String>,
+    pub parent: Option<String>,
+    pub labels: Option<Vec<String>>,
+    pub estimate: Option<f64>,
+}
+
+/// High-level issue update input accepting human-friendly names or UUIDs.
+#[derive(Debug, Clone, Default)]
+pub struct UpdateIssueRequest {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub state: Option<String>,
+    pub priority: Option<i32>,
+    pub assignee: Option<String>,
+    pub cycle: Option<String>,
+    pub project: Option<String>,
+    pub parent: Option<String>,
+    pub labels: Option<Vec<String>>,
+    pub estimate: Option<f64>,
+}
+
+impl UpdateIssueRequest {
+    pub fn is_empty(&self) -> bool {
+        self.title.is_none()
+            && self.description.is_none()
+            && self.state.is_none()
+            && self.priority.is_none()
+            && self.assignee.is_none()
+            && self.cycle.is_none()
+            && self.project.is_none()
+            && self.parent.is_none()
+            && self.labels.is_none()
+            && self.estimate.is_none()
+    }
+}
+
+/// Outcome returned by [`LinearService::archive_issue`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveOutcome {
+    pub id: String,
+    pub identifier: String,
+    pub archived: bool,
+}
+
+/// Combined bootstrap + delta sync report returned by [`LinearService::sync_now`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SyncSummary {
+    pub demo: bool,
+    pub teams: usize,
+    pub workflow_states: usize,
+    pub cycles: usize,
+    pub projects: usize,
+    pub labels: usize,
+    pub users: usize,
+    pub pages_fetched: usize,
+    pub issues_upserted: usize,
+    pub previous_cursor: Option<String>,
+    pub new_cursor: Option<String>,
+    pub rate_limit: RateLimitSnapshot,
+}
+
+#[derive(Clone)]
+pub(super) enum ServiceBackend {
+    Demo { seq: Arc<AtomicU64> },
+    Live { client: Box<LinearClient> },
+}
+
+/// Cohesive async service backing CLI commands, local HTTP endpoints, and MCP tools.
+#[derive(Clone)]
+pub struct LinearService {
+    pub(super) backend: ServiceBackend,
+    pub(super) storage: Storage,
+}
+
+impl LinearService {
+    /// Creates an offline in-memory `--demo` service seeded with the 20-issue fixture.
+    pub fn demo() -> Result<Self> {
+        let storage = demo::load_demo_storage()?;
+        Ok(Self {
+            backend: ServiceBackend::Demo {
+                seq: Arc::new(AtomicU64::new(100)),
+            },
+            storage,
+        })
+    }
+
+    /// Creates a live service backed by `AppConfig`, OS keyring/env auth, GraphQL, and SQLite.
+    pub fn live(cfg: AppConfig, config_dir_override: Option<&Path>) -> Result<Self> {
+        let cfg_dir = config::resolve_config_dir(config_dir_override);
+        let data_dir = config::resolve_data_dir(config_dir_override);
+        std::fs::create_dir_all(&data_dir)?;
+        let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
+        let client = LinearClient::new(&cfg, auth)?;
+        let storage = Storage::open(config::db_path_in(&data_dir, None))?;
+        Ok(Self {
+            backend: ServiceBackend::Live {
+                client: Box::new(client),
+            },
+            storage,
+        })
+    }
+
+    /// Creates a live service with explicit client and storage (ideal for mock GraphQL tests).
+    pub fn live_with(client: LinearClient, storage: Storage) -> Self {
+        Self {
+            backend: ServiceBackend::Live {
+                client: Box::new(client),
+            },
+            storage,
+        }
+    }
+
+    /// Returns `true` when operating against the deterministic in-memory `--demo` workspace.
+    pub fn is_demo(&self) -> bool {
+        matches!(self.backend, ServiceBackend::Demo { .. })
+    }
+
+    /// Returns a reference to the underlying SQLite cache handle.
+    pub fn storage(&self) -> &Storage {
+        &self.storage
+    }
+
+    pub(super) async fn ensure_metadata_ready(&self) -> Result<()> {
+        if let ServiceBackend::Live { client } = &self.backend {
+            if self.storage.list_teams()?.is_empty() {
+                sync::bootstrap_workspace(client, &self.storage).await?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) async fn ensure_issues_ready(&self) -> Result<()> {
+        if let ServiceBackend::Live { client } = &self.backend {
+            self.ensure_metadata_ready().await?;
+            let has_cursor = self
+                .storage
+                .get_sync_cursor(ISSUES_UPDATED_AT_CURSOR_KEY)?
+                .is_some();
+            if !has_cursor && self.storage.count_issues()? == 0 {
+                sync::delta_sync_issues(client, &self.storage).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns the authenticated viewer and workspace organization.
+    pub async fn whoami(&self) -> Result<ViewerContext> {
+        match &self.backend {
+            ServiceBackend::Demo { .. } => Ok(demo::demo_viewer_context()),
+            ServiceBackend::Live { client } => client.viewer_and_org().await,
+        }
+    }
+
+    /// Returns the latest observed Linear API rate-limit & complexity budget snapshot.
+    pub fn rate_limit_status(&self) -> RateLimitSnapshot {
+        match &self.backend {
+            ServiceBackend::Demo { .. } => RateLimitSnapshot {
+                requests_limit: Some(2500),
+                requests_remaining: Some(2500),
+                requests_reset_ms: None,
+                complexity_limit: Some(250_000),
+                complexity_remaining: Some(250_000),
+            },
+            ServiceBackend::Live { client } => client.rate_limit_snapshot(),
+        }
+    }
+
+    /// Runs workspace metadata bootstrap + incremental delta issue sync into SQLite.
+    pub async fn sync_now(&self) -> Result<SyncSummary> {
+        match &self.backend {
+            ServiceBackend::Demo { .. } => {
+                let s = demo::demo_summary(&self.storage)?;
+                let cursor = self.storage.get_sync_cursor(ISSUES_UPDATED_AT_CURSOR_KEY)?;
+                Ok(SyncSummary {
+                    demo: true,
+                    teams: s.teams,
+                    workflow_states: s.workflow_states,
+                    cycles: s.cycles,
+                    projects: s.projects,
+                    labels: s.labels,
+                    users: s.users,
+                    pages_fetched: 0,
+                    issues_upserted: s.issues,
+                    previous_cursor: cursor.clone(),
+                    new_cursor: cursor,
+                    rate_limit: self.rate_limit_status(),
+                })
+            }
+            ServiceBackend::Live { client } => {
+                let meta = sync::bootstrap_workspace(client, &self.storage).await?;
+                let report = sync::delta_sync_issues(client, &self.storage).await?;
+                Ok(SyncSummary {
+                    demo: false,
+                    teams: meta.teams.len(),
+                    workflow_states: meta.workflow_states.len(),
+                    cycles: meta.cycles.len(),
+                    projects: meta.projects.len(),
+                    labels: meta.labels.len(),
+                    users: meta.users.len(),
+                    pages_fetched: report.pages_fetched,
+                    issues_upserted: report.issues_upserted,
+                    previous_cursor: report.previous_cursor,
+                    new_cursor: report.new_cursor,
+                    rate_limit: client.rate_limit_snapshot(),
+                })
+            }
+        }
+    }
+}
