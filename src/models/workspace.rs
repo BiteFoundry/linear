@@ -1,0 +1,189 @@
+//! Workspace-level Linear domain models (viewer, org, teams, workflow states, cycles, projects,
+//! labels, users, and API rate-limit snapshots).
+
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+/// Authenticated Linear viewer profile.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearViewer {
+    pub id: String,
+    pub name: String,
+    pub display_name: String,
+    pub email: Option<String>,
+    pub admin: bool,
+    pub active: bool,
+}
+
+/// Linear workspace / organization identity.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearOrganization {
+    pub id: String,
+    pub name: String,
+    pub url_key: String,
+}
+
+/// Combined viewer + organization context returned by `viewer_and_org()`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewerContext {
+    pub viewer: LinearViewer,
+    pub organization: LinearOrganization,
+}
+
+/// Linear team metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearTeam {
+    pub id: String,
+    pub key: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub color: Option<String>,
+}
+
+/// Canonical Linear workflow state category.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum WorkflowStateType {
+    Triage,
+    #[default]
+    Backlog,
+    Unstarted,
+    Started,
+    Completed,
+    Canceled,
+}
+
+impl WorkflowStateType {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Triage => "triage",
+            Self::Backlog => "backlog",
+            Self::Unstarted => "unstarted",
+            Self::Started => "started",
+            Self::Completed => "completed",
+            Self::Canceled => "canceled",
+        }
+    }
+
+    pub fn from_str_lossy(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "triage" => Self::Triage,
+            "backlog" => Self::Backlog,
+            "unstarted" | "todo" => Self::Unstarted,
+            "started" | "in_progress" | "in progress" => Self::Started,
+            "completed" | "done" => Self::Completed,
+            "canceled" | "cancelled" => Self::Canceled,
+            _ => Self::Backlog,
+        }
+    }
+
+    /// Canonical sort rank matching Linear's board progression.
+    pub const fn sort_rank(self) -> u8 {
+        match self {
+            Self::Triage => 0,
+            Self::Backlog => 1,
+            Self::Unstarted => 2,
+            Self::Started => 3,
+            Self::Completed => 4,
+            Self::Canceled => 5,
+        }
+    }
+}
+
+impl fmt::Display for WorkflowStateType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Team-scoped workflow state (e.g. Triage, Backlog, Todo, In Progress, In Review, Done).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WorkflowState {
+    pub id: String,
+    pub name: String,
+    pub state_type: WorkflowStateType,
+    pub color: String,
+    pub position: f64,
+    pub team_id: String,
+}
+
+/// Team sprint / cycle entity.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LinearCycle {
+    pub id: String,
+    pub number: i64,
+    pub name: Option<String>,
+    pub starts_at: Option<String>,
+    pub ends_at: Option<String>,
+    pub progress: f64,
+    pub is_active: bool,
+    pub team_id: String,
+}
+
+impl LinearCycle {
+    /// Human-readable label such as `"Cycle 14 — Core Sync"` or `"Cycle 14"`.
+    pub fn display_label(&self) -> String {
+        match self
+            .name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(name) => format!("Cycle {} — {name}", self.number),
+            None => format!("Cycle {}", self.number),
+        }
+    }
+}
+
+/// Workspace project entity.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LinearProject {
+    pub id: String,
+    pub name: String,
+    pub state: String,
+    pub progress: f64,
+    pub target_date: Option<String>,
+    pub lead_name: Option<String>,
+    pub description: Option<String>,
+}
+
+/// Workspace or team-scoped issue label.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearLabel {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub team_id: Option<String>,
+}
+
+/// Workspace member / user.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearUser {
+    pub id: String,
+    pub name: String,
+    pub display_name: String,
+    pub email: Option<String>,
+    pub active: bool,
+}
+
+/// Full workspace metadata snapshot returned by bootstrap sync.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceMetadata {
+    pub teams: Vec<LinearTeam>,
+    pub workflow_states: Vec<WorkflowState>,
+    pub cycles: Vec<LinearCycle>,
+    pub projects: Vec<LinearProject>,
+    pub labels: Vec<LinearLabel>,
+    pub users: Vec<LinearUser>,
+}
+
+/// Observed Linear API rate-limit and complexity budget headers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RateLimitSnapshot {
+    pub requests_limit: Option<u64>,
+    pub requests_remaining: Option<u64>,
+    pub requests_reset_ms: Option<u64>,
+    pub complexity_limit: Option<u64>,
+    pub complexity_remaining: Option<u64>,
+}

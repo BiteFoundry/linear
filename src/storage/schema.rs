@@ -1,0 +1,148 @@
+//! Versioned SQLite schema migrations and FTS5 virtual table setup.
+
+use anyhow::{Context, Result};
+use bitefoundry_sqlite::{ensure_fts5_table, run_migrations, FtsTokenizer, MigrationFn};
+use rusqlite::{Connection, Transaction};
+
+/// Name of the FTS5 virtual table indexing Linear issues.
+pub const ISSUES_FTS_TABLE: &str = "issues_fts";
+
+const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1)];
+
+/// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
+pub fn migrate_and_ensure_fts(conn: &mut Connection) -> Result<FtsTokenizer> {
+    let _ver = run_migrations(conn, MIGRATIONS)?;
+    let tokenizer = ensure_fts5_table(
+        conn,
+        ISSUES_FTS_TABLE,
+        &[
+            "issue_id UNINDEXED",
+            "identifier",
+            "title",
+            "description",
+            "comments_text",
+            "labels_text",
+        ],
+        None,
+        None,
+    )
+    .context("Failed to initialize issues_fts FTS5 virtual table")?;
+    Ok(tokenizer)
+}
+
+fn migrate_v1(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        r#"
+        CREATE TABLE IF NOT EXISTS teams (
+            id          TEXT PRIMARY KEY,
+            key         TEXT NOT NULL,
+            name        TEXT NOT NULL,
+            description TEXT,
+            color       TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_teams_key ON teams (lower(key));
+
+        CREATE TABLE IF NOT EXISTS workflow_states (
+            id         TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            state_type TEXT NOT NULL,
+            color      TEXT NOT NULL,
+            position   REAL NOT NULL DEFAULT 0.0,
+            team_id    TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_states_team ON workflow_states (team_id, position);
+
+        CREATE TABLE IF NOT EXISTS cycles (
+            id        TEXT PRIMARY KEY,
+            number    INTEGER NOT NULL,
+            name      TEXT,
+            starts_at TEXT,
+            ends_at   TEXT,
+            progress  REAL NOT NULL DEFAULT 0.0,
+            is_active INTEGER NOT NULL DEFAULT 0,
+            team_id   TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_cycles_team ON cycles (team_id, number DESC);
+
+        CREATE TABLE IF NOT EXISTS projects (
+            id          TEXT PRIMARY KEY,
+            name        TEXT NOT NULL,
+            state       TEXT NOT NULL,
+            progress    REAL NOT NULL DEFAULT 0.0,
+            target_date TEXT,
+            lead_name   TEXT,
+            description TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS labels (
+            id      TEXT PRIMARY KEY,
+            name    TEXT NOT NULL,
+            color   TEXT NOT NULL,
+            team_id TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS users (
+            id           TEXT PRIMARY KEY,
+            name         TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            email        TEXT,
+            active       INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS issues (
+            id                TEXT PRIMARY KEY,
+            identifier        TEXT NOT NULL,
+            identifier_lower  TEXT NOT NULL,
+            title             TEXT NOT NULL,
+            description       TEXT,
+            priority          INTEGER NOT NULL DEFAULT 0,
+            estimate          REAL,
+            state_id          TEXT NOT NULL,
+            state_name        TEXT NOT NULL,
+            state_type        TEXT NOT NULL,
+            team_id           TEXT NOT NULL,
+            team_key          TEXT NOT NULL,
+            assignee_id       TEXT,
+            assignee_name     TEXT,
+            cycle_id          TEXT,
+            cycle_name        TEXT,
+            project_id        TEXT,
+            project_name      TEXT,
+            parent_id         TEXT,
+            parent_identifier TEXT,
+            label_ids_json    TEXT NOT NULL DEFAULT '[]',
+            label_names_json  TEXT NOT NULL DEFAULT '[]',
+            url               TEXT,
+            archived          INTEGER NOT NULL DEFAULT 0,
+            created_at        TEXT NOT NULL,
+            updated_at        TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_issues_identifier_lower ON issues (identifier_lower);
+        CREATE INDEX IF NOT EXISTS idx_issues_team_key ON issues (lower(team_key));
+        CREATE INDEX IF NOT EXISTS idx_issues_updated_at ON issues (updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_issues_state_id ON issues (state_id);
+        CREATE INDEX IF NOT EXISTS idx_issues_cycle_id ON issues (cycle_id);
+        CREATE INDEX IF NOT EXISTS idx_issues_project_id ON issues (project_id);
+        CREATE INDEX IF NOT EXISTS idx_issues_parent_id ON issues (parent_id);
+
+        CREATE TABLE IF NOT EXISTS issue_comments (
+            id         TEXT PRIMARY KEY,
+            issue_id   TEXT NOT NULL,
+            body       TEXT NOT NULL,
+            user_id    TEXT,
+            user_name  TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_issue_comments_issue ON issue_comments (issue_id, created_at ASC);
+
+        CREATE TABLE IF NOT EXISTS sync_cursors (
+            key        TEXT PRIMARY KEY,
+            value      TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v1 schema migration")?;
+    Ok(())
+}

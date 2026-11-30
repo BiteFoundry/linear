@@ -1,0 +1,347 @@
+//! Linear authentication manager backed by `bitefoundry-auth`.
+//!
+//! Enforces Linear's critical header rule:
+//! - Personal API keys (`lin_api_...` or `LinearAuthKind::PersonalApiKey`) are sent as raw
+//!   `Authorization: lin_api_...` (NEVER with a `"Bearer "` prefix, which Linear rejects with 401).
+//! - OAuth 2.0 access tokens (`LinearAuthKind::OAuthBearer`) are sent as
+//!   `Authorization: Bearer <token>`.
+
+pub mod oauth;
+#[cfg(test)]
+mod tests;
+
+use std::{fmt, io::IsTerminal, sync::Arc, time::Duration};
+
+use anyhow::Result;
+use bitefoundry_auth::{
+    ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenStore,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::{config::AppConfig, models::CodedError};
+
+/// OS keyring service name for BiteFoundry Linear credentials.
+pub const KEYRING_SERVICE: &str = "bitefoundry-linear";
+/// Environment variable that disables OS keyring access and uses the `0600` file fallback.
+pub const DISABLE_KEYRING_ENV: &str = "LINEAR_DISABLE_KEYRING";
+/// Standard Linear Personal API key environment variable.
+pub const API_KEY_ENV: &str = "LINEAR_API_KEY";
+/// Linear Personal API key prefix.
+pub const PERSONAL_API_KEY_PREFIX: &str = "lin_api_";
+
+/// Authentication credential kind determining how the `Authorization` header is formatted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LinearAuthKind {
+    PersonalApiKey,
+    OAuthBearer,
+}
+
+/// Stored Linear credentials with redacted `Debug` formatting.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinearCredentials {
+    pub token: String,
+    pub kind: LinearAuthKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh_token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewer_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewer_email: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub org_name: Option<String>,
+}
+
+impl fmt::Debug for LinearCredentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LinearCredentials")
+            .field("token", &"[REDACTED]")
+            .field("kind", &self.kind)
+            .field(
+                "refresh_token",
+                &self.refresh_token.as_ref().map(|_| "[REDACTED]"),
+            )
+            .field("expires_at", &self.expires_at)
+            .field("viewer_id", &self.viewer_id)
+            .field("viewer_email", &self.viewer_email)
+            .field("org_name", &self.org_name)
+            .finish()
+    }
+}
+
+impl LinearCredentials {
+    /// Creates credentials for a Linear Personal API key (`lin_api_...`).
+    pub fn personal_api_key(token: impl Into<String>) -> Self {
+        Self {
+            token: normalize_raw_token(&token.into()),
+            kind: LinearAuthKind::PersonalApiKey,
+            refresh_token: None,
+            expires_at: None,
+            viewer_id: None,
+            viewer_email: None,
+            org_name: None,
+        }
+    }
+
+    /// Creates credentials for an OAuth 2.0 Bearer token.
+    pub fn oauth_bearer(
+        token: impl Into<String>,
+        refresh_token: Option<String>,
+        expires_at: Option<i64>,
+    ) -> Self {
+        let normalized = normalize_raw_token(&token.into());
+        let kind = classify_token_kind(&normalized, LinearAuthKind::OAuthBearer);
+        Self {
+            token: normalized,
+            kind,
+            refresh_token,
+            expires_at,
+            viewer_id: None,
+            viewer_email: None,
+            org_name: None,
+        }
+    }
+
+    /// Formats the exact HTTP `Authorization` header value required by Linear.
+    ///
+    /// - Personal API keys (`lin_api_...` or `LinearAuthKind::PersonalApiKey`) MUST be sent raw
+    ///   without a `"Bearer "` prefix (Linear returns 401 if `"Bearer "` is prepended).
+    /// - OAuth tokens (`LinearAuthKind::OAuthBearer`) MUST be sent as `"Bearer <token>"`.
+    pub fn authorization_header(&self) -> String {
+        let clean = normalize_raw_token(&self.token);
+        if clean.starts_with(PERSONAL_API_KEY_PREFIX) || self.kind == LinearAuthKind::PersonalApiKey
+        {
+            clean
+        } else {
+            format!("Bearer {clean}")
+        }
+    }
+}
+
+/// Origin of a resolved [`LinearCredentials`] record.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CredentialSource {
+    EnvApiKey,
+    ExternalBroker,
+    KeyringStore,
+}
+
+/// Resolved credentials paired with the source that supplied them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedCredentials {
+    pub credentials: LinearCredentials,
+    pub source: CredentialSource,
+}
+
+/// Linear authentication coordinator combining `LINEAR_API_KEY`, `ExternalTokenBroker`, and
+/// `KeyringTokenStore`.
+#[derive(Clone)]
+pub struct LinearAuthManager {
+    store: Arc<dyn TokenStore<LinearCredentials>>,
+    broker: ExternalTokenBroker,
+    api_key_override: Option<String>,
+    use_process_env: bool,
+}
+
+impl LinearAuthManager {
+    /// Creates an auth manager backed by the OS keyring (`bitefoundry-linear`) with `0600`
+    /// fallback and the standard `LINEAR_*` external token broker.
+    pub fn new(cfg: &AppConfig) -> Self {
+        let store_cfg = KeyringStoreConfig::new(KEYRING_SERVICE, crate::config::credentials_path())
+            .with_disable_keyring_env(DISABLE_KEYRING_ENV);
+        let store: Arc<dyn TokenStore<LinearCredentials>> =
+            Arc::new(KeyringTokenStore::<LinearCredentials>::new(store_cfg));
+        let broker = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR"))
+            .with_token_file_override(cfg.token_file.clone())
+            .with_refresh_cmd_override(cfg.token_refresh_cmd.clone());
+        Self {
+            store,
+            broker,
+            api_key_override: None,
+            use_process_env: true,
+        }
+    }
+
+    /// Creates an isolated auth manager with a custom [`TokenStore`] (ideal for tests).
+    pub fn with_store(
+        store: Arc<dyn TokenStore<LinearCredentials>>,
+        broker: ExternalTokenBroker,
+        use_process_env: bool,
+    ) -> Self {
+        Self {
+            store,
+            broker,
+            api_key_override: None,
+            use_process_env,
+        }
+    }
+
+    /// Sets an explicit API key override (takes highest precedence over env/broker/store).
+    pub fn with_api_key_override(mut self, api_key: Option<String>) -> Self {
+        self.api_key_override = api_key
+            .map(|s| normalize_raw_token(&s))
+            .filter(|s| !s.is_empty());
+        self
+    }
+
+    /// Resolves credentials in strict priority order:
+    /// 1. Explicit override / `LINEAR_API_KEY`
+    /// 2. `ExternalTokenBroker` (`LINEAR_ACCESS_TOKEN`, `LINEAR_TOKEN_FILE`, `LINEAR_TOKEN_REFRESH_CMD`)
+    /// 3. `KeyringTokenStore` (`bitefoundry-linear`)
+    ///
+    /// Returns [`CodedError::NotAuthenticated`] when no credentials are available.
+    pub async fn resolve_credentials(&self) -> Result<ResolvedCredentials> {
+        if let Some(ref key) = self.api_key_override {
+            return Ok(ResolvedCredentials {
+                credentials: LinearCredentials::personal_api_key(key.clone()),
+                source: CredentialSource::EnvApiKey,
+            });
+        }
+
+        if self.use_process_env {
+            if let Ok(raw) = std::env::var(API_KEY_ENV) {
+                let clean = normalize_raw_token(&raw);
+                if !clean.is_empty() {
+                    return Ok(ResolvedCredentials {
+                        credentials: LinearCredentials::personal_api_key(clean),
+                        source: CredentialSource::EnvApiKey,
+                    });
+                }
+            }
+
+            if let Some(ext) = self.resolve_external_broker().await? {
+                return Ok(ResolvedCredentials {
+                    credentials: ext,
+                    source: CredentialSource::ExternalBroker,
+                });
+            }
+        } else if let Some(ext) = self.resolve_external_broker_without_env().await? {
+            return Ok(ResolvedCredentials {
+                credentials: ext,
+                source: CredentialSource::ExternalBroker,
+            });
+        }
+
+        if let Some(stored) = self.store.load()? {
+            if !stored.token.trim().is_empty() {
+                return Ok(ResolvedCredentials {
+                    credentials: stored,
+                    source: CredentialSource::KeyringStore,
+                });
+            }
+        }
+
+        Err(CodedError::not_authenticated(
+            "Not authenticated with Linear. Set LINEAR_API_KEY or run `linear login`.",
+        )
+        .into())
+    }
+
+    /// Returns the resolved credentials if available, or `None` when unauthenticated.
+    pub async fn current_credentials(&self) -> Option<ResolvedCredentials> {
+        self.resolve_credentials().await.ok()
+    }
+
+    /// Persists credentials into the configured token store.
+    pub fn save_credentials(&self, creds: &LinearCredentials) -> Result<()> {
+        if creds.token.trim().is_empty() {
+            return Err(CodedError::invalid_argument("Linear token must not be empty").into());
+        }
+        self.store.save(creds)
+    }
+
+    /// Clears persisted credentials from the token store.
+    pub fn clear_credentials(&self) -> Result<()> {
+        self.store.clear()
+    }
+
+    async fn resolve_external_broker(&self) -> Result<Option<LinearCredentials>> {
+        if let Some(tok) = self.broker.load_configured()? {
+            let final_tok = if tok.is_expired_within(Duration::from_secs(60))
+                && self.broker.has_refresh_cmd()
+            {
+                self.broker.refresh_via_command(Some(&tok), true).await?
+            } else {
+                tok
+            };
+            return Ok(Some(external_to_linear_creds(&final_tok)));
+        }
+
+        if self.broker.has_refresh_cmd() {
+            let refreshed = self.broker.refresh_via_command(None, false).await?;
+            return Ok(Some(external_to_linear_creds(&refreshed)));
+        }
+
+        Ok(None)
+    }
+
+    async fn resolve_external_broker_without_env(&self) -> Result<Option<LinearCredentials>> {
+        if let Some(path) = self.broker.resolved_token_file() {
+            let tok = self.broker.load_token_file(&path)?;
+            return Ok(Some(external_to_linear_creds(&tok)));
+        }
+        Ok(None)
+    }
+}
+
+/// Guards interactive login flows so non-TTY or `--json` invocations fail fast with
+/// `not_authenticated` instead of opening a browser or blocking on stdin prompts.
+pub fn guard_interactive_login(
+    is_tty: bool,
+    has_explicit_key: bool,
+    json_mode: bool,
+) -> Result<()> {
+    if has_explicit_key {
+        return Ok(());
+    }
+    if !is_tty || json_mode {
+        return Err(CodedError::not_authenticated(
+            "Interactive login is disabled in non-TTY or --json mode. Supply LINEAR_API_KEY, --api-key, or --api-key-stdin.",
+        )
+        .into());
+    }
+    Ok(())
+}
+
+/// Convenience helper checking live process stdin/stdout TTY status for login flows.
+pub fn is_interactive_terminal() -> bool {
+    std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
+}
+
+fn external_to_linear_creds(
+    resolved: &bitefoundry_auth::ResolvedExternalToken,
+) -> LinearCredentials {
+    let token = normalize_raw_token(&resolved.access_token);
+    let kind = classify_token_kind(&token, LinearAuthKind::OAuthBearer);
+    LinearCredentials {
+        token,
+        kind,
+        refresh_token: resolved.refresh_token.clone(),
+        expires_at: resolved.expires_at_unix,
+        viewer_id: None,
+        viewer_email: None,
+        org_name: None,
+    }
+}
+
+fn classify_token_kind(token: &str, default_kind: LinearAuthKind) -> LinearAuthKind {
+    if token.starts_with(PERSONAL_API_KEY_PREFIX) {
+        LinearAuthKind::PersonalApiKey
+    } else {
+        default_kind
+    }
+}
+
+fn normalize_raw_token(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if let Some(stripped) = trimmed
+        .strip_prefix("Bearer ")
+        .or_else(|| trimmed.strip_prefix("bearer "))
+    {
+        stripped.trim().to_string()
+    } else {
+        trimmed.to_string()
+    }
+}

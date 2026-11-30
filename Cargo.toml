@@ -1,0 +1,69 @@
+[package]
+name = "linear-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 & Kanban TUI (CLI, TUI, HTTP API, MCP)"
+license = "MIT"
+repository = "https://github.com/BiteFoundry/linear"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/linear-{ version }-{ target }.{ archive-format }"
+pkg-fmt = "tgz"
+bin-dir = "linear{ binary-ext }"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[lib]
+name = "linear_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "linear"
+path = "src/main.rs"
+
+[features]
+default = []
+
+[dependencies]
+anyhow = "1"
+bitefoundry-auth = { git = "https://github.com/BiteFoundry/bitefoundry-auth", rev = "0a5e13a90c7c559194b0091ea6b3f68cfe85f69d" }
+bitefoundry-runtime = { git = "https://github.com/BiteFoundry/bitefoundry-runtime", rev = "179d1a5084b3f789991e9f36b83fac24bd659ed6", features = ["tls", "sync", "cli", "daemon", "updater"] }
+bitefoundry-sqlite = { git = "https://github.com/BiteFoundry/bitefoundry-sqlite", rev = "6bf1e1343c6548a0320afe2f0f5696d27b5cb0d1", features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots", "http2", "gzip"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "process", "signal"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.ci]
+inherits = "dev"
+opt-level = 0
+debug = 0
+
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

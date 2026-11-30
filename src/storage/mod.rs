@@ -1,0 +1,53 @@
+//! Offline SQLite WAL + FTS5 local cache backed by `bitefoundry-sqlite`.
+
+pub mod issues;
+pub mod schema;
+pub mod search;
+pub mod workspace;
+
+use std::path::Path;
+
+use anyhow::Result;
+use bitefoundry_sqlite::{FtsTokenizer, SqlitePool};
+
+/// Thread-safe handle to the local Linear SQLite cache.
+#[derive(Clone, Debug)]
+pub struct Storage {
+    pub(crate) pool: SqlitePool,
+    pub(crate) fts_tokenizer: FtsTokenizer,
+}
+
+impl Storage {
+    /// Opens (or creates) a file-backed WAL SQLite cache at `path` and runs schema migrations.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        let pool = SqlitePool::open(path)?;
+        Self::init(pool)
+    }
+
+    /// Opens an isolated in-memory SQLite cache (for `--demo` and unit/integration tests).
+    pub fn open_in_memory() -> Result<Self> {
+        let pool = SqlitePool::open_in_memory()?;
+        Self::init(pool)
+    }
+
+    fn init(pool: SqlitePool) -> Result<Self> {
+        let fts_tokenizer = {
+            let mut conn = pool.write_conn();
+            schema::migrate_and_ensure_fts(&mut conn)?
+        };
+        Ok(Self {
+            pool,
+            fts_tokenizer,
+        })
+    }
+
+    /// Active FTS5 tokenizer configured for `issues_fts` (`Trigram` or `Unicode61`).
+    pub const fn fts_tokenizer(&self) -> FtsTokenizer {
+        self.fts_tokenizer
+    }
+
+    /// Releases unused SQLite page-cache memory back to the OS.
+    pub fn shrink_memory(&self) -> Result<()> {
+        self.pool.shrink_memory()
+    }
+}

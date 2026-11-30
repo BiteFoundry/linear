@@ -1,0 +1,368 @@
+//! Transactional issue & comment persistence, identifier/UUID resolution, and filtered queries.
+
+use anyhow::{Context, Result};
+use rusqlite::{
+    params, params_from_iter, types::Value as SqlValue, Connection, OptionalExtension,
+    TransactionBehavior,
+};
+
+use super::Storage;
+use crate::models::{IssueDetail, IssueFilter, LinearComment, LinearIssue, WorkflowStateType};
+
+pub(crate) const ISSUE_SELECT_COLS: &str = "
+    id, identifier, title, description, priority, estimate,
+    state_id, state_name, state_type, team_id, team_key,
+    assignee_id, assignee_name, cycle_id, cycle_name,
+    project_id, project_name, parent_id, parent_identifier,
+    label_ids_json, label_names_json, url, archived,
+    created_at, updated_at
+";
+
+impl Storage {
+    /// Atomically upserts a batch of issues and refreshes their `issues_fts` index rows.
+    pub fn upsert_issues_batch(&self, issues: &[LinearIssue]) -> Result<usize> {
+        if issues.is_empty() {
+            return Ok(0);
+        }
+        let mut conn = self.pool.write_conn();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .context("Failed to start issue batch upsert transaction")?;
+
+        {
+            let mut upsert_stmt = tx.prepare_cached(
+                "INSERT INTO issues (
+                    id, identifier, identifier_lower, title, description, priority, estimate,
+                    state_id, state_name, state_type, team_id, team_key,
+                    assignee_id, assignee_name, cycle_id, cycle_name,
+                    project_id, project_name, parent_id, parent_identifier,
+                    label_ids_json, label_names_json, url, archived,
+                    created_at, updated_at
+                ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7,
+                    ?8, ?9, ?10, ?11, ?12,
+                    ?13, ?14, ?15, ?16,
+                    ?17, ?18, ?19, ?20,
+                    ?21, ?22, ?23, ?24,
+                    ?25, ?26
+                )
+                ON CONFLICT(id) DO UPDATE SET
+                    identifier = excluded.identifier,
+                    identifier_lower = excluded.identifier_lower,
+                    title = excluded.title,
+                    description = excluded.description,
+                    priority = excluded.priority,
+                    estimate = excluded.estimate,
+                    state_id = excluded.state_id,
+                    state_name = excluded.state_name,
+                    state_type = excluded.state_type,
+                    team_id = excluded.team_id,
+                    team_key = excluded.team_key,
+                    assignee_id = excluded.assignee_id,
+                    assignee_name = excluded.assignee_name,
+                    cycle_id = excluded.cycle_id,
+                    cycle_name = excluded.cycle_name,
+                    project_id = excluded.project_id,
+                    project_name = excluded.project_name,
+                    parent_id = excluded.parent_id,
+                    parent_identifier = excluded.parent_identifier,
+                    label_ids_json = excluded.label_ids_json,
+                    label_names_json = excluded.label_names_json,
+                    url = excluded.url,
+                    archived = excluded.archived,
+                    created_at = excluded.created_at,
+                    updated_at = excluded.updated_at",
+            )?;
+
+            for issue in issues {
+                let label_ids_json =
+                    serde_json::to_string(&issue.label_ids).unwrap_or_else(|_| "[]".to_string());
+                let label_names_json =
+                    serde_json::to_string(&issue.label_names).unwrap_or_else(|_| "[]".to_string());
+                upsert_stmt.execute(params![
+                    issue.id,
+                    issue.identifier,
+                    issue.identifier.to_ascii_lowercase(),
+                    issue.title,
+                    issue.description,
+                    issue.priority,
+                    issue.estimate,
+                    issue.state_id,
+                    issue.state_name,
+                    issue.state_type.as_str(),
+                    issue.team_id,
+                    issue.team_key,
+                    issue.assignee_id,
+                    issue.assignee_name,
+                    issue.cycle_id,
+                    issue.cycle_name,
+                    issue.project_id,
+                    issue.project_name,
+                    issue.parent_id,
+                    issue.parent_identifier,
+                    label_ids_json,
+                    label_names_json,
+                    issue.url,
+                    i32::from(issue.archived),
+                    issue.created_at,
+                    issue.updated_at,
+                ])?;
+                refresh_issue_fts(&tx, issue)?;
+            }
+        }
+
+        tx.commit()
+            .context("Failed to commit issue batch upsert transaction")?;
+        Ok(issues.len())
+    }
+
+    /// Upserts comments for an issue and updates its FTS5 document with the aggregated comment text.
+    pub fn upsert_comments(&self, issue_id: &str, comments: &[LinearComment]) -> Result<()> {
+        let mut conn = self.pool.write_conn();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .context("Failed to start comment upsert transaction")?;
+
+        {
+            let mut stmt = tx.prepare_cached(
+                "INSERT INTO issue_comments (id, issue_id, body, user_id, user_name, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT(id) DO UPDATE SET
+                   body = excluded.body,
+                   user_id = excluded.user_id,
+                   user_name = excluded.user_name,
+                   updated_at = excluded.updated_at",
+            )?;
+            for c in comments {
+                stmt.execute(params![
+                    c.id,
+                    issue_id,
+                    c.body,
+                    c.user_id,
+                    c.user_name,
+                    c.created_at,
+                    c.updated_at,
+                ])?;
+            }
+        }
+
+        if let Some(issue) = get_issue_by_id_conn(&tx, issue_id)? {
+            refresh_issue_fts(&tx, &issue)?;
+        }
+
+        tx.commit()
+            .context("Failed to commit comment upsert transaction")?;
+        Ok(())
+    }
+
+    /// Looks up a single issue by exact UUID OR case-insensitive identifier (`ENG-123` / `eng-123`).
+    pub fn get_issue(&self, id_or_identifier: &str) -> Result<Option<LinearIssue>> {
+        let key = id_or_identifier.trim();
+        if key.is_empty() {
+            return Ok(None);
+        }
+        let conn = self.pool.read_conn()?;
+        let sql = format!(
+            "SELECT {ISSUE_SELECT_COLS} FROM issues
+             WHERE id = ?1 OR identifier_lower = ?2 LIMIT 1"
+        );
+        let row = conn
+            .query_row(&sql, params![key, key.to_ascii_lowercase()], map_issue_row)
+            .optional()?;
+        Ok(row)
+    }
+
+    /// Loads an issue together with its cached comments and sub-issues.
+    pub fn get_issue_detail(&self, id_or_identifier: &str) -> Result<Option<IssueDetail>> {
+        let Some(issue) = self.get_issue(id_or_identifier)? else {
+            return Ok(None);
+        };
+        let conn = self.pool.read_conn()?;
+        let comments = list_comments_conn(&conn, &issue.id)?;
+        let sub_sql = format!(
+            "SELECT {ISSUE_SELECT_COLS} FROM issues
+             WHERE parent_id = ?1 AND archived = 0 ORDER BY priority ASC, updated_at DESC"
+        );
+        let mut stmt = conn.prepare_cached(&sub_sql)?;
+        let sub_issues = stmt
+            .query_map([&issue.id], map_issue_row)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(Some(IssueDetail {
+            issue,
+            comments,
+            sub_issues,
+        }))
+    }
+
+    /// Queries cached issues using optional team, state, assignee, cycle, project, and label filters.
+    pub fn list_issues_filtered(&self, filter: &IssueFilter) -> Result<Vec<LinearIssue>> {
+        let conn = self.pool.read_conn()?;
+        let mut clauses: Vec<String> = Vec::new();
+        let mut values: Vec<SqlValue> = Vec::new();
+
+        if !filter.include_archived {
+            clauses.push("archived = 0".to_string());
+        }
+        if let Some(ref team_key) = filter.team_key {
+            let trimmed = team_key.trim();
+            if !trimmed.is_empty() {
+                clauses.push("lower(team_key) = lower(?)".to_string());
+                values.push(SqlValue::Text(trimmed.to_string()));
+            }
+        }
+        if let Some(state_type) = filter.state_type {
+            clauses.push("state_type = ?".to_string());
+            values.push(SqlValue::Text(state_type.as_str().to_string()));
+        }
+        if let Some(ref state_id) = filter.state_id {
+            clauses.push("state_id = ?".to_string());
+            values.push(SqlValue::Text(state_id.clone()));
+        }
+        if let Some(ref assignee_id) = filter.assignee_id {
+            clauses.push("assignee_id = ?".to_string());
+            values.push(SqlValue::Text(assignee_id.clone()));
+        }
+        if let Some(ref cycle_id) = filter.cycle_id {
+            clauses.push("cycle_id = ?".to_string());
+            values.push(SqlValue::Text(cycle_id.clone()));
+        }
+        if let Some(ref project_id) = filter.project_id {
+            clauses.push("project_id = ?".to_string());
+            values.push(SqlValue::Text(project_id.clone()));
+        }
+        if let Some(ref label_name) = filter.label_name {
+            let escaped = bitefoundry_sqlite::escape_like(label_name.trim());
+            clauses.push(r"lower(label_names_json) LIKE lower(?) ESCAPE '\'".to_string());
+            values.push(SqlValue::Text(format!("%\"{escaped}\"%")));
+        }
+
+        let where_sql = if clauses.is_empty() {
+            String::new()
+        } else {
+            format!("WHERE {}", clauses.join(" AND "))
+        };
+        let limit = filter.limit.clamp(1, 500) as i64;
+        values.push(SqlValue::Integer(limit));
+
+        let sql = format!(
+            "SELECT {ISSUE_SELECT_COLS} FROM issues {where_sql}
+             ORDER BY updated_at DESC, identifier ASC LIMIT ?"
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt
+            .query_map(params_from_iter(values), map_issue_row)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
+
+    /// Returns total count of non-archived cached issues.
+    pub fn count_issues(&self) -> Result<usize> {
+        let conn = self.pool.read_conn()?;
+        let count: i64 =
+            conn.query_row("SELECT COUNT(*) FROM issues WHERE archived = 0", [], |r| {
+                r.get(0)
+            })?;
+        Ok(usize::try_from(count).unwrap_or(0))
+    }
+
+    /// Marks an issue archived locally in SQLite and updates FTS.
+    pub fn mark_issue_archived(&self, id_or_identifier: &str) -> Result<bool> {
+        let mut conn = self.pool.write_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let key = id_or_identifier.trim();
+        let changed = tx.execute(
+            "UPDATE issues SET archived = 1 WHERE id = ?1 OR identifier_lower = ?2",
+            params![key, key.to_ascii_lowercase()],
+        )?;
+        tx.commit()?;
+        Ok(changed > 0)
+    }
+}
+
+pub(crate) fn map_issue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearIssue> {
+    let raw_state_type: String = row.get(8)?;
+    let label_ids_json: String = row.get(19)?;
+    let label_names_json: String = row.get(20)?;
+    let label_ids: Vec<String> = serde_json::from_str(&label_ids_json).unwrap_or_default();
+    let label_names: Vec<String> = serde_json::from_str(&label_names_json).unwrap_or_default();
+
+    Ok(LinearIssue {
+        id: row.get(0)?,
+        identifier: row.get(1)?,
+        title: row.get(2)?,
+        description: row.get(3)?,
+        priority: row.get(4)?,
+        estimate: row.get(5)?,
+        state_id: row.get(6)?,
+        state_name: row.get(7)?,
+        state_type: WorkflowStateType::from_str_lossy(&raw_state_type),
+        team_id: row.get(9)?,
+        team_key: row.get(10)?,
+        assignee_id: row.get(11)?,
+        assignee_name: row.get(12)?,
+        cycle_id: row.get(13)?,
+        cycle_name: row.get(14)?,
+        project_id: row.get(15)?,
+        project_name: row.get(16)?,
+        parent_id: row.get(17)?,
+        parent_identifier: row.get(18)?,
+        label_ids,
+        label_names,
+        url: row.get(21)?,
+        archived: row.get::<_, i32>(22)? != 0,
+        created_at: row.get(23)?,
+        updated_at: row.get(24)?,
+    })
+}
+
+fn get_issue_by_id_conn(conn: &Connection, issue_id: &str) -> Result<Option<LinearIssue>> {
+    let sql = format!("SELECT {ISSUE_SELECT_COLS} FROM issues WHERE id = ?1 LIMIT 1");
+    Ok(conn.query_row(&sql, [issue_id], map_issue_row).optional()?)
+}
+
+fn list_comments_conn(conn: &Connection, issue_id: &str) -> Result<Vec<LinearComment>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, issue_id, body, user_id, user_name, created_at, updated_at
+         FROM issue_comments WHERE issue_id = ?1 ORDER BY created_at ASC",
+    )?;
+    let rows = stmt
+        .query_map([issue_id], |row| {
+            Ok(LinearComment {
+                id: row.get(0)?,
+                issue_id: row.get(1)?,
+                body: row.get(2)?,
+                user_id: row.get(3)?,
+                user_name: row.get(4)?,
+                created_at: row.get(5)?,
+                updated_at: row.get(6)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
+fn refresh_issue_fts(conn: &Connection, issue: &LinearIssue) -> Result<()> {
+    let comments_text: String = conn
+        .query_row(
+            "SELECT COALESCE(group_concat(body, ' '), '') FROM issue_comments WHERE issue_id = ?1",
+            [&issue.id],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
+    let labels_text = issue.label_names.join(" ");
+
+    conn.execute("DELETE FROM issues_fts WHERE issue_id = ?1", [&issue.id])?;
+    conn.execute(
+        "INSERT INTO issues_fts (issue_id, identifier, title, description, comments_text, labels_text)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            issue.id,
+            issue.identifier,
+            issue.title,
+            issue.description.as_deref().unwrap_or(""),
+            comments_text,
+            labels_text,
+        ],
+    )?;
+    Ok(())
+}

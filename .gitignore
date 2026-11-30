@@ -1,0 +1,14 @@
+/target
+**/*.rs.bk
+*.pdb
+
+# npm packaging
+node_modules/
+npm-debug.log*
+*.tgz
+npm/*/bin/linear
+npm/*/bin/linear.exe
+
+# local release staging
+/dist-release/
+npm/*/LICENSE
