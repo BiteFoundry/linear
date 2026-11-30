@@ -1,0 +1,40 @@
+---
+source: tests/tui_snapshots.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│ ● ENG-1  [ENG]                                                                                                       │
+│ Enforce raw Authorization header for lin_api_ personal keys                                                          │
+│ ────────────────────────────────────────────────────────                                                             │
+│ Status    Done                                                                                                       │
+│ Priority  ▲ Urgent                                                                                                   │
+│ Assignee  Alex Kim                                                                                                   │
+│ Cycle     Cycle 14 — Offline Engine                                                                                  │
+│ Project   Offline SQLite Sync                                                                                        │
+│ Labels    #security  #bug                                                                                            │
+│ Estimate  2 pts                                                                                                      │
+│ ────────────────────────────────────────────────────────                                                             │
+│ Problem                                                                                                              │
+│                                                                                                                      │
+│ Linear rejects Bearer lin_api_... with HTTP 401.                                                                     │
+│                                                                                                                      │
+│ Fix                                                                                                                  │
+│                                                                                                                      │
+│ Send raw key for lin_api_ and Bearer <token> for OAuth 2.0.                                                          │
+│                                                                                                                      │
+│ Comments (1)  [m: add comment]                                                                                       │
+│  Alex Kim · 2026-11-28                                                                                               │
+│ Confirmed against live Linear API: raw lin_api_... returns 200 while Bearer lin_api_... fails with 401.              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ ZOOM:Detail · API 2500/2500 · Idle                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

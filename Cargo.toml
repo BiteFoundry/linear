@@ -30,15 +30,23 @@ default = []
 
 [dependencies]
 anyhow = "1"
+arboard = "3"
 axum = "0.8"
 bitefoundry-auth = { git = "https://github.com/BiteFoundry/bitefoundry-auth", rev = "0a5e13a90c7c559194b0091ea6b3f68cfe85f69d" }
+bitefoundry-html = { git = "https://github.com/BiteFoundry/bitefoundry-html", rev = "041d61bad059feea62bb33a3b5f404ad738db995", default-features = false }
 bitefoundry-mcp = { git = "https://github.com/BiteFoundry/bitefoundry-mcp", rev = "57b15ce0ba3cb10e686d2f56aab55bf8b4d6d445" }
+bitefoundry-media = { git = "https://github.com/BiteFoundry/bitefoundry-media", rev = "0aea64d18ff26bc42f0e171756663cd55ff129c4", default-features = false }
 bitefoundry-runtime = { git = "https://github.com/BiteFoundry/bitefoundry-runtime", rev = "179d1a5084b3f789991e9f36b83fac24bd659ed6", features = ["tls", "sync", "cli", "daemon", "updater"] }
 bitefoundry-serve = { git = "https://github.com/BiteFoundry/bitefoundry-serve", rev = "94f01d38ab0931657aa637ec66e98a5481bc0bab" }
 bitefoundry-sqlite = { git = "https://github.com/BiteFoundry/bitefoundry-sqlite", rev = "6bf1e1343c6548a0320afe2f0f5696d27b5cb0d1", features = ["bundled"] }
+bitefoundry-theme = { git = "https://github.com/BiteFoundry/bitefoundry-theme", rev = "c5a7f5d9cfe15a2b18516af13eb2d63040be41a0" }
+bitefoundry-tui-chrome = { git = "https://github.com/BiteFoundry/bitefoundry-tui-chrome", rev = "cb5e2585189cfc99859ac955c3fb5a2e1209b147" }
+bitefoundry-tui-mouse = { git = "https://github.com/BiteFoundry/bitefoundry-tui-mouse", rev = "81373ba9bd1b8b0d51fab822424fa923dad6ac4b" }
+bitefoundry-tui-preview = { git = "https://github.com/BiteFoundry/bitefoundry-tui-preview", rev = "51ec26462698ada6bac4c9296c2d7cac59f79aba", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 clap = { version = "4", features = ["derive"] }
 dirs = "6"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm", "layout-cache"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots", "http2", "gzip"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
@@ -48,9 +56,11 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-uti
 toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-width = "0.2"
 url = "2"
 
 [dev-dependencies]
+insta = "1.49"
 tempfile = "3"
 
 [profile.ci]

@@ -1,0 +1,501 @@
+//! Mouse dispatch with strict priority order:
+//! `Overlay > PaneDividerDrag > ScrollbarDrag > item_drag > DragSelectionState`,
+//! plus `Alt+Drag` text selection anywhere + OSC 52 copy, right-click `ContextMenuState`,
+//! hover tracking, and wheel scrolling.
+
+use bitefoundry_tui_chrome::{ContextMenuItem, ContextMenuState};
+use bitefoundry_tui_mouse::{encode_osc52_auto, extract_selection_text, ClickKind};
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind},
+    layout::{Position, Rect},
+};
+
+use crate::ui::{
+    action::{
+        drag_drop::{arm_item_drag, handle_item_drag_move, handle_item_drag_up},
+        execute_action_id,
+        overlays::{activate_overlay_item, apply_theme_picker_outcome, execute_archive_confirmed},
+    },
+    hitmap::{ButtonId, DividerId, HitTarget, ScrollbarId},
+    registry::LinearActionId,
+    state::{ContextAction, FocusPane, OverlayState, TuiState, UiEffect, ViewMode},
+};
+
+/// Processes a single terminal [`MouseEvent`] and returns `true` when the UI should repaint.
+pub fn handle_mouse_event(
+    state: &mut TuiState,
+    mouse: MouseEvent,
+    last_buffer: Option<&Buffer>,
+) -> bool {
+    let col = mouse.column;
+    let row = mouse.row;
+    match mouse.kind {
+        MouseEventKind::Moved => handle_hover_move(state, col, row),
+        MouseEventKind::Down(MouseButton::Left) => {
+            handle_left_down(state, col, row, mouse.modifiers)
+        }
+        MouseEventKind::Drag(MouseButton::Left) => handle_left_drag(state, col, row),
+        MouseEventKind::Up(MouseButton::Left) => handle_left_up(state, col, row, last_buffer),
+        MouseEventKind::Down(MouseButton::Right) => handle_right_click(state, col, row),
+        MouseEventKind::ScrollUp => handle_wheel(state, col, row, -3),
+        MouseEventKind::ScrollDown => handle_wheel(state, col, row, 3),
+        _ => false,
+    }
+}
+
+fn handle_hover_move(state: &mut TuiState, col: u16, row: u16) -> bool {
+    let changed = state.hover.set_coords(col, row);
+    if let OverlayState::ThemePicker {
+        ref layout,
+        ref mut hover,
+        ..
+    } = state.overlay
+    {
+        let next = layout.row_at(col, row);
+        if *hover != next {
+            *hover = next;
+            return true;
+        }
+    }
+    changed
+}
+
+fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers) -> bool {
+    // Priority 1: Active modal overlay
+    if state.overlay.is_open() {
+        return handle_overlay_click(state, col, row);
+    }
+
+    let pos = Position::new(col, row);
+    let click_kind = state.clicks.record(pos);
+    let hit = state.hitmap.hit(col, row);
+
+    // Alt+Drag anywhere forces buffer text selection (bypassing divider/scrollbar/item_drag).
+    if mods.contains(KeyModifiers::ALT) {
+        state.item_drag.cancel();
+        if let Some(pane) = selection_pane_at(state, col, row) {
+            state.drag_selection.on_down(pane, pos);
+            return true;
+        }
+        return false;
+    }
+
+    // Priority 2: Pane divider resize drag
+    if let Some(HitTarget::PaneDivider(div_id)) = hit {
+        let initial = match div_id {
+            DividerId::NavRail => state.last_nav_width,
+            DividerId::DetailPane => state.last_detail_width,
+        };
+        state.divider_drag.start(div_id, col, initial);
+        state.item_drag.cancel();
+        state.drag_selection.clear();
+        return true;
+    }
+
+    // Priority 3: Scrollbar track/thumb drag
+    if let Some(HitTarget::Scrollbar(sb_id)) = hit {
+        if let Some(&geom) = state.scrollbar_geoms.get(&sb_id) {
+            state.item_drag.cancel();
+            state.drag_selection.clear();
+            if let Some(next_off) = state.scrollbar_drag.handle_click(sb_id, geom, row) {
+                apply_scrollbar_offset(state, sb_id, next_off);
+            }
+            return true;
+        }
+    }
+
+    // Normal click handling + Priority 4 (item_drag) vs Priority 5 (DragSelectionState)
+    let Some(target) = hit else {
+        return false;
+    };
+    state.search_active = matches!(target, HitTarget::SearchBar);
+
+    match target {
+        HitTarget::Tab(idx) => {
+            state.view_mode = if idx == 1 {
+                ViewMode::Board
+            } else {
+                ViewMode::List
+            };
+            state.focus = FocusPane::Main;
+            state.clamp_selections();
+        }
+        HitTarget::Button(btn) => handle_button_click(state, btn),
+        HitTarget::NavRow(idx) => {
+            state.focus = FocusPane::Nav;
+            state.selected_nav = idx;
+            state.selected_issue_idx = 0;
+            state.list_scroll = 0;
+            state.board_row = 0;
+            state.detail_scroll = 0;
+            state.clamp_selections();
+        }
+        HitTarget::ListRow(idx) => {
+            state.focus = FocusPane::Main;
+            state.selected_issue_idx = idx;
+            state.detail_scroll = 0;
+            if click_kind == ClickKind::Double {
+                state.focus = FocusPane::Detail;
+            } else {
+                let _ = arm_item_drag(&target, col, row, state);
+            }
+        }
+        HitTarget::BoardCard { col: c, row: r } => {
+            state.focus = FocusPane::Main;
+            state.board_col = c;
+            state.board_row = r;
+            state.detail_scroll = 0;
+            if click_kind == ClickKind::Double {
+                state.focus = FocusPane::Detail;
+            } else {
+                let _ = arm_item_drag(&target, col, row, state);
+            }
+        }
+        HitTarget::BoardColumn(c) => {
+            state.focus = FocusPane::Main;
+            state.board_col = c;
+            state.clamp_selections();
+        }
+        HitTarget::DetailPane => {
+            state.focus = FocusPane::Detail;
+            if let Some(pane) = state.detail_rect {
+                state.drag_selection.on_down(pane, pos);
+            }
+        }
+        HitTarget::SearchBar => {
+            state.search_active = true;
+            state.focus = FocusPane::Main;
+        }
+        _ => {}
+    }
+    true
+}
+
+fn handle_left_drag(state: &mut TuiState, col: u16, row: u16) -> bool {
+    if state.overlay.is_open() {
+        return false;
+    }
+    // Priority 2: Pane divider drag
+    if let Some(div_id) = state.divider_drag.active_id() {
+        match div_id {
+            DividerId::NavRail => {
+                let max_w = (state.term_width / 3).max(16);
+                if let Some(w) = state.divider_drag.update(col, 16, max_w) {
+                    state.nav_width_override = Some(w);
+                }
+            }
+            DividerId::DetailPane => {
+                let max_w = (state.term_width * 60 / 100).max(24);
+                if let Some(w) = state.divider_drag.update_reversed(col, 24, max_w) {
+                    state.detail_width_override = Some(w);
+                }
+            }
+        }
+        return true;
+    }
+
+    // Priority 3: Scrollbar drag
+    if let Some(sb_id) = state.scrollbar_drag.active_id() {
+        if let Some(offset) = state.scrollbar_drag.update(row) {
+            apply_scrollbar_offset(state, sb_id, offset);
+        }
+        return true;
+    }
+
+    // Priority 4: Item drag-and-drop
+    if handle_item_drag_move(col, row, state) {
+        return true;
+    }
+
+    // Priority 5: Buffer text selection
+    state.drag_selection.on_drag(Position::new(col, row))
+}
+
+fn handle_left_up(state: &mut TuiState, col: u16, row: u16, last_buffer: Option<&Buffer>) -> bool {
+    if state.overlay.is_open() {
+        return false;
+    }
+    if let Some(div_id) = state.divider_drag.active_id() {
+        if let Some(w) = state.divider_drag.end() {
+            match div_id {
+                DividerId::NavRail => state.nav_width_override = Some(w),
+                DividerId::DetailPane => state.detail_width_override = Some(w),
+            }
+        }
+        return true;
+    }
+    if state.scrollbar_drag.end().is_some() {
+        return true;
+    }
+    if handle_item_drag_up(col, row, state) {
+        return true;
+    }
+    if let Some((pane, anchor, cursor)) = state.drag_selection.on_up(Position::new(col, row)) {
+        if let Some(buf) = last_buffer {
+            let text = extract_selection_text(buf, pane, anchor, cursor);
+            if !text.is_empty() {
+                let osc52 = encode_osc52_auto(&text);
+                let chars = text.chars().count();
+                state.push_effect(UiEffect::CopyClipboard(text));
+                state.push_effect(UiEffect::EmitOsc52(osc52));
+                state.toast_info(format!("Copied selection ({chars} chars)"));
+            }
+        }
+        return true;
+    }
+    false
+}
+
+fn handle_right_click(state: &mut TuiState, col: u16, row: u16) -> bool {
+    if state.item_drag.is_engaged() {
+        state.item_drag.cancel();
+        state.toast_info("Drag cancelled");
+        return true;
+    }
+    if state.overlay.is_open() {
+        state.close_overlay();
+        return true;
+    }
+    if let Some(target) = state.hitmap.hit(col, row) {
+        match target {
+            HitTarget::ListRow(idx) => {
+                state.focus = FocusPane::Main;
+                state.selected_issue_idx = idx;
+            }
+            HitTarget::BoardCard { col: c, row: r } => {
+                state.focus = FocusPane::Main;
+                state.board_col = c;
+                state.board_row = r;
+            }
+            _ => {}
+        }
+    }
+    open_context_menu_at(state, (col, row));
+    true
+}
+
+fn open_context_menu_at(state: &mut TuiState, anchor: (u16, u16)) {
+    let (title, pairs) = if let Some(issue) = state.selected_issue() {
+        let id_str = issue.identifier.clone();
+        let url_str = issue.url.clone().unwrap_or_default();
+        (
+            format!("Issue · {id_str}"),
+            vec![
+                (
+                    ContextMenuItem::new("Change status", Some("s")),
+                    ContextAction::Action(LinearActionId::OpenStatusPicker),
+                ),
+                (
+                    ContextMenuItem::new("Set priority", Some("p")),
+                    ContextAction::Action(LinearActionId::OpenPriorityPicker),
+                ),
+                (
+                    ContextMenuItem::new("Assign issue", Some("a")),
+                    ContextAction::Action(LinearActionId::OpenAssigneePicker),
+                ),
+                (
+                    ContextMenuItem::new("Move to Cycle", Some("C")),
+                    ContextAction::Action(LinearActionId::OpenCyclePicker),
+                ),
+                (
+                    ContextMenuItem::new("Move to Project", Some("P")),
+                    ContextAction::Action(LinearActionId::OpenProjectPicker),
+                ),
+                (
+                    ContextMenuItem::new("Add comment", Some("m")),
+                    ContextAction::Action(LinearActionId::OpenCommentComposer),
+                ),
+                (
+                    ContextMenuItem::new("Copy identifier", Some("yi")),
+                    ContextAction::CopyText {
+                        label: "Identifier",
+                        value: id_str,
+                    },
+                ),
+                (
+                    ContextMenuItem::new("Copy URL", Some("yu")),
+                    ContextAction::CopyText {
+                        label: "URL",
+                        value: url_str,
+                    },
+                ),
+                (
+                    ContextMenuItem::new("Archive issue", Some("x")),
+                    ContextAction::Action(LinearActionId::ArchiveIssue),
+                ),
+            ],
+        )
+    } else {
+        (
+            "Linear Actions".to_string(),
+            vec![
+                (
+                    ContextMenuItem::new("New issue", Some("c")),
+                    ContextAction::Action(LinearActionId::CreateIssue),
+                ),
+                (
+                    ContextMenuItem::new("Command Palette", Some("^K")),
+                    ContextAction::Action(LinearActionId::CommandPalette),
+                ),
+                (
+                    ContextMenuItem::new("Theme Picker", Some("t")),
+                    ContextAction::Action(LinearActionId::OpenThemePicker),
+                ),
+                (
+                    ContextMenuItem::new("Sync workspace", Some("r")),
+                    ContextAction::Action(LinearActionId::SyncWorkspace),
+                ),
+            ],
+        )
+    };
+    let (items, actions): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+    let menu = ContextMenuState::new(title, anchor, items);
+    state.open_overlay(OverlayState::ContextMenu {
+        state: menu,
+        actions,
+    });
+}
+
+fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
+    // Handle ThemePicker row clicks directly via ThemePickerLayout
+    if let OverlayState::ThemePicker {
+        state: ref mut picker,
+        ref layout,
+        ..
+    } = state.overlay
+    {
+        if let Some(filtered_idx) = layout.row_at(col, row) {
+            if let Some(entry) = picker.select_filtered(filtered_idx) {
+                let id = entry.id.clone();
+                let outcome = bitefoundry_theme::ThemePickerOutcome::Confirmed(id);
+                let keep = apply_theme_picker_outcome(state, outcome);
+                if !keep {
+                    state.close_overlay();
+                }
+                return true;
+            }
+        }
+        if !layout.is_in_modal(col, row) {
+            let revert = picker.original_theme_id().to_string();
+            let _ = apply_theme_picker_outcome(
+                state,
+                bitefoundry_theme::ThemePickerOutcome::Cancelled { revert_to: revert },
+            );
+            state.close_overlay();
+            return true;
+        }
+        return true;
+    }
+
+    let hit = state.hitmap.hit(col, row);
+    match hit {
+        Some(HitTarget::OverlayBackdrop) => {
+            state.close_overlay();
+            true
+        }
+        Some(HitTarget::OverlayItem(idx)) => {
+            activate_overlay_item(state, idx);
+            true
+        }
+        Some(HitTarget::Button(ButtonId::ConfirmOk)) => {
+            let cur = std::mem::take(&mut state.overlay);
+            match cur {
+                OverlayState::ConfirmArchive {
+                    issue_id,
+                    identifier,
+                    ..
+                } => execute_archive_confirmed(state, &issue_id, &identifier),
+                OverlayState::ConfirmQuit { .. } => state.should_quit = true,
+                other => state.overlay = other,
+            }
+            true
+        }
+        Some(HitTarget::Button(ButtonId::ConfirmCancel)) => {
+            state.close_overlay();
+            true
+        }
+        _ => true,
+    }
+}
+
+fn handle_button_click(state: &mut TuiState, btn: ButtonId) {
+    match btn {
+        ButtonId::CreateIssue => execute_action_id(state, LinearActionId::CreateIssue),
+        ButtonId::CommandPalette => execute_action_id(state, LinearActionId::CommandPalette),
+        ButtonId::ThemePicker => execute_action_id(state, LinearActionId::OpenThemePicker),
+        ButtonId::Help => execute_action_id(state, LinearActionId::OpenHelp),
+        ButtonId::Sync => execute_action_id(state, LinearActionId::SyncWorkspace),
+        ButtonId::LaunchDemo => {
+            state.load_demo_workspace();
+            state.toast_info("Launched 20-issue offline demo workspace");
+        }
+        ButtonId::Quit => state.request_quit(),
+        ButtonId::ConfirmOk | ButtonId::ConfirmCancel => {}
+    }
+}
+
+fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool {
+    if let OverlayState::Help { ref mut scroll } = state.overlay {
+        if delta > 0 {
+            *scroll = scroll.saturating_add(delta as usize);
+        } else {
+            *scroll = scroll.saturating_sub(delta.unsigned_abs());
+        }
+        return true;
+    }
+    if state.overlay.is_open() {
+        return false;
+    }
+    match state.hitmap.hit(col, row) {
+        Some(HitTarget::DetailPane | HitTarget::Scrollbar(ScrollbarId::Detail)) => {
+            if delta > 0 {
+                state.detail_scroll = state
+                    .detail_scroll
+                    .saturating_add(delta as usize)
+                    .min(state.detail_max_scroll);
+            } else {
+                state.detail_scroll = state.detail_scroll.saturating_sub(delta.unsigned_abs());
+            }
+            true
+        }
+        Some(HitTarget::NavRow(_) | HitTarget::Scrollbar(ScrollbarId::Nav)) => {
+            let max_i = state.nav_items.len().saturating_sub(1) as isize;
+            state.selected_nav =
+                (state.selected_nav as isize + delta.signum()).clamp(0, max_i) as usize;
+            state.selected_issue_idx = 0;
+            state.clamp_selections();
+            true
+        }
+        _ => {
+            if state.view_mode == ViewMode::List {
+                let max_i = state.visible_issues().len().saturating_sub(1) as isize;
+                state.selected_issue_idx =
+                    (state.selected_issue_idx as isize + delta.signum()).clamp(0, max_i) as usize;
+                state.detail_scroll = 0;
+            } else {
+                let cols = state.board_columns();
+                if let Some(c) = cols.get(state.board_col) {
+                    let max_r = c.issues.len().saturating_sub(1) as isize;
+                    state.board_row =
+                        (state.board_row as isize + delta.signum()).clamp(0, max_r) as usize;
+                    state.detail_scroll = 0;
+                }
+            }
+            true
+        }
+    }
+}
+
+fn apply_scrollbar_offset(state: &mut TuiState, id: ScrollbarId, offset: usize) {
+    match id {
+        ScrollbarId::Nav => state.nav_scroll = offset,
+        ScrollbarId::List => state.list_scroll = offset,
+        ScrollbarId::Detail => state.detail_scroll = offset.min(state.detail_max_scroll),
+    }
+}
+
+fn selection_pane_at(state: &TuiState, col: u16, row: u16) -> Option<Rect> {
+    let pos = Position::new(col, row);
+    state.pane_rects.iter().find(|r| r.contains(pos)).copied()
+}

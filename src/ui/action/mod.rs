@@ -1,0 +1,173 @@
+//! Action reducers for keyboard, paste, mouse, overlays, and Day-1 drag-and-drop.
+
+pub mod drag_drop;
+pub mod keyboard;
+pub mod mouse;
+pub mod overlays;
+
+use bitefoundry_tui_mouse::encode_osc52_auto;
+
+use crate::ui::{
+    registry::LinearActionId,
+    state::{FocusPane, NavItem, OverlayState, PickerKind, TuiState, UiEffect, ViewMode},
+};
+
+pub use keyboard::handle_key_event;
+pub use mouse::handle_mouse_event;
+pub use overlays::handle_paste_event;
+
+/// Executes a canonical [`LinearActionId`] triggered from keyboard, Command Palette, or Context Menu.
+pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
+    match action {
+        LinearActionId::ViewList | LinearActionId::GoList => {
+            state.view_mode = ViewMode::List;
+            state.focus = FocusPane::Main;
+            state.clamp_selections();
+        }
+        LinearActionId::ViewBoard | LinearActionId::GoBoard => {
+            state.view_mode = ViewMode::Board;
+            state.focus = FocusPane::Main;
+            state.clamp_selections();
+        }
+        LinearActionId::CreateIssue => state.open_create_issue_modal(),
+        LinearActionId::Search => {
+            state.search_active = true;
+            state.focus = FocusPane::Main;
+            state.item_drag.cancel();
+        }
+        LinearActionId::CommandPalette => state.open_command_palette(),
+        LinearActionId::OpenStatusPicker => state.open_property_picker(PickerKind::Status),
+        LinearActionId::OpenPriorityPicker => state.open_property_picker(PickerKind::Priority),
+        LinearActionId::OpenAssigneePicker => state.open_property_picker(PickerKind::Assignee),
+        LinearActionId::OpenCyclePicker => state.open_property_picker(PickerKind::Cycle),
+        LinearActionId::OpenProjectPicker => state.open_property_picker(PickerKind::Project),
+        LinearActionId::OpenLabelPicker => state.open_property_picker(PickerKind::Label),
+        LinearActionId::OpenCommentComposer => state.open_comment_modal(),
+        LinearActionId::ArchiveIssue => state.open_archive_confirm(),
+        LinearActionId::EditExternal => {
+            if let Some(issue) = state.selected_issue() {
+                state.push_effect(UiEffect::EditExternal {
+                    issue_id: issue.id,
+                    identifier: issue.identifier,
+                    current_description: issue.description.unwrap_or_default(),
+                });
+            }
+        }
+        LinearActionId::PrintIssue => {
+            if let Some(issue) = state.selected_issue() {
+                state.push_effect(UiEffect::PrintIssue { issue_id: issue.id });
+            }
+        }
+        LinearActionId::OpenHtmlPreview => state.open_html_preview(),
+        LinearActionId::OpenImagePreview => state.open_image_preview(),
+        LinearActionId::SyncWorkspace => {
+            state.syncing = true;
+            state.toast_info("Syncing Linear workspace…");
+            state.push_effect(UiEffect::SyncWorkspace);
+        }
+        LinearActionId::ToggleZoom => {
+            if state.zoomed_pane.is_some() {
+                state.zoomed_pane = None;
+            } else {
+                state.zoomed_pane = Some(state.focus);
+            }
+        }
+        LinearActionId::OpenThemePicker => state.open_theme_picker(),
+        LinearActionId::OpenHelp => state.open_overlay(OverlayState::Help { scroll: 0 }),
+        LinearActionId::CycleFocus => {
+            state.zoomed_pane = None;
+            state.focus = state.focus.next();
+        }
+        LinearActionId::PreviewScrollDown => {
+            state.detail_scroll = state
+                .detail_scroll
+                .saturating_add(3)
+                .min(state.detail_max_scroll);
+        }
+        LinearActionId::PreviewScrollUp => {
+            state.detail_scroll = state.detail_scroll.saturating_sub(3);
+        }
+        LinearActionId::HalfPageDown => {
+            let step = usize::from(state.term_height / 2).max(6);
+            state.detail_scroll = state
+                .detail_scroll
+                .saturating_add(step)
+                .min(state.detail_max_scroll);
+        }
+        LinearActionId::HalfPageUp => {
+            let step = usize::from(state.term_height / 2).max(6);
+            state.detail_scroll = state.detail_scroll.saturating_sub(step);
+        }
+        LinearActionId::ResetPaneWidths => {
+            state.nav_width_override = None;
+            state.detail_width_override = None;
+            state.toast_info("Reset pane widths");
+        }
+        LinearActionId::ToggleMouseCapture => {
+            state.mouse_capture_enabled = !state.mouse_capture_enabled;
+            let enabled = state.mouse_capture_enabled;
+            state.push_effect(UiEffect::ToggleMouseCapture(enabled));
+            state.toast_info(if enabled {
+                "Mouse capture enabled"
+            } else {
+                "Mouse capture paused (native terminal selection)"
+            });
+        }
+        LinearActionId::Quit => state.request_quit(),
+        LinearActionId::GoMyIssues => state.jump_to_nav(|n| matches!(n, NavItem::MyIssues)),
+        LinearActionId::GoTriage => state.jump_to_nav(|n| matches!(n, NavItem::Triage)),
+        LinearActionId::GoActiveCycle => state.jump_to_nav(|n| matches!(n, NavItem::ActiveCycle)),
+        LinearActionId::GoAllIssues => state.jump_to_nav(|n| matches!(n, NavItem::AllIssues)),
+        LinearActionId::GoTop => {
+            match state.focus {
+                FocusPane::Nav => {
+                    state.selected_nav = 0;
+                    state.nav_scroll = 0;
+                }
+                FocusPane::Main => {
+                    state.selected_issue_idx = 0;
+                    state.list_scroll = 0;
+                    state.board_row = 0;
+                }
+                FocusPane::Detail => state.detail_scroll = 0,
+            }
+            state.clamp_selections();
+        }
+        LinearActionId::YankIdentifier => {
+            if let Some(issue) = state.selected_issue() {
+                copy_text_with_toast(state, "Identifier", issue.identifier);
+            }
+        }
+        LinearActionId::YankUrl => {
+            if let Some(issue) = state.selected_issue() {
+                if let Some(url) = issue.url {
+                    copy_text_with_toast(state, "URL", url);
+                }
+            }
+        }
+        LinearActionId::YankMarkdown => {
+            if let Some(issue) = state.selected_issue() {
+                let md = format!(
+                    "# {} — {}\n\n{}",
+                    issue.identifier,
+                    issue.title,
+                    issue.description.unwrap_or_default()
+                );
+                copy_text_with_toast(state, "Markdown", md);
+            }
+        }
+        LinearActionId::YankTitle => {
+            if let Some(issue) = state.selected_issue() {
+                copy_text_with_toast(state, "Title", issue.title);
+            }
+        }
+    }
+}
+
+/// Copies `value` via both system clipboard (`arboard`) and OSC 52, displaying a toast.
+pub fn copy_text_with_toast(state: &mut TuiState, label: &str, value: String) {
+    let osc52 = encode_osc52_auto(&value);
+    state.push_effect(UiEffect::CopyClipboard(value));
+    state.push_effect(UiEffect::EmitOsc52(osc52));
+    state.toast_info(format!("Copied {label}"));
+}

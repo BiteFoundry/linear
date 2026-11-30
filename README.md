@@ -4,6 +4,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 
 ## Highlights
 
+- **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
 - **10-Second Onboarding & Zero-Login Demo**: Authenticate with a Linear Personal API key (`lin_api_...`), OAuth 2.0 PKCE, or external token broker — or run immediately offline with `--demo`.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
@@ -49,13 +50,15 @@ linear sync
 | `-p`, `--print` | Clean print-friendly Markdown output without interactive chrome. |
 | `--demo` | Use the offline 20-issue deterministic demo workspace (zero credentials required). |
 | `--no-color` | Disable ANSI colors in terminal output. |
+| `--no-nerd-fonts` | Force 7-bit ASCII icon fallback instead of Unicode/Nerd Font glyphs in the TUI. |
+| `--theme <THEME>` | Override TUI color theme preset (`linear-dark`, `linear-light`, or any built-in theme). |
 | `--config-dir <PATH>` | Override configuration directory (isolates config, credentials fallback, and SQLite cache). |
 
 ### Commands
 
 | Command | Description |
 | :--- | :--- |
-| `linear` | Launch interactive TUI (full 60fps List/Kanban TUI lands in Wave L-3). |
+| `linear` | Launch the interactive 60fps Linear TUI (`1` List / `2` Kanban Board, `Ctrl+K` Command Palette, drag-and-drop). |
 | `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `move`, `comment`, `archive --confirm`. |
 | `linear search` | Offline SQLite FTS5 + CJK/short-token search (`--team`, `--limit`). |
 | `linear teams` | List workspace teams. |

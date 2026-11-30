@@ -131,3 +131,27 @@ fn clap_parse_error_with_json_flag_emits_json_envelope_on_stdout_and_exits_1() {
     assert_eq!(parsed["ok"], json!(false));
     assert_eq!(parsed["error"]["code"], json!("invalid_argument"));
 }
+
+#[test]
+fn non_tty_unauthenticated_root_tui_fails_fast_with_not_authenticated() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+
+    let plain = linear_cmd(tmp.path()).output().expect("run linear non-tty");
+    assert_eq!(plain.status.code(), Some(1));
+    let stderr = String::from_utf8(plain.stderr).expect("utf8 stderr");
+    assert!(
+        stderr.to_ascii_lowercase().contains("not authenticated"),
+        "expected not_authenticated message on stderr, got: {stderr}"
+    );
+
+    let json_out = linear_cmd(tmp.path())
+        .arg("--json")
+        .output()
+        .expect("run linear --json non-tty");
+    assert_eq!(json_out.status.code(), Some(1));
+    let stdout = String::from_utf8(json_out.stdout).expect("utf8 stdout");
+    let parsed: Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|e| panic!("expected JSON envelope on stdout ({e}): {stdout}"));
+    assert_eq!(parsed["ok"], json!(false));
+    assert_eq!(parsed["error"]["code"], json!("not_authenticated"));
+}

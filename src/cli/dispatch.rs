@@ -29,7 +29,16 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
     let cfg = AppConfig::load_from_dir(&cfg_dir)?;
 
     let Some(command) = cli.command else {
-        return tui::run_tui(&cfg, cli.demo, out.json).await;
+        return tui::run_tui(tui::TuiLaunchOptions {
+            config: cfg,
+            config_dir_override,
+            demo: cli.demo,
+            json_mode: out.json,
+            no_color: out.no_color,
+            no_nerd_fonts: cli.no_nerd_fonts,
+            theme_override: cli.theme,
+        })
+        .await;
     };
 
     match command {

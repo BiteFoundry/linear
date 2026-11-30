@@ -1,0 +1,40 @@
+---
+source: tests/tui_snapshots.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
+│ ◎ My Issues          5│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
+│ ◈ Triage             2│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
+│ ⟳ Active Cycle      15│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
+│┃☰  All Issues       20│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
+│─ TEAMS ───────────────│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
+│ ■ ENG · Backend & … 14│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
+│ ■ DES · Design Syst… 6│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine   │
+│─ PROJECTS ────────────│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync         │
+│ ◆ Offline SQLite S… 10│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug             │
+│ ◆ Kanban Board & Dr… 6│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                       │
+│ ◆ AI Agent MCP Suite 4│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ ───────────────────────────────────── │
+│                       ╭─ Archive Linear Issue ───────────────────────────────────────────────╮                       │
+│                       │                                                                      │                       │
+│                       │ Archive this issue remotely and remove it from active views.         │Bearer lin_api_...     │
+│                       │                                                                      │                       │
+│                       │ Issue         ENG-1 — Enforce raw Authorization header for lin_api_… │                       │
+│                       │ Team / State  ENG / Done                                             │                       │
+│                       │ Impact        0 sub-issue(s), 1 comment(s)                           │                       │
+│                       │──────────────────────────────────────────────────────────────────────│r lin_api_ and Bearer  │
+│                       │ [Shift+Y] Confirm   [Esc/n] Cancel                                   │th 2.0.                │
+│                       ╰──────────────────────────────────────────────────────────────────────╯                       │
+│                       │                                                      │ Comments (1)  [m: add comment]        │
+│                       │                                                      │  Alex Kim · 2026-11-28                │
+│                       │                                                      │ Confirmed against live Linear API:    │
+│                       │                                                      │ raw lin_api_... returns 200 while     │
+│                       │                                                      │ Bearer lin_api_... fails with 401.    │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

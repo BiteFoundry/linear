@@ -1,0 +1,40 @@
+---
+source: tests/tui_snapshots.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
+│ ◎ My Issues          5│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
+│ ◈ Triage             2│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
+│ ⟳ Active Cycle      15│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
+│┃☰  All Issue╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮             │
+│─ TEAMS ─────│ Issues                                       Reader                                      │             │
+│ ■ ENG · Back│ c               Create new issue             H               Open Markdown/HTML reader…  │             │
+│ ■ DES · Desi│ s               Change issue status          v               Preview issue image attac…  │ine Engine   │
+│─ PROJECTS ──│ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync         │
+│ ◆ Offline SQ│ a               Assign issue                                                             │             │
+│ ◆ Kanban Boa│ l               Toggle issue labels          Go (g)                                      │             │
+│ ◆ AI Agent M│ Shift+C         Move issue to Cycle          g m             Go to My Issues             │──────────── │
+│             │ Shift+P         Move issue to Project        g t             Go to Triage                │             │
+│             │ m               Add comment to issue         g c             Go to Active Cycle          │             │
+│             │ x               Archive issue (Shift+Y co…   g a             Go to All Issues            │_api_...     │
+│             │ e               Edit description in $EDIT…   g b             Switch to Kanban Board      │             │
+│             │                                              g l             Switch to Issue List        │             │
+│             │ General                                      g g             Jump to top                 │             │
+│             │ Ctrl+K          Open Command Palette                                                     │             │
+│             │ q               Quit Linear TUI              Yank (y)                                    │ and Bearer  │
+│             │ r               Sync workspace delta         y i             Copy issue identifier (EN…  │             │
+│             │ Alt+M           Toggle terminal mouse cap…   y u             Copy issue URL              │             │
+│             │ ?               Show keyboard & mouse help   y m             Copy issue Markdown         │ment]        │
+│             │                                              y t             Copy issue title            │             │
+│             │ Navigation                                                                               │near API:    │
+│             │ /               Search issues locally (FT…                                               │00 while     │
+│             │ Tab             Cycle pane focus (Nav -> …                                               │with 401.    │
+│             │ J               Scroll detail preview dow…                                               │             │
+│             │ [j/k] Scroll   [Esc] Close                                                               │             │
+│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
