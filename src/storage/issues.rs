@@ -222,6 +222,10 @@ impl Storage {
             clauses.push("assignee_id = ?".to_string());
             values.push(SqlValue::Text(assignee_id.clone()));
         }
+        if let Some(priority) = filter.priority {
+            clauses.push("priority = ?".to_string());
+            values.push(SqlValue::Integer(i64::from(priority)));
+        }
         if let Some(ref cycle_id) = filter.cycle_id {
             clauses.push("cycle_id = ?".to_string());
             values.push(SqlValue::Text(cycle_id.clone()));

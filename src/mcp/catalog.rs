@@ -1,0 +1,395 @@
+//! Typed MCP tool catalog and strict JSON Schemas for all 20 Linear MCP tools
+//! (12 read-only + 8 write, with `archive_issue` gated by `confirm: true`).
+
+use bitefoundry_mcp::{McpToolDef, ToolAnnotations};
+use serde_json::json;
+
+/// Builds the complete 20-tool MCP catalog for `BiteFoundry/linear`.
+pub fn tool_defs() -> Vec<McpToolDef> {
+    let mut defs = Vec::with_capacity(20);
+    defs.extend(workspace_read_tools());
+    defs.extend(issue_read_tools());
+    defs.extend(issue_crud_write_tools());
+    defs.extend(issue_workflow_write_tools());
+    defs
+}
+
+fn workspace_read_tools() -> Vec<McpToolDef> {
+    vec![
+        McpToolDef::read_only(
+            "whoami",
+            "Return the currently authenticated Linear viewer, organization, and auth mode.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("Get Current Linear Viewer")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_teams",
+            "List all teams in the Linear workspace with keys, names, and descriptions.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Teams")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_workflow_states",
+            "List workflow states (Triage, Backlog, Todo, In Progress, In Review, Done, Canceled), optionally filtered by team key or ID.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) or team ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Workflow States")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_cycles",
+            "List sprint cycles with active status, dates, and progress, optionally filtered by team key or ID.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) or team ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Cycles")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_projects",
+            "List workspace projects with state, progress, lead, and target dates.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Projects")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_labels",
+            "List issue labels across the workspace or scoped to a specific team.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) or team ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Labels")
+                .with_open_world(true),
+        ),
+    ]
+}
+
+fn issue_read_tools() -> Vec<McpToolDef> {
+    vec![
+        McpToolDef::read_only(
+            "list_issues",
+            "List Linear issues with optional filters for team, state, assignee, priority (0..4), cycle, project, or label.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Team key (e.g. ENG) or ID." },
+                    "state": { "type": "string", "description": "Workflow state name (e.g. In Progress) or type (started, completed)." },
+                    "assignee": { "type": "string", "description": "Assignee name, email, or user ID." },
+                    "priority": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Linear priority (0=None, 1=Urgent, 2=High, 3=Medium, 4=Low)." },
+                    "cycle": { "type": "string", "description": "Cycle ID, number (e.g. 14), or \"active\"." },
+                    "project": { "type": "string", "description": "Project name or ID." },
+                    "label": { "type": "string", "description": "Issue label name." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum issues to return (default 50)." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Issues")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_my_issues",
+            "List issues assigned to the currently authenticated Linear viewer.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) or ID." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum issues to return (default 50)." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List My Issues")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "list_triage",
+            "List issues currently in the Triage workflow state.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) or ID." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum triage issues to return (default 50)." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("List Triage Issues")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "get_issue",
+            "Get full details of a Linear issue by identifier (e.g. ENG-12) or UUID, including Markdown description, sub-issues, and comments.",
+            json!({
+                "type": "object",
+                "required": ["issue"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12, case-insensitive) or UUID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("Get Issue Detail")
+                .with_open_world(true),
+        ),
+        McpToolDef::read_only(
+            "search_issues",
+            "Search Linear issues offline via SQLite FTS5 with automatic CJK/short-token LIKE fallback and exact identifier matching.",
+            json!({
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                    "query": { "type": "string", "description": "Search query string or issue identifier (e.g. ENG-12)." },
+                    "team": { "type": "string", "description": "Optional team key (e.g. ENG) to scope results." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 25, "description": "Maximum search matches to return (default 25)." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("Search Issues")
+                .with_open_world(false),
+        ),
+        McpToolDef::read_only(
+            "get_rate_limit_status",
+            "Return the latest observed Linear GraphQL API request and complexity rate-limit headers.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        )
+        .with_annotations(
+            ToolAnnotations::read_only()
+                .with_title("Get API Rate Limit Status")
+                .with_open_world(false),
+        ),
+    ]
+}
+
+fn issue_crud_write_tools() -> Vec<McpToolDef> {
+    vec![
+        McpToolDef::write(
+            "create_issue",
+            "Create a new Linear issue in a team with title and optional description, priority (0..4), state, assignee, cycle, project, parent, labels, and estimate.",
+            json!({
+                "type": "object",
+                "required": ["team", "title"],
+                "properties": {
+                    "team": { "type": "string", "description": "Target team key (e.g. ENG) or ID." },
+                    "title": { "type": "string", "description": "Issue title." },
+                    "description": { "type": "string", "description": "Optional Markdown description." },
+                    "priority": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Linear priority (0=None, 1=Urgent, 2=High, 3=Medium, 4=Low)." },
+                    "state": { "type": "string", "description": "Optional workflow state name or ID." },
+                    "assignee": { "type": "string", "description": "Optional assignee name, email, or user ID." },
+                    "cycle": { "type": "string", "description": "Optional cycle ID, number, or \"active\"." },
+                    "project": { "type": "string", "description": "Optional project name or ID." },
+                    "parent": { "type": "string", "description": "Optional parent issue identifier or UUID." },
+                    "labels": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Optional array of label names or IDs."
+                    },
+                    "estimate": { "type": "number", "description": "Optional numeric story-point estimate." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Create Issue")
+                .with_idempotent(false)
+                .with_open_world(true),
+        ),
+        McpToolDef::write(
+            "update_issue",
+            "Update one or more fields on an existing Linear issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate).",
+            json!({
+                "type": "object",
+                "required": ["issue"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "title": { "type": "string", "description": "Updated issue title." },
+                    "description": { "type": "string", "description": "Updated Markdown description." },
+                    "priority": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Linear priority (0..4)." },
+                    "state": { "type": "string", "description": "Target workflow state name or ID." },
+                    "assignee": { "type": "string", "description": "Target assignee name, email, or user ID." },
+                    "cycle": { "type": "string", "description": "Target cycle ID, number, or \"active\"." },
+                    "project": { "type": "string", "description": "Target project name or ID." },
+                    "parent": { "type": "string", "description": "Target parent issue identifier or UUID." },
+                    "labels": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Replacement array of label names or IDs."
+                    },
+                    "estimate": { "type": "number", "description": "Updated numeric estimate." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Update Issue")
+                .with_idempotent(true)
+                .with_open_world(true),
+        ),
+        McpToolDef::write(
+            "add_comment",
+            "Post a Markdown comment on a Linear issue.",
+            json!({
+                "type": "object",
+                "required": ["issue", "body"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "body": { "type": "string", "description": "Non-empty Markdown comment body." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Add Issue Comment")
+                .with_idempotent(false)
+                .with_open_world(true),
+        ),
+        McpToolDef::destructive(
+            "archive_issue",
+            "Archive a Linear issue. Destructive operation — requires literal confirm: true.",
+            json!({
+                "type": "object",
+                "required": ["issue", "confirm"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "confirm": { "type": "boolean", "description": "Must be literal true to execute archive_issue." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::destructive()
+                .with_title("Archive Issue")
+                .with_idempotent(true)
+                .with_open_world(true),
+        )
+        .with_requires_confirm(true),
+    ]
+}
+
+fn issue_workflow_write_tools() -> Vec<McpToolDef> {
+    vec![
+        McpToolDef::write(
+            "transition_issue",
+            "Transition an issue to a target workflow state by state name (e.g. \"In Progress\", \"Done\") or state ID.",
+            json!({
+                "type": "object",
+                "required": ["issue", "state"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "state": { "type": "string", "description": "Target workflow state name, type, or ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Transition Issue State")
+                .with_idempotent(true)
+                .with_open_world(true),
+        ),
+        McpToolDef::write(
+            "assign_issue",
+            "Assign a Linear issue to a workspace member by display name, email, or user ID.",
+            json!({
+                "type": "object",
+                "required": ["issue", "assignee"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "assignee": { "type": "string", "description": "Assignee display name, email, or user ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Assign Issue")
+                .with_idempotent(true)
+                .with_open_world(true),
+        ),
+        McpToolDef::write(
+            "move_issue_to_cycle",
+            "Move a Linear issue into a sprint cycle by cycle ID, number (e.g. \"14\"), or \"active\".",
+            json!({
+                "type": "object",
+                "required": ["issue", "cycle"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "cycle": { "type": "string", "description": "Target cycle ID, number, or \"active\"." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Move Issue To Cycle")
+                .with_idempotent(true)
+                .with_open_world(true),
+        ),
+        McpToolDef::write(
+            "move_issue_to_project",
+            "Move a Linear issue into a workspace project by project name or ID.",
+            json!({
+                "type": "object",
+                "required": ["issue", "project"],
+                "properties": {
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "project": { "type": "string", "description": "Target project name or ID." }
+                },
+                "additionalProperties": false
+            }),
+        )
+        .with_annotations(
+            ToolAnnotations::write()
+                .with_title("Move Issue To Project")
+                .with_idempotent(true)
+                .with_open_world(true),
+        ),
+    ]
+}

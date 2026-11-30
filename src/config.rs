@@ -70,6 +70,11 @@ impl AppConfig {
         Self::load_from(&config_path())
     }
 
+    /// Loads configuration from `<dir>/config.toml`, returning defaults when absent.
+    pub fn load_from_dir(dir: &Path) -> Result<Self> {
+        Self::load_from(&config_path_in(dir))
+    }
+
     /// Loads configuration from an explicit TOML file path, returning defaults when absent.
     pub fn load_from(path: &Path) -> Result<Self> {
         if !path.exists() {
@@ -160,23 +165,54 @@ pub fn data_dir() -> PathBuf {
         .join("linear")
 }
 
+/// Resolves the active configuration directory, honoring an explicit CLI `--config-dir` override.
+pub fn resolve_config_dir(override_dir: Option<&Path>) -> PathBuf {
+    match override_dir {
+        Some(dir) => dir.to_path_buf(),
+        None => config_dir(),
+    }
+}
+
+/// Resolves the active data/cache directory, keeping explicit `--config-dir` runs isolated.
+pub fn resolve_data_dir(override_config_dir: Option<&Path>) -> PathBuf {
+    match override_config_dir {
+        Some(dir) => dir.join("data"),
+        None => data_dir(),
+    }
+}
+
+/// Path to `<dir>/config.toml`.
+pub fn config_path_in(dir: &Path) -> PathBuf {
+    dir.join("config.toml")
+}
+
 /// Path to `<config_dir>/config.toml`.
 pub fn config_path() -> PathBuf {
-    config_dir().join("config.toml")
+    config_path_in(&config_dir())
+}
+
+/// Path to `<dir>/credentials.json` (fallback file for `KeyringTokenStore`).
+pub fn credentials_path_in(dir: &Path) -> PathBuf {
+    dir.join("credentials.json")
 }
 
 /// Path to `<config_dir>/credentials.json` (fallback file for `KeyringTokenStore`).
 pub fn credentials_path() -> PathBuf {
-    config_dir().join("credentials.json")
+    credentials_path_in(&config_dir())
 }
 
-/// Path to the local SQLite WAL cache file for a workspace slug (or `"default"`).
-pub fn db_path(workspace: Option<&str>) -> PathBuf {
+/// Path to the local SQLite WAL cache file inside `base_data_dir`.
+pub fn db_path_in(base_data_dir: &Path, workspace: Option<&str>) -> PathBuf {
     let sanitized = workspace
         .map(sanitize_workspace_slug)
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "default".to_string());
-    data_dir().join(format!("linear-{sanitized}.db"))
+    base_data_dir.join(format!("linear-{sanitized}.db"))
+}
+
+/// Path to the local SQLite WAL cache file for a workspace slug (or `"default"`).
+pub fn db_path(workspace: Option<&str>) -> PathBuf {
+    db_path_in(&data_dir(), workspace)
 }
 
 fn sanitize_workspace_slug(raw: &str) -> String {
