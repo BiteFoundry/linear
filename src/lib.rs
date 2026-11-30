@@ -21,4 +21,5 @@ pub mod service;
 pub mod storage;
 pub mod sync;
 pub mod tui;
+pub mod ui;
 pub mod updater;

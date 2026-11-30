@@ -66,6 +66,7 @@ fn main() -> ExitCode {
         &raw_args,
         &[
             "--config-dir",
+            "--theme",
             "--team",
             "--state",
             "--assignee",

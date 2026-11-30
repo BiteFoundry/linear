@@ -2,7 +2,7 @@
 
 ## Overview
 
-`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 20 safe stdio MCP tools, offline SQLite WAL + FTS5 search, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI (Wave L-3).
+`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 20 safe stdio MCP tools, offline SQLite WAL + FTS5 search, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
 
 ## BiteFoundry Starter Pack Mapping
 
@@ -13,12 +13,12 @@
 | `bitefoundry-sqlite` | 4-reader WAL `SqlitePool`, migrations, trigram → unicode61 FTS5 tokenizer selection, CJK `LIKE` fallback, UTF-8 safe contextual snippets. |
 | `bitefoundry-mcp` | Bounded 8 MiB stdio JSON-RPC 2.0 loop, protocol negotiation, `LazyMcpHandler`, `--read-only` policy, literal `confirm: true` gate, UTF-8 output truncation. |
 | `bitefoundry-serve` | Loopback-first Axum `0.8` hardening on `127.0.0.1:8794` — DNS-rebinding `Host` guard, `Sec-Fetch-Site` / `Origin` CSRF guard, constant-time 64-hex Bearer token auth. |
-| `bitefoundry-theme` *(L-3)* | `linear-dark` / `linear-light` semantic presets and theme picker. |
-| `bitefoundry-tui-mouse` *(L-3)* | `HitMap`, divider/scrollbar drags, text selection + OSC52 copy, native Kanban/sidebar drag-and-drop. |
-| `bitefoundry-tui-chrome` *(L-3)* | `SafeCursorBackend`, 0% idle `EventReader`, `FramePacer`, `ActionRegistry` + `which-key`, `Ctrl+K` `PaletteState`, confirm/help/context modals. |
-| `bitefoundry-media` *(L-3)* | Issue attachment image decoding & pixel-layer reconciler. |
-| `bitefoundry-html` *(L-3)* | Markdown issue/comment AST parsing and HTML preview. |
-| `bitefoundry-tui-preview` *(L-3)* | Interactive image and HTML preview modals. |
+| `bitefoundry-theme` | `linear-dark` / `linear-light` semantic presets (`#5E6AD2` Linear indigo) and live Theme Picker (`t`). |
+| `bitefoundry-tui-mouse` | `HitMap`, divider/scrollbar drags, text selection + OSC52 copy, Day-1 native Kanban/sidebar drag-and-drop. |
+| `bitefoundry-tui-chrome` | `SafeCursorBackend`, 0% idle `EventReader`, `FramePacer`, `ActionRegistry` + `which-key`, `Ctrl+K` `PaletteState`, confirm/help/context/list modals. |
+| `bitefoundry-media` | Issue attachment image decoding & `pixel_layer` reconciler (`PixelLayerTracker`, `flush_kitty_cleanup_if_used`). |
+| `bitefoundry-html` | Markdown issue/comment `rich_ast` parsing and interactive HTML preview. |
+| `bitefoundry-tui-preview` | Interactive HTML/Markdown (`H`) and inline image (`v`) preview modals. |
 
 ## Core Architecture
 
@@ -57,8 +57,9 @@ Non-TTY and `--json` invocations never open a browser or block on stdin prompts;
 - **MCP**: 8 MiB max RPC line cap, strict `"additionalProperties": false` schemas, lazy init, `--read-only` hiding & blocking all 8 write tools, literal `confirm: true` gate for `archive_issue`.
 - **CLI Destructive Guard**: `linear issues archive <ID>` refuses to run without `--confirm`.
 
-### 5. Planned TUI UX & Keybindings (Wave L-3)
+### 5. 60fps TUI Architecture & Keybindings (`src/tui/`, `src/ui/`)
 
-- **3-Pane Layout**: Left Rail (`My Issues`, `Triage`, `Active Cycle`, Teams, Projects) · Center (`1` List ↔ `2` Kanban Board) · Right Inspector (Markdown, sub-issues, comments, metadata).
-- **Linear-Native Keybindings**: `c` create issue · `s` state · `p` priority · `a` assignee · `l` label · `Shift+C` cycle · `Shift+P` project · `Ctrl+K` command palette · `/` instant offline FTS5 search · `e` `$EDITOR` · `z` pane zoom · `J`/`K` preview scroll · `Shift+Y` archive confirm · `q`/`Ctrl+C` quit.
-- **Native Drag-and-Drop**: Drag Kanban cards across state columns or issue rows onto sidebar Cycles/Projects/Triage with 0ms optimistic UI updates and clean rollback on error.
+- **3-Pane Layout**: Left Rail (`My Issues`, `Triage`, `Active Cycle`, Teams, Projects, `All Issues`) · Center (`1` List ↔ `2` Kanban Board) · Right Inspector (Markdown via `rich_ast`, `FrameLruCache` + `SegmentedLineStream`, sub-issues, comments, metadata).
+- **Linear-Native Keybindings**: `c` create issue · `s` state · `p` priority · `a` assignee · `l` label · `Shift+C` cycle · `Shift+P` project · `m` comment · `Ctrl+K` command palette · `/` instant offline search · `e` `$EDITOR` · `z` pane zoom · `J`/`K` preview scroll · `Shift+Y` archive confirm · `t` theme picker · `?` help · `q`/`Ctrl+C` quit.
+- **Native Drag-and-Drop**: Drag Kanban cards across state columns or issue rows onto sidebar Cycles/Projects/Triage/My Issues with 0ms optimistic UI updates and clean rollback on error.
+- **0.0% Idle CPU & DSR Resilience**: Uses `open_resilient_terminal` (`SafeCursorBackend`) and `next_loop_deadline` returning `None` when idle or unauthenticated.

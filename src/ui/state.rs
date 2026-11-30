@@ -1,0 +1,478 @@
+//! Core Linear TUI state, overlays, drag-and-drop payloads, and deferred side-effect intents.
+
+use std::collections::HashMap;
+use std::time::Instant;
+
+use bitefoundry_theme::{ThemeCatalog, ThemePickerLayout, ThemePickerState};
+use bitefoundry_tui_chrome::{
+    ConfirmModalLayout, ConfirmSpec, ContextMenuState, FrameLruCache, IconSet, LeaderState,
+    ListModalState, PaletteState, SegmentedLineStream, TaskBoard, ToastQueue, WHICH_KEY_TIMEOUT,
+};
+use bitefoundry_tui_mouse::{
+    ClickTracker, DragDropState, DragSelectionState, HoverState, LinkHitMap, PaneDividerDrag,
+    ScrollbarDrag, ScrollbarGeom,
+};
+use bitefoundry_tui_preview::{HtmlPreviewState, ImagePreviewState};
+use ratatui::{layout::Rect, text::Line};
+
+use crate::{
+    models::{
+        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearProject, LinearTeam,
+        LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+    },
+    service::{CreateIssueRequest, UpdateIssueRequest},
+    ui::{
+        hitmap::{DividerId, LinearHitMap, ScrollbarId},
+        registry::LinearActionId,
+        theme::LinearPalette,
+    },
+};
+
+/// Active keyboard focus pane in the 3-pane Linear workspace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum FocusPane {
+    Nav,
+    #[default]
+    Main,
+    Detail,
+}
+
+impl FocusPane {
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Nav => Self::Main,
+            Self::Main => Self::Detail,
+            Self::Detail => Self::Nav,
+        }
+    }
+
+    pub const fn prev(self) -> Self {
+        match self {
+            Self::Nav => Self::Detail,
+            Self::Main => Self::Nav,
+            Self::Detail => Self::Main,
+        }
+    }
+}
+
+/// Center main pane display mode (`1` List <-> `2` Kanban Board).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ViewMode {
+    #[default]
+    List,
+    Board,
+}
+
+/// Selectable & droppable entry in the Left Rail (`nav_pane.rs`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NavItem {
+    MyIssues,
+    Triage,
+    ActiveCycle,
+    AllIssues,
+    Team {
+        id: String,
+        key: String,
+        name: String,
+    },
+    Project {
+        id: String,
+        name: String,
+    },
+}
+
+impl NavItem {
+    pub fn label(&self) -> String {
+        match self {
+            Self::MyIssues => "My Issues".to_string(),
+            Self::Triage => "Triage".to_string(),
+            Self::ActiveCycle => "Active Cycle".to_string(),
+            Self::AllIssues => "All Issues".to_string(),
+            Self::Team { key, name, .. } => format!("{key} · {name}"),
+            Self::Project { name, .. } => name.clone(),
+        }
+    }
+}
+
+/// Payload carried during a native item drag-and-drop operation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinearDragPayload {
+    Issue {
+        issue_id: String,
+        identifier: String,
+        title: String,
+        team_id: String,
+        current_state_id: String,
+        current_state_type: WorkflowStateType,
+        current_cycle_id: Option<String>,
+        current_project_id: Option<String>,
+        current_assignee_id: Option<String>,
+        source_board_col: Option<usize>,
+    },
+}
+
+/// Valid drop destination resolved under the pointer during drag-and-drop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinearDropTarget {
+    BoardColumn {
+        col_idx: usize,
+        state_name: String,
+        state_type: WorkflowStateType,
+    },
+    NavActiveCycle,
+    NavTriage,
+    NavMyIssues,
+    NavProject {
+        project_id: String,
+        project_name: String,
+    },
+}
+
+/// Kind of quick property picker rendered through `ListModalState`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PickerKind {
+    Status,
+    Priority,
+    Assignee,
+    Cycle,
+    Project,
+    Label,
+}
+
+/// Active input field inside the `c` Create Issue modal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CreateField {
+    #[default]
+    Title,
+    Team,
+    Priority,
+    Description,
+}
+
+impl CreateField {
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Title => Self::Team,
+            Self::Team => Self::Priority,
+            Self::Priority => Self::Description,
+            Self::Description => Self::Title,
+        }
+    }
+
+    pub const fn prev(self) -> Self {
+        match self {
+            Self::Title => Self::Description,
+            Self::Team => Self::Title,
+            Self::Priority => Self::Team,
+            Self::Description => Self::Priority,
+        }
+    }
+}
+
+/// State for the `c` Create Issue modal.
+#[derive(Debug, Clone)]
+pub struct CreateIssueModal {
+    pub teams: Vec<(String, String)>, // (key, name)
+    pub team_idx: usize,
+    pub title: String,
+    pub priority: i32,
+    pub description: String,
+    pub field: CreateField,
+}
+
+impl CreateIssueModal {
+    pub fn has_draft(&self) -> bool {
+        !self.title.trim().is_empty() || !self.description.trim().is_empty()
+    }
+}
+
+/// State for the `m` Comment composer modal.
+#[derive(Debug, Clone)]
+pub struct CommentModal {
+    pub issue_id: String,
+    pub identifier: String,
+    pub title: String,
+    pub body: String,
+}
+
+impl CommentModal {
+    pub fn has_draft(&self) -> bool {
+        !self.body.trim().is_empty()
+    }
+}
+
+/// Action triggered by an item inside the right-click [`ContextMenuState`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ContextAction {
+    Action(LinearActionId),
+    CopyText { label: &'static str, value: String },
+}
+
+/// Active floating modal overlay (strictly one open at a time).
+#[derive(Debug, Default)]
+pub enum OverlayState {
+    #[default]
+    None,
+    CommandPalette {
+        state: PaletteState,
+        actions: Vec<LinearActionId>,
+    },
+    ListPicker {
+        kind: PickerKind,
+        issue_id: String,
+        state: ListModalState,
+        option_ids: Vec<String>,
+    },
+    CreateIssue(CreateIssueModal),
+    CommentComposer(CommentModal),
+    ConfirmArchive {
+        issue_id: String,
+        identifier: String,
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
+    ConfirmQuit {
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
+    Help {
+        scroll: usize,
+    },
+    ThemePicker {
+        state: Box<ThemePickerState>,
+        layout: ThemePickerLayout,
+        hover: Option<usize>,
+    },
+    ContextMenu {
+        state: ContextMenuState,
+        actions: Vec<ContextAction>,
+    },
+    HtmlPreview {
+        state: Box<HtmlPreviewState>,
+        title: String,
+    },
+    ImagePreview {
+        state: ImagePreviewState,
+        cache_key: String,
+    },
+}
+
+impl OverlayState {
+    #[must_use]
+    pub const fn is_open(&self) -> bool {
+        !matches!(self, Self::None)
+    }
+
+    #[must_use]
+    pub fn has_unsaved_edits(&self) -> bool {
+        match self {
+            Self::CreateIssue(m) => m.has_draft(),
+            Self::CommentComposer(m) => m.has_draft(),
+            _ => false,
+        }
+    }
+}
+
+/// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.
+#[derive(Debug, Clone)]
+pub enum UiEffect {
+    SyncWorkspace,
+    CreateIssue(CreateIssueRequest),
+    UpdateIssue {
+        issue_id: String,
+        identifier: String,
+        prev_snapshot: Box<LinearIssue>,
+        patch: UpdateIssueRequest,
+        summary: String,
+    },
+    AddComment {
+        issue_id: String,
+        identifier: String,
+        body: String,
+    },
+    ArchiveIssue {
+        issue_id: String,
+        identifier: String,
+        prev_snapshot: Box<LinearIssue>,
+    },
+    EditExternal {
+        issue_id: String,
+        identifier: String,
+        current_description: String,
+    },
+    PrintIssue {
+        issue_id: String,
+    },
+    SaveTheme(String),
+    CopyClipboard(String),
+    EmitOsc52(String),
+    OpenUrl(String),
+    ToggleMouseCapture(bool),
+}
+
+/// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DetailCacheKey {
+    pub issue_id: String,
+    pub updated_at: String,
+    pub comment_count: usize,
+    pub sub_issue_count: usize,
+    pub width: u16,
+    pub theme_id: String,
+    pub ascii_icons: bool,
+}
+
+/// Computed Kanban column grouping workflow states cleanly across teams.
+#[derive(Debug, Clone)]
+pub struct BoardColumnData {
+    pub title: String,
+    pub state_type: WorkflowStateType,
+    pub issues: Vec<LinearIssue>,
+}
+
+/// Complete deterministic UI state for the 60fps Linear TUI.
+pub struct TuiState {
+    // Session & workspace data
+    pub viewer: Option<ViewerContext>,
+    pub authenticated: bool,
+    pub demo_mode: bool,
+    pub teams: Vec<LinearTeam>,
+    pub workflow_states: Vec<WorkflowState>,
+    pub cycles: Vec<LinearCycle>,
+    pub projects: Vec<LinearProject>,
+    pub labels: Vec<LinearLabel>,
+    pub users: Vec<LinearUser>,
+    pub issues: Vec<LinearIssue>,
+    pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
+    pub rate_limit: RateLimitSnapshot,
+
+    // Navigation & selection
+    pub nav_items: Vec<NavItem>,
+    pub selected_nav: usize,
+    pub nav_scroll: usize,
+    pub view_mode: ViewMode,
+    pub focus: FocusPane,
+    pub zoomed_pane: Option<FocusPane>,
+    pub selected_issue_idx: usize,
+    pub list_scroll: usize,
+    pub board_col: usize,
+    pub board_row: usize,
+    pub board_col_scrolls: Vec<usize>,
+    pub board_horiz_offset: usize,
+    pub detail_scroll: usize,
+    pub detail_max_scroll: usize,
+    pub search_query: String,
+    pub search_active: bool,
+
+    // Appearance & caches
+    pub palette: LinearPalette,
+    pub theme_catalog: ThemeCatalog,
+    pub icons: IconSet,
+    pub no_color: bool,
+    pub detail_cache: FrameLruCache<DetailCacheKey, SegmentedLineStream<Line<'static>, ()>>,
+
+    // Feedback, timers, and lifecycle
+    pub toasts: ToastQueue,
+    pub tasks: TaskBoard,
+    pub syncing: bool,
+    pub leader: Option<LeaderState>,
+    pub overlay: OverlayState,
+    pub pending_effects: Vec<UiEffect>,
+    pub should_quit: bool,
+
+    // Mouse, layout & Day-1 drag-and-drop
+    pub hitmap: LinearHitMap,
+    pub link_hits: LinkHitMap,
+    pub hover: HoverState,
+    pub clicks: ClickTracker,
+    pub divider_drag: PaneDividerDrag<DividerId>,
+    pub scrollbar_drag: ScrollbarDrag<ScrollbarId>,
+    pub scrollbar_geoms: HashMap<ScrollbarId, ScrollbarGeom>,
+    pub drag_selection: DragSelectionState,
+    pub item_drag: DragDropState<LinearDragPayload, LinearDropTarget>,
+    pub nav_width_override: Option<u16>,
+    pub detail_width_override: Option<u16>,
+    pub last_nav_width: u16,
+    pub last_detail_width: u16,
+    pub pane_rects: Vec<Rect>,
+    pub detail_rect: Option<Rect>,
+    pub term_width: u16,
+    pub term_height: u16,
+    pub mouse_capture_enabled: bool,
+}
+
+impl TuiState {
+    /// Returns `true` ONLY when an active sync or background mutation is running.
+    ///
+    /// Guarantees **0.0% idle CPU** (QA #6): when unauthenticated or idle, returns `false`
+    /// so `next_loop_deadline` evaluates to `None` (infinite OS-blocking read).
+    #[must_use]
+    pub fn has_active_spinner(&self) -> bool {
+        if !self.authenticated && !self.demo_mode {
+            return false;
+        }
+        self.syncing || self.tasks.first_running().is_some()
+    }
+
+    /// Expires an active `which-key` leader chord if older than `WHICH_KEY_TIMEOUT`.
+    pub fn expire_leader(&mut self, now: Instant) -> bool {
+        if self
+            .leader
+            .is_some_and(|l| l.is_expired(now, WHICH_KEY_TIMEOUT))
+        {
+            self.leader = None;
+            return true;
+        }
+        false
+    }
+
+    /// Next UI deadline from active leader chord or toast expiry (None when completely idle).
+    #[must_use]
+    pub fn next_ui_deadline(&self) -> Option<Instant> {
+        let leader_dl = self.leader.map(|l| l.expiry(WHICH_KEY_TIMEOUT));
+        let toast_dl = self.toasts.next_expiry();
+        match (leader_dl, toast_dl) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (Some(a), None) | (None, Some(a)) => Some(a),
+            (None, None) => None,
+        }
+    }
+
+    /// Cancels any pending/active drag-and-drop and opens `overlay`.
+    pub fn open_overlay(&mut self, overlay: OverlayState) {
+        self.item_drag.cancel();
+        self.drag_selection.clear();
+        self.leader = None;
+        self.overlay = overlay;
+    }
+
+    /// Closes the active overlay cleanly.
+    pub fn close_overlay(&mut self) {
+        self.overlay = OverlayState::None;
+    }
+
+    /// Queues a deferred side effect for execution by the TUI runner.
+    pub fn push_effect(&mut self, effect: UiEffect) {
+        self.pending_effects.push(effect);
+    }
+
+    /// Drains all pending side effects.
+    pub fn take_effects(&mut self) -> Vec<UiEffect> {
+        std::mem::take(&mut self.pending_effects)
+    }
+
+    /// Pushes an info toast.
+    pub fn toast_info(&mut self, msg: impl Into<String>) {
+        self.toasts.info(msg);
+    }
+
+    /// Pushes a warning toast.
+    pub fn toast_warn(&mut self, msg: impl Into<String>) {
+        self.toasts.warn(msg);
+    }
+
+    /// Pushes an error toast.
+    pub fn toast_error(&mut self, msg: impl Into<String>) {
+        self.toasts.error(msg);
+    }
+}

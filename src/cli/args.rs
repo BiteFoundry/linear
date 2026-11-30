@@ -31,6 +31,14 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub no_color: bool,
 
+    /// Force 7-bit ASCII icon fallback instead of Unicode/Nerd Font glyphs in the TUI.
+    #[arg(long, global = true)]
+    pub no_nerd_fonts: bool,
+
+    /// Override TUI color theme preset (e.g. `linear-dark`, `linear-light`, `tokyo-night`).
+    #[arg(long, global = true, value_name = "THEME")]
+    pub theme: Option<String>,
+
     /// Override configuration directory (also isolates credentials and local SQLite cache).
     #[arg(long, global = true, value_name = "PATH")]
     pub config_dir: Option<PathBuf>,

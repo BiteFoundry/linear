@@ -1,0 +1,56 @@
+//! Per-frame screen rectangle hit-testing types for `linear` TUI mouse & drag-and-drop.
+
+use bitefoundry_tui_mouse::HitMap;
+use ratatui::layout::Rect;
+
+/// Clickable top-frame or overlay action buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ButtonId {
+    CreateIssue,
+    CommandPalette,
+    ThemePicker,
+    Help,
+    Sync,
+    LaunchDemo,
+    Quit,
+    ConfirmOk,
+    ConfirmCancel,
+}
+
+/// Draggable vertical pane dividers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DividerId {
+    NavRail,
+    DetailPane,
+}
+
+/// Interactive pane scrollbars.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ScrollbarId {
+    Nav,
+    List,
+    Detail,
+}
+
+/// Every clickable, hoverable, or droppable screen target registered per frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitTarget {
+    Tab(usize),
+    Button(ButtonId),
+    NavRow(usize),
+    ListRow(usize),
+    BoardColumn(usize),
+    BoardCard { col: usize, row: usize },
+    DetailPane,
+    DetailSubIssue(usize),
+    DetailAttachment(usize),
+    PaneDivider(DividerId),
+    Scrollbar(ScrollbarId),
+    SearchBar,
+    OverlayBackdrop,
+    OverlayBody(Rect),
+    OverlayItem(usize),
+}
+
+/// Typed per-frame z-order hit map backed by `bitefoundry-tui-mouse`.
+pub type LinearHitMap = HitMap<HitTarget>;

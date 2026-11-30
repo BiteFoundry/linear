@@ -1,0 +1,269 @@
+//! Custom CJK-safe input modals: `c` Create Issue modal and `m` Comment composer modal.
+
+use bitefoundry_tui_chrome::{
+    centered_modal_rect, clear_box_area, truncate_width, wrap_plain_text,
+};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    text::Span,
+    widgets::{Block, BorderType, Borders, Widget},
+};
+
+use crate::{
+    models::priority_label,
+    ui::{
+        hitmap::HitTarget,
+        state::{CommentModal, CreateField, CreateIssueModal, TuiState},
+    },
+};
+
+/// Renders the `c` Create Issue modal (team, title, priority, description).
+pub fn render_create_issue_modal(
+    buf: &mut Buffer,
+    area: Rect,
+    modal: &CreateIssueModal,
+    state: &mut TuiState,
+) {
+    let rect = centered_modal_rect(area, 68, 16);
+    if rect.width < 20 || rect.height < 10 {
+        return;
+    }
+    clear_box_area(buf, rect);
+    state.hitmap.push(rect, HitTarget::OverlayBody(rect));
+
+    let p = &state.palette;
+    let surface = p.modal_surface();
+    let block = Block::default()
+        .title(Span::styled(" New Linear Issue (c) ", p.primary_bold()))
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(p.rule_focused())
+        .style(surface);
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    if inner.width < 10 || inner.height < 7 {
+        return;
+    }
+
+    let w = usize::from(inner.width);
+    let mut y = inner.y;
+
+    // Team selector row
+    let team_label = modal
+        .teams
+        .get(modal.team_idx)
+        .map(|(k, n)| format!("{k} — {n}"))
+        .unwrap_or_else(|| "ENG".to_string());
+    let team_focus = modal.field == CreateField::Team;
+    let team_line = format!(
+        " Team:     {}  {}",
+        team_label,
+        if team_focus { "[←/→ switch]" } else { "" }
+    );
+    buf.set_stringn(
+        inner.x,
+        y,
+        truncate_width(&team_line, w),
+        w,
+        if team_focus {
+            p.selected()
+        } else {
+            p.primary()
+        },
+    );
+    y = y.saturating_add(1);
+
+    // Priority selector row
+    let prio_focus = modal.field == CreateField::Priority;
+    let prio_line = format!(
+        " Priority: P{} ({})  {}",
+        modal.priority,
+        priority_label(modal.priority),
+        if prio_focus { "[←/→ or 0..4]" } else { "" }
+    );
+    buf.set_stringn(
+        inner.x,
+        y,
+        truncate_width(&prio_line, w),
+        w,
+        if prio_focus {
+            p.selected()
+        } else {
+            p.priority_style(modal.priority)
+        },
+    );
+    y = y.saturating_add(2);
+
+    // Title input row
+    let title_focus = modal.field == CreateField::Title;
+    let title_hdr = if title_focus {
+        "▸ Title:"
+    } else {
+        "  Title:"
+    };
+    buf.set_stringn(
+        inner.x,
+        y,
+        title_hdr,
+        w,
+        if title_focus { p.accent() } else { p.muted() },
+    );
+    y = y.saturating_add(1);
+    let title_val = if modal.title.is_empty() && !title_focus {
+        "  (required)".to_string()
+    } else if title_focus {
+        format!("  {}▏", modal.title)
+    } else {
+        format!("  {}", modal.title)
+    };
+    buf.set_stringn(
+        inner.x,
+        y,
+        truncate_width(&title_val, w),
+        w,
+        if title_focus {
+            p.selected()
+        } else if modal.title.is_empty() {
+            p.muted()
+        } else {
+            p.primary()
+        },
+    );
+    y = y.saturating_add(2);
+
+    // Description input area
+    render_create_description(buf, inner, y, modal, p);
+
+    // Footer hint
+    let footer_y = inner.bottom().saturating_sub(1);
+    buf.set_stringn(
+        inner.x.saturating_add(1),
+        footer_y,
+        truncate_width(
+            "Tab Next Field · Enter/Ctrl+S Create · Esc Cancel",
+            w.saturating_sub(1),
+        ),
+        w.saturating_sub(1),
+        p.muted(),
+    );
+}
+
+fn render_create_description(
+    buf: &mut Buffer,
+    inner: Rect,
+    mut y: u16,
+    modal: &CreateIssueModal,
+    p: &crate::ui::theme::LinearPalette,
+) {
+    let w = usize::from(inner.width);
+    let desc_focus = modal.field == CreateField::Description;
+    let desc_hdr = if desc_focus {
+        "▸ Description (Markdown):"
+    } else {
+        "  Description (Markdown):"
+    };
+    if y < inner.bottom().saturating_sub(1) {
+        buf.set_stringn(
+            inner.x,
+            y,
+            desc_hdr,
+            w,
+            if desc_focus { p.accent() } else { p.muted() },
+        );
+        y = y.saturating_add(1);
+    }
+
+    let desc_display = if modal.description.is_empty() {
+        if desc_focus {
+            "▏".to_string()
+        } else {
+            "(optional)".to_string()
+        }
+    } else if desc_focus {
+        format!("{}▏", modal.description)
+    } else {
+        modal.description.clone()
+    };
+    let desc_style = if desc_focus { p.primary() } else { p.muted() };
+    for line in wrap_plain_text(&desc_display, w.saturating_sub(2).max(6)) {
+        if y >= inner.bottom().saturating_sub(1) {
+            break;
+        }
+        buf.set_stringn(
+            inner.x.saturating_add(2),
+            y,
+            truncate_width(&line, w.saturating_sub(2)),
+            w.saturating_sub(2),
+            desc_style,
+        );
+        y = y.saturating_add(1);
+    }
+}
+
+/// Renders the `m` Comment composer modal.
+pub fn render_comment_modal(
+    buf: &mut Buffer,
+    area: Rect,
+    modal: &CommentModal,
+    state: &mut TuiState,
+) {
+    let rect = centered_modal_rect(area, 64, 12);
+    if rect.width < 20 || rect.height < 7 {
+        return;
+    }
+    clear_box_area(buf, rect);
+    state.hitmap.push(rect, HitTarget::OverlayBody(rect));
+
+    let p = &state.palette;
+    let surface = p.modal_surface();
+    let title = format!(" Comment on {} ", modal.identifier);
+    let block = Block::default()
+        .title(Span::styled(title, p.primary_bold()))
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(p.rule_focused())
+        .style(surface);
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    if inner.width < 8 || inner.height < 4 {
+        return;
+    }
+
+    let w = usize::from(inner.width);
+    buf.set_stringn(
+        inner.x.saturating_add(1),
+        inner.y,
+        truncate_width(&modal.title, w.saturating_sub(1)),
+        w.saturating_sub(1),
+        p.muted(),
+    );
+
+    let body_display = format!("{}▏", modal.body);
+    let mut y = inner.y.saturating_add(2);
+    for line in wrap_plain_text(&body_display, w.saturating_sub(2).max(6)) {
+        if y >= inner.bottom().saturating_sub(1) {
+            break;
+        }
+        buf.set_stringn(
+            inner.x.saturating_add(1),
+            y,
+            truncate_width(&line, w.saturating_sub(2)),
+            w.saturating_sub(2),
+            p.primary(),
+        );
+        y = y.saturating_add(1);
+    }
+
+    let footer_y = inner.bottom().saturating_sub(1);
+    buf.set_stringn(
+        inner.x.saturating_add(1),
+        footer_y,
+        truncate_width(
+            "Enter/Ctrl+S Post Comment · Esc Cancel",
+            w.saturating_sub(1),
+        ),
+        w.saturating_sub(1),
+        p.muted(),
+    );
+}

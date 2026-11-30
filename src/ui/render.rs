@@ -1,0 +1,430 @@
+//! Top-level 60fps Linear TUI renderer: outer rounded chrome, responsive 3-pane layout,
+//! inline `/` search bar, status bar, Day-1 drag-and-drop overlay, `which-key` leader popup,
+//! modal overlays, and drag text selection highlight.
+
+use std::time::Instant;
+
+use bitefoundry_tui_chrome::{
+    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints,
+    render_which_key_for_leader, truncate_width, FrameHeader, FrameHint, FrameTab,
+    WHICH_KEY_TIMEOUT,
+};
+use bitefoundry_tui_mouse::{
+    divider_hit_rect, render_drag_drop_overlay, render_selection_highlight,
+};
+use ratatui::{
+    layout::Rect,
+    style::{Modifier, Style},
+    Frame,
+};
+
+use crate::ui::{
+    board_view::render_board_view,
+    detail_view::render_detail_view,
+    hitmap::{ButtonId, DividerId, HitTarget},
+    list_view::render_list_view,
+    nav_pane::render_nav_pane,
+    overlays::{render_onboarding, render_overlay},
+    registry::{leader_title, responsive_hint_tiers, LINEAR_ACTIONS},
+    state::{FocusPane, TuiState, ViewMode},
+};
+
+struct PaneLayout {
+    nav: Option<Rect>,
+    nav_divider_x: Option<u16>,
+    main: Rect,
+    detail_divider_x: Option<u16>,
+    detail: Option<Rect>,
+}
+
+/// Renders one complete frame of the Linear TUI into `frame`.
+pub fn render(frame: &mut Frame, state: &mut TuiState) {
+    let area = frame.area();
+    state.term_width = area.width;
+    state.term_height = area.height;
+    state.hitmap.clear();
+    state.link_hits.clear();
+    state.scrollbar_geoms.clear();
+    state.pane_rects.clear();
+    state.detail_rect = None;
+
+    if area.width < 20 || area.height < 6 {
+        return;
+    }
+
+    // Base canvas fill on dark/colored themes
+    if !state.palette.no_color() {
+        let canvas = state.palette.canvas();
+        let buf = frame.buffer_mut();
+        for y in area.y..area.bottom() {
+            for x in area.x..area.right() {
+                buf[(x, y)].set_style(canvas);
+            }
+        }
+    }
+
+    // Outer rounded frame with border-embedded tabs (`1 List`, `2 Board`) & clickable hints
+    let mode_badge = if state.demo_mode {
+        Some(("Demo", state.palette.warn_pill()))
+    } else if state.authenticated {
+        state
+            .viewer
+            .as_ref()
+            .map(|v| (v.organization.name.as_str(), state.palette.ok_pill()))
+    } else {
+        Some(("Signed Out", state.palette.muted()))
+    };
+    let tabs = [
+        FrameTab {
+            index: 0,
+            label: "1 List".to_string(),
+            active: state.view_mode == ViewMode::List,
+        },
+        FrameTab {
+            index: 1,
+            label: "2 Board".to_string(),
+            active: state.view_mode == ViewMode::Board,
+        },
+    ];
+    let hints = [
+        FrameHint {
+            key: "c".to_string(),
+            label: "New".to_string(),
+            button: ButtonId::CreateIssue,
+            active: false,
+        },
+        FrameHint {
+            key: "^K".to_string(),
+            label: "Cmd".to_string(),
+            button: ButtonId::CommandPalette,
+            active: false,
+        },
+        FrameHint {
+            key: "?".to_string(),
+            label: "Help".to_string(),
+            button: ButtonId::Help,
+            active: false,
+        },
+    ];
+    let header = FrameHeader {
+        title_prefix: "Linear",
+        mode_badge,
+        tabs: &tabs,
+        hints: &hints,
+    };
+    let frame_styles = state.palette.frame_styles();
+    let inner = draw_rounded_frame(
+        frame.buffer_mut(),
+        area,
+        &header,
+        &frame_styles,
+        state.hover.pos,
+        &mut state.hitmap,
+        HitTarget::Tab,
+        HitTarget::Button,
+    );
+    if inner.width < 12 || inner.height < 3 {
+        return;
+    }
+
+    let body = Rect::new(
+        inner.x,
+        inner.y,
+        inner.width,
+        inner.height.saturating_sub(1),
+    );
+    let status_rect = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
+
+    if !state.authenticated && !state.demo_mode {
+        render_onboarding(frame, body, state);
+    } else {
+        render_workspace_body(frame, body, state);
+    }
+
+    render_status_bar(frame, status_rect, state);
+
+    // Z-order rule: render active drag-and-drop ghost & drop indicator strictly BEFORE modal overlays!
+    draw_item_drag_overlay(frame, state);
+
+    // `which-key` leader popup when no modal is open
+    if !state.overlay.is_open() {
+        if let Some(leader) = state.leader {
+            if !leader.is_expired(Instant::now(), WHICH_KEY_TIMEOUT) {
+                let _ = render_which_key_for_leader(
+                    frame.buffer_mut(),
+                    body,
+                    &LINEAR_ACTIONS,
+                    leader.leader,
+                    state.focus,
+                    leader_title(leader.leader),
+                    &state.palette.styles,
+                );
+            }
+        }
+    }
+
+    // Active floating modal overlay (renders on top of panes, status bar & DnD)
+    render_overlay(frame, area, state);
+
+    // Active buffer text selection highlight
+    if let Some((pane, anchor, cursor)) = state.drag_selection.active_range() {
+        render_selection_highlight(frame.buffer_mut(), pane, anchor, cursor, Style::default());
+    }
+}
+
+fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
+    let layout = compute_pane_layout(body, state);
+    let buf = frame.buffer_mut();
+
+    if let Some(nav) = layout.nav {
+        state.last_nav_width = nav.width;
+        state.pane_rects.push(nav);
+        render_nav_pane(buf, nav, state);
+    }
+    let frame_styles = state.palette.frame_styles();
+    if let Some(div_x) = layout.nav_divider_x {
+        let dragging = state.divider_drag.active_id() == Some(DividerId::NavRail);
+        paint_vertical_divider(buf, div_x, body.y, body.height, dragging, &frame_styles);
+        let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
+        state
+            .hitmap
+            .push(hit_r, HitTarget::PaneDivider(DividerId::NavRail));
+    }
+
+    // Center Main (optional inline `/` search bar + List or Kanban Board)
+    let main_rect = layout.main;
+    state.pane_rects.push(main_rect);
+    let content_main = if state.search_active || !state.search_query.is_empty() {
+        render_search_bar(
+            buf,
+            Rect::new(main_rect.x, main_rect.y, main_rect.width, 1),
+            state,
+        );
+        Rect::new(
+            main_rect.x,
+            main_rect.y.saturating_add(1),
+            main_rect.width,
+            main_rect.height.saturating_sub(1),
+        )
+    } else {
+        main_rect
+    };
+
+    if state.zoomed_pane == Some(FocusPane::Detail) {
+        render_detail_view(buf, main_rect, state);
+    } else if state.zoomed_pane == Some(FocusPane::Nav) {
+        render_nav_pane(buf, main_rect, state);
+    } else {
+        match state.view_mode {
+            ViewMode::List => render_list_view(buf, content_main, state),
+            ViewMode::Board => render_board_view(buf, content_main, state),
+        }
+    }
+
+    if let Some(div_x) = layout.detail_divider_x {
+        let dragging = state.divider_drag.active_id() == Some(DividerId::DetailPane);
+        paint_vertical_divider(buf, div_x, body.y, body.height, dragging, &frame_styles);
+        let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
+        state
+            .hitmap
+            .push(hit_r, HitTarget::PaneDivider(DividerId::DetailPane));
+    }
+
+    if let Some(detail) = layout.detail {
+        state.last_detail_width = detail.width;
+        state.pane_rects.push(detail);
+        render_detail_view(buf, detail, state);
+    }
+}
+
+fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
+    if state.zoomed_pane.is_some() {
+        return PaneLayout {
+            nav: None,
+            nav_divider_x: None,
+            main: body,
+            detail_divider_x: None,
+            detail: None,
+        };
+    }
+
+    // Narrow responsive breakpoint (< 80 cols): show focused pane cleanly
+    if body.width < 78 {
+        if state.focus == FocusPane::Nav {
+            return PaneLayout {
+                nav: Some(body),
+                nav_divider_x: None,
+                main: Rect::ZERO,
+                detail_divider_x: None,
+                detail: None,
+            };
+        }
+        if state.focus == FocusPane::Detail {
+            return PaneLayout {
+                nav: None,
+                nav_divider_x: None,
+                main: Rect::ZERO,
+                detail_divider_x: None,
+                detail: Some(body),
+            };
+        }
+        return PaneLayout {
+            nav: None,
+            nav_divider_x: None,
+            main: body,
+            detail_divider_x: None,
+            detail: None,
+        };
+    }
+
+    let default_nav = if body.width >= 115 { 23 } else { 19 };
+    let nav_w = state
+        .nav_width_override
+        .unwrap_or(default_nav)
+        .clamp(16, (body.width / 3).max(16));
+    let nav_rect = Rect::new(body.x, body.y, nav_w, body.height);
+    let nav_div_x = nav_rect.right();
+    let rem_x = nav_div_x.saturating_add(1);
+    let rem_w = body.right().saturating_sub(rem_x);
+
+    // Show Right Inspector in List view on Medium/Wide, or in Board view when >= 134 cols or Detail focused
+    let show_detail = match state.view_mode {
+        ViewMode::List => rem_w >= 54,
+        ViewMode::Board => rem_w >= 112 || state.focus == FocusPane::Detail,
+    };
+
+    if !show_detail {
+        return PaneLayout {
+            nav: Some(nav_rect),
+            nav_divider_x: Some(nav_div_x),
+            main: Rect::new(rem_x, body.y, rem_w, body.height),
+            detail_divider_x: None,
+            detail: None,
+        };
+    }
+
+    let default_detail = if state.view_mode == ViewMode::Board {
+        (rem_w * 30 / 100).clamp(28, 44)
+    } else {
+        (rem_w * 42 / 100).clamp(28, 56)
+    };
+    let detail_w = state
+        .detail_width_override
+        .unwrap_or(default_detail)
+        .clamp(24, rem_w.saturating_sub(24).max(24));
+    let main_w = rem_w.saturating_sub(detail_w.saturating_add(1));
+    let detail_div_x = rem_x.saturating_add(main_w);
+    let detail_x = detail_div_x.saturating_add(1);
+
+    PaneLayout {
+        nav: Some(nav_rect),
+        nav_divider_x: Some(nav_div_x),
+        main: Rect::new(rem_x, body.y, main_w, body.height),
+        detail_divider_x: Some(detail_div_x),
+        detail: Some(Rect::new(detail_x, body.y, detail_w, body.height)),
+    }
+}
+
+fn render_search_bar(buf: &mut ratatui::buffer::Buffer, rect: Rect, state: &mut TuiState) {
+    let w = usize::from(rect.width);
+    let cursor = if state.search_active { "▏" } else { "" };
+    let text = if state.search_query.is_empty() {
+        format!(" / Search issues (identifier, title, 한글 FTS5)…{cursor}")
+    } else {
+        format!(" / {}{cursor}  [Esc clear]", state.search_query)
+    };
+    let style = if state.search_active {
+        state.palette.selected()
+    } else {
+        state.palette.brand_pill()
+    };
+    buf.set_stringn(rect.x, rect.y, truncate_width(&text, w), w, style);
+    state.hitmap.push(rect, HitTarget::SearchBar);
+}
+
+fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
+    if rect.width < 12 || rect.height == 0 {
+        return;
+    }
+    let buf = frame.buffer_mut();
+    let now = Instant::now();
+    state.toasts.tick(now);
+
+    let has_toast = state.toasts.current().is_some();
+    let left_text = if let Some(toast) = state.toasts.current() {
+        format!(" {}", toast.message)
+    } else {
+        let mut parts = Vec::new();
+        if let Some(zoom) = state.zoomed_pane {
+            parts.push(format!("ZOOM:{zoom:?}"));
+        }
+        if let (Some(rem), Some(lim)) = (
+            state.rate_limit.requests_remaining,
+            state.rate_limit.requests_limit,
+        ) {
+            parts.push(format!("API {rem}/{lim}"));
+        }
+        if state.has_active_spinner() {
+            parts.push("Syncing…".to_string());
+        } else {
+            parts.push("Idle".to_string());
+        }
+        format!(" {}", parts.join(" · "))
+    };
+
+    let tiers_owned = responsive_hint_tiers(state.focus);
+    let tier_vecs: Vec<Vec<(&str, &str)>> = tiers_owned
+        .iter()
+        .map(|tier| tier.iter().map(|(k, l)| (k.as_str(), *l)).collect())
+        .collect();
+    let tier_slices: Vec<&[(&str, &str)]> = tier_vecs.iter().map(Vec::as_slice).collect();
+    let hints_left_x = render_responsive_keycap_hints(
+        buf,
+        rect.right().saturating_sub(1),
+        rect.y,
+        rect.width.saturating_sub(2),
+        &tier_slices,
+        state.palette.styles.keycap_style(),
+        state.palette.muted(),
+        state.palette.rule(),
+    );
+    let left_budget = usize::from(hints_left_x.saturating_sub(rect.x).saturating_sub(1));
+    let left_style = if has_toast {
+        state.palette.accent()
+    } else {
+        state.palette.muted()
+    };
+    buf.set_stringn(
+        rect.x,
+        rect.y,
+        truncate_width(&left_text, left_budget),
+        left_budget,
+        left_style,
+    );
+}
+
+fn draw_item_drag_overlay(frame: &mut Frame, state: &TuiState) {
+    if !state.item_drag.is_active() {
+        return;
+    }
+    let (accent_style, ghost_style, invalid_style) = if state.palette.no_color() {
+        (
+            Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),
+            Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),
+            Style::default().add_modifier(Modifier::REVERSED),
+        )
+    } else {
+        (
+            state.palette.selected(),
+            state.palette.brand_pill().add_modifier(Modifier::BOLD),
+            state.palette.badge_err().add_modifier(Modifier::REVERSED),
+        )
+    };
+    render_drag_drop_overlay(
+        frame.buffer_mut(),
+        &state.item_drag,
+        accent_style,
+        ghost_style,
+        invalid_style,
+    );
+}

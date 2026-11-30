@@ -1,0 +1,444 @@
+//! Keyboard event dispatch with Korean 2-beolsik IME normalization, `g`/`y` leader chords,
+//! live `/` FTS5 search bar editing, and Linear-native keyboard shortcuts.
+
+use std::time::Instant;
+
+use bitefoundry_tui_chrome::{
+    is_actionable_key, normalize_ime_key, printable_text_char, LeaderState,
+};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use crate::ui::{
+    action::{execute_action_id, overlays::handle_overlay_key},
+    registry::{LinearActionId, LINEAR_ACTIONS},
+    state::{FocusPane, TuiState, ViewMode},
+};
+
+/// Processes one terminal [`KeyEvent`] and returns `true` when the UI should repaint.
+pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
+    if !is_actionable_key(raw_key) {
+        return false;
+    }
+
+    // Active floating overlay owns keyboard input exclusively.
+    if state.overlay.is_open() {
+        return handle_overlay_key(state, raw_key);
+    }
+
+    // Unauthenticated onboarding shortcuts
+    if !state.authenticated && !state.demo_mode {
+        return handle_onboarding_key(state, raw_key);
+    }
+
+    // Live inline `/` search bar editing mode
+    if state.search_active {
+        return handle_search_bar_key(state, raw_key);
+    }
+
+    let key = normalize_ime_key(raw_key);
+
+    // `Esc` cancels drag-and-drop, leader chord, zoom, or active search query in strict order.
+    if key.code == KeyCode::Esc {
+        if state.item_drag.is_engaged() {
+            state.item_drag.cancel();
+            state.clicks = bitefoundry_tui_mouse::ClickTracker::new();
+            state.toast_info("Drag cancelled");
+            return true;
+        }
+        if state.leader.take().is_some() {
+            return true;
+        }
+        if state.zoomed_pane.take().is_some() {
+            return true;
+        }
+        if !state.search_query.is_empty() {
+            state.search_query.clear();
+            state.selected_issue_idx = 0;
+            state.list_scroll = 0;
+            state.clamp_selections();
+            return true;
+        }
+        return false;
+    }
+
+    // Active `g`/`y` leader chord completion
+    if let Some(leader) = state.leader.take() {
+        if let KeyCode::Char(ch) = key.code {
+            if let Some(action_id) =
+                LINEAR_ACTIONS.resolve_leader_chord(leader.leader, ch, state.focus)
+            {
+                execute_action_id(state, action_id);
+                return true;
+            }
+        }
+        return true;
+    }
+
+    // Control / Alt modifier shortcuts
+    if key.modifiers.contains(KeyModifiers::CONTROL) {
+        return handle_ctrl_key(state, key.code);
+    }
+    if key.modifiers.contains(KeyModifiers::ALT) {
+        return handle_alt_key(state, key.code);
+    }
+
+    handle_plain_key(state, key.code)
+}
+
+fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
+    let key = normalize_ime_key(raw_key);
+    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
+    {
+        state.should_quit = true;
+        return true;
+    }
+    match key.code {
+        KeyCode::Char('q') | KeyCode::Esc => {
+            state.should_quit = true;
+            true
+        }
+        KeyCode::Char('d' | 'D') | KeyCode::Enter => {
+            state.load_demo_workspace();
+            state.toast_info("Launched 20-issue offline demo workspace");
+            true
+        }
+        KeyCode::Char('t') => {
+            state.open_theme_picker();
+            true
+        }
+        KeyCode::Char('?') => {
+            execute_action_id(state, LinearActionId::OpenHelp);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn handle_search_bar_key(state: &mut TuiState, key: KeyEvent) -> bool {
+    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
+    {
+        state.search_active = false;
+        return true;
+    }
+    match key.code {
+        KeyCode::Esc => {
+            state.search_active = false;
+            state.search_query.clear();
+            state.selected_issue_idx = 0;
+            state.list_scroll = 0;
+            state.clamp_selections();
+            true
+        }
+        KeyCode::Enter => {
+            state.search_active = false;
+            state.clamp_selections();
+            true
+        }
+        KeyCode::Backspace => {
+            state.search_query.pop();
+            state.selected_issue_idx = 0;
+            state.list_scroll = 0;
+            state.clamp_selections();
+            true
+        }
+        _ => {
+            if let Some(ch) = printable_text_char(key) {
+                state.search_query.push(ch);
+                state.selected_issue_idx = 0;
+                state.list_scroll = 0;
+                state.clamp_selections();
+                return true;
+            }
+            false
+        }
+    }
+}
+
+fn handle_ctrl_key(state: &mut TuiState, code: KeyCode) -> bool {
+    match code {
+        KeyCode::Char('c' | 'C') => {
+            state.request_quit();
+            true
+        }
+        KeyCode::Char('k' | 'K') | KeyCode::Char('p' | 'P') => {
+            execute_action_id(state, LinearActionId::CommandPalette);
+            true
+        }
+        KeyCode::Char('t' | 'T') => {
+            execute_action_id(state, LinearActionId::OpenThemePicker);
+            true
+        }
+        KeyCode::Char('d' | 'D') => {
+            execute_action_id(state, LinearActionId::HalfPageDown);
+            true
+        }
+        KeyCode::Char('u' | 'U') => {
+            execute_action_id(state, LinearActionId::HalfPageUp);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn handle_alt_key(state: &mut TuiState, code: KeyCode) -> bool {
+    match code {
+        KeyCode::Char('m' | 'M') => {
+            execute_action_id(state, LinearActionId::ToggleMouseCapture);
+            true
+        }
+        KeyCode::Char('p' | 'P') => {
+            execute_action_id(state, LinearActionId::PrintIssue);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
+    match code {
+        KeyCode::Tab => {
+            execute_action_id(state, LinearActionId::CycleFocus);
+            true
+        }
+        KeyCode::BackTab => {
+            state.zoomed_pane = None;
+            state.focus = state.focus.prev();
+            true
+        }
+        KeyCode::Char('1') => {
+            execute_action_id(state, LinearActionId::ViewList);
+            true
+        }
+        KeyCode::Char('2') => {
+            execute_action_id(state, LinearActionId::ViewBoard);
+            true
+        }
+        KeyCode::Char('j') | KeyCode::Down => {
+            move_vertical(state, 1);
+            true
+        }
+        KeyCode::Char('k') | KeyCode::Up => {
+            move_vertical(state, -1);
+            true
+        }
+        KeyCode::Char('h') | KeyCode::Left => {
+            move_horizontal(state, -1);
+            true
+        }
+        KeyCode::Char('l') | KeyCode::Right => {
+            if state.focus == FocusPane::Main && state.view_mode == ViewMode::Board {
+                move_horizontal(state, 1);
+            } else if code == KeyCode::Char('l') {
+                execute_action_id(state, LinearActionId::OpenLabelPicker);
+            } else {
+                move_horizontal(state, 1);
+            }
+            true
+        }
+        KeyCode::Enter => {
+            if state.focus == FocusPane::Nav {
+                state.focus = FocusPane::Main;
+            } else if state.focus == FocusPane::Main {
+                state.focus = FocusPane::Detail;
+            }
+            true
+        }
+        KeyCode::Char('J') => {
+            execute_action_id(state, LinearActionId::PreviewScrollDown);
+            true
+        }
+        KeyCode::Char('K') => {
+            execute_action_id(state, LinearActionId::PreviewScrollUp);
+            true
+        }
+        KeyCode::Char('G') => {
+            jump_bottom(state);
+            true
+        }
+        KeyCode::Char('g') => {
+            state.leader = Some(LeaderState::new('g', Instant::now()));
+            true
+        }
+        KeyCode::Char('y') => {
+            state.leader = Some(LeaderState::new('y', Instant::now()));
+            true
+        }
+        KeyCode::Char('c') => {
+            execute_action_id(state, LinearActionId::CreateIssue);
+            true
+        }
+        KeyCode::Char('s') => {
+            execute_action_id(state, LinearActionId::OpenStatusPicker);
+            true
+        }
+        KeyCode::Char('p') => {
+            execute_action_id(state, LinearActionId::OpenPriorityPicker);
+            true
+        }
+        KeyCode::Char('a') => {
+            execute_action_id(state, LinearActionId::OpenAssigneePicker);
+            true
+        }
+        KeyCode::Char('C') => {
+            execute_action_id(state, LinearActionId::OpenCyclePicker);
+            true
+        }
+        KeyCode::Char('P') => {
+            execute_action_id(state, LinearActionId::OpenProjectPicker);
+            true
+        }
+        KeyCode::Char('m') => {
+            execute_action_id(state, LinearActionId::OpenCommentComposer);
+            true
+        }
+        KeyCode::Char('x') | KeyCode::Delete => {
+            execute_action_id(state, LinearActionId::ArchiveIssue);
+            true
+        }
+        KeyCode::Char('e') => {
+            execute_action_id(state, LinearActionId::EditExternal);
+            true
+        }
+        KeyCode::Char('H') => {
+            execute_action_id(state, LinearActionId::OpenHtmlPreview);
+            true
+        }
+        KeyCode::Char('v') => {
+            execute_action_id(state, LinearActionId::OpenImagePreview);
+            true
+        }
+        KeyCode::Char('r') => {
+            execute_action_id(state, LinearActionId::SyncWorkspace);
+            true
+        }
+        KeyCode::Char('z') => {
+            execute_action_id(state, LinearActionId::ToggleZoom);
+            true
+        }
+        KeyCode::Char('t') => {
+            execute_action_id(state, LinearActionId::OpenThemePicker);
+            true
+        }
+        KeyCode::Char('/') => {
+            execute_action_id(state, LinearActionId::Search);
+            true
+        }
+        KeyCode::Char('0') => {
+            execute_action_id(state, LinearActionId::ResetPaneWidths);
+            true
+        }
+        KeyCode::Char('?') => {
+            execute_action_id(state, LinearActionId::OpenHelp);
+            true
+        }
+        KeyCode::Char('q') => {
+            execute_action_id(state, LinearActionId::Quit);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn move_vertical(state: &mut TuiState, delta: isize) {
+    match state.focus {
+        FocusPane::Nav => {
+            let len = state.nav_items.len();
+            if len > 0 {
+                let next =
+                    (state.selected_nav as isize + delta).clamp(0, (len - 1) as isize) as usize;
+                if next != state.selected_nav {
+                    state.selected_nav = next;
+                    state.selected_issue_idx = 0;
+                    state.list_scroll = 0;
+                    state.board_row = 0;
+                    state.detail_scroll = 0;
+                    state.clamp_selections();
+                }
+            }
+        }
+        FocusPane::Main => match state.view_mode {
+            ViewMode::List => {
+                let len = state.visible_issues().len();
+                if len > 0 {
+                    let next = (state.selected_issue_idx as isize + delta)
+                        .clamp(0, (len - 1) as isize) as usize;
+                    if next != state.selected_issue_idx {
+                        state.selected_issue_idx = next;
+                        state.detail_scroll = 0;
+                    }
+                }
+            }
+            ViewMode::Board => {
+                let cols = state.board_columns();
+                if let Some(col) = cols.get(state.board_col) {
+                    if !col.issues.is_empty() {
+                        let next = (state.board_row as isize + delta)
+                            .clamp(0, (col.issues.len() - 1) as isize)
+                            as usize;
+                        if next != state.board_row {
+                            state.board_row = next;
+                            state.detail_scroll = 0;
+                        }
+                    }
+                }
+            }
+        },
+        FocusPane::Detail => {
+            if delta > 0 {
+                state.detail_scroll = state
+                    .detail_scroll
+                    .saturating_add(delta as usize)
+                    .min(state.detail_max_scroll);
+            } else {
+                state.detail_scroll = state.detail_scroll.saturating_sub(delta.unsigned_abs());
+            }
+        }
+    }
+}
+
+fn move_horizontal(state: &mut TuiState, delta: isize) {
+    if state.focus == FocusPane::Main && state.view_mode == ViewMode::Board {
+        let cols = state.board_columns();
+        if !cols.is_empty() {
+            let next =
+                (state.board_col as isize + delta).clamp(0, (cols.len() - 1) as isize) as usize;
+            if next != state.board_col {
+                state.board_col = next;
+                let max_r = cols[next].issues.len().saturating_sub(1);
+                state.board_row = state.board_row.min(max_r);
+                state.detail_scroll = 0;
+            }
+        }
+        return;
+    }
+    if delta < 0 {
+        state.focus = state.focus.prev();
+    } else if delta > 0 {
+        state.focus = state.focus.next();
+    }
+}
+
+fn jump_bottom(state: &mut TuiState) {
+    match state.focus {
+        FocusPane::Nav => {
+            state.selected_nav = state.nav_items.len().saturating_sub(1);
+            state.selected_issue_idx = 0;
+            state.clamp_selections();
+        }
+        FocusPane::Main => match state.view_mode {
+            ViewMode::List => {
+                let len = state.visible_issues().len();
+                state.selected_issue_idx = len.saturating_sub(1);
+                state.detail_scroll = 0;
+            }
+            ViewMode::Board => {
+                let cols = state.board_columns();
+                if let Some(col) = cols.get(state.board_col) {
+                    state.board_row = col.issues.len().saturating_sub(1);
+                    state.detail_scroll = 0;
+                }
+            }
+        },
+        FocusPane::Detail => state.detail_scroll = state.detail_max_scroll,
+    }
+}

@@ -1,0 +1,507 @@
+//! Keyboard and paste routing for all active modal overlays (`PaletteState`, `ListModalState`,
+//! `ThemePickerState`, `ConfirmSpec`, `ContextMenuState`, `HtmlPreviewState`, `ImagePreviewState`,
+//! `CreateIssue`, `CommentComposer`, `Help`).
+
+use bitefoundry_theme::ThemePickerOutcome;
+use bitefoundry_tui_chrome::{
+    normalize_ime_key, printable_text_char, ConfirmOutcome, ContextMenuOutcome, ListModalOutcome,
+    PaletteOutcome,
+};
+use bitefoundry_tui_preview::{HtmlPreviewOutcome, ImagePreviewOutcome};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use crate::{
+    models::priority_label,
+    service::{CreateIssueRequest, UpdateIssueRequest},
+    ui::{
+        action::{copy_text_with_toast, execute_action_id},
+        state::{
+            CommentModal, ContextAction, CreateField, CreateIssueModal, OverlayState, PickerKind,
+            TuiState, UiEffect,
+        },
+        theme::LinearPalette,
+    },
+};
+
+/// Handles bracketed paste events cleanly across overlays and the inline search bar.
+pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
+    let single = text.replace(['\r', '\n'], " ");
+    match &mut state.overlay {
+        OverlayState::CommandPalette { state: pal, .. } => {
+            pal.handle_paste(&single);
+            true
+        }
+        OverlayState::ThemePicker { state: picker, .. } => {
+            let outcome = picker.handle_paste(&single);
+            apply_theme_picker_outcome(state, outcome);
+            true
+        }
+        OverlayState::CreateIssue(modal) => {
+            match modal.field {
+                CreateField::Title => modal.title.push_str(&single),
+                CreateField::Description => modal.description.push_str(text),
+                _ => {}
+            }
+            true
+        }
+        OverlayState::CommentComposer(modal) => {
+            modal.body.push_str(text);
+            true
+        }
+        OverlayState::None if state.search_active => {
+            state.search_query.push_str(single.trim());
+            state.selected_issue_idx = 0;
+            state.clamp_selections();
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Dispatches a terminal [`KeyEvent`] to the currently open modal overlay.
+pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
+    let mut overlay = std::mem::take(&mut state.overlay);
+    let mut reopen = true;
+
+    match &mut overlay {
+        OverlayState::None => {
+            reopen = false;
+        }
+        OverlayState::CommandPalette {
+            state: pal,
+            actions,
+        } => match pal.handle_key(key) {
+            PaletteOutcome::Selected(idx) => {
+                reopen = false;
+                if let Some(&act) = actions.get(idx) {
+                    execute_action_id(state, act);
+                }
+            }
+            PaletteOutcome::Closed => reopen = false,
+            PaletteOutcome::Handled => {}
+        },
+        OverlayState::ListPicker {
+            kind,
+            issue_id,
+            state: list_state,
+            option_ids,
+        } => match list_state.handle_key(key) {
+            ListModalOutcome::Activated(idx) => {
+                let kind_val = *kind;
+                let id_val = issue_id.clone();
+                let chosen = option_ids.get(idx).cloned();
+                if kind_val == PickerKind::Label {
+                    if let Some(lbl_id) = chosen {
+                        toggle_issue_label(state, &id_val, &lbl_id, list_state, idx);
+                    }
+                } else {
+                    reopen = false;
+                    if let Some(opt_id) = chosen {
+                        apply_picker_selection(state, kind_val, &id_val, &opt_id);
+                    }
+                }
+            }
+            ListModalOutcome::Closed => reopen = false,
+            ListModalOutcome::Secondary(_) | ListModalOutcome::Handled => {}
+        },
+        OverlayState::CreateIssue(modal) => {
+            reopen = handle_create_issue_key(state, modal, key);
+        }
+        OverlayState::CommentComposer(modal) => {
+            reopen = handle_comment_key(state, modal, key);
+        }
+        OverlayState::ConfirmArchive {
+            issue_id,
+            identifier,
+            spec,
+            ..
+        } => match spec.handle_key(key) {
+            ConfirmOutcome::Confirmed => {
+                let iid = issue_id.clone();
+                let ident = identifier.clone();
+                reopen = false;
+                execute_archive_confirmed(state, &iid, &ident);
+            }
+            ConfirmOutcome::Cancelled => reopen = false,
+            ConfirmOutcome::Ignored => {}
+        },
+        OverlayState::ConfirmQuit { spec, .. } => match spec.handle_key(key) {
+            ConfirmOutcome::Confirmed => {
+                reopen = false;
+                state.should_quit = true;
+            }
+            ConfirmOutcome::Cancelled => reopen = false,
+            ConfirmOutcome::Ignored => {}
+        },
+        OverlayState::Help { scroll } => {
+            let k = normalize_ime_key(key);
+            match k.code {
+                KeyCode::Esc | KeyCode::Char('q' | '?') => reopen = false,
+                KeyCode::Down | KeyCode::Char('j') => *scroll = scroll.saturating_add(1),
+                KeyCode::Up | KeyCode::Char('k') => *scroll = scroll.saturating_sub(1),
+                KeyCode::PageDown => *scroll = scroll.saturating_add(8),
+                KeyCode::PageUp => *scroll = scroll.saturating_sub(8),
+                _ => {}
+            }
+        }
+        OverlayState::ThemePicker { state: picker, .. } => {
+            let outcome = picker.handle_key(key);
+            reopen = apply_theme_picker_outcome(state, outcome);
+        }
+        OverlayState::ContextMenu {
+            state: menu,
+            actions,
+        } => match menu.handle_key(key) {
+            ContextMenuOutcome::Selected(idx) => {
+                reopen = false;
+                if let Some(act) = actions.get(idx).cloned() {
+                    run_context_action(state, act);
+                }
+            }
+            ContextMenuOutcome::Closed => reopen = false,
+            ContextMenuOutcome::Handled => {}
+        },
+        OverlayState::HtmlPreview { state: html, .. } => match html.handle_key(key) {
+            HtmlPreviewOutcome::Close => reopen = false,
+            HtmlPreviewOutcome::OpenUrl(url) => {
+                state.push_effect(UiEffect::OpenUrl(url));
+            }
+            HtmlPreviewOutcome::Toast(msg) => state.toast_info(msg),
+            _ => {}
+        },
+        OverlayState::ImagePreview { state: img, .. } => {
+            if img.handle_key(key) == ImagePreviewOutcome::Close {
+                reopen = false;
+            }
+        }
+    }
+
+    if reopen && !state.overlay.is_open() {
+        state.overlay = overlay;
+    }
+    true
+}
+
+/// Activates an item clicked inside the active list-based overlay.
+pub fn activate_overlay_item(state: &mut TuiState, idx: usize) {
+    let mut overlay = std::mem::take(&mut state.overlay);
+    let mut reopen = false;
+    match &mut overlay {
+        OverlayState::CommandPalette {
+            state: pal,
+            actions,
+        } => {
+            pal.select(idx);
+            if let Some(orig) = pal.selected_entry_index() {
+                if let Some(&act) = actions.get(orig) {
+                    execute_action_id(state, act);
+                }
+            }
+        }
+        OverlayState::ListPicker {
+            kind,
+            issue_id,
+            state: list_state,
+            option_ids,
+        } => {
+            let kind_val = *kind;
+            let iid = issue_id.clone();
+            if let Some(opt_id) = option_ids.get(idx).cloned() {
+                if kind_val == PickerKind::Label {
+                    toggle_issue_label(state, &iid, &opt_id, list_state, idx);
+                    reopen = true;
+                } else {
+                    apply_picker_selection(state, kind_val, &iid, &opt_id);
+                }
+            }
+        }
+        OverlayState::ContextMenu { actions, .. } => {
+            if let Some(act) = actions.get(idx).cloned() {
+                run_context_action(state, act);
+            }
+        }
+        _ => reopen = true,
+    }
+    if reopen && !state.overlay.is_open() {
+        state.overlay = overlay;
+    }
+}
+
+/// Applies the confirmed archive optimistically and queues remote GraphQL archive with rollback.
+pub fn execute_archive_confirmed(state: &mut TuiState, issue_id: &str, identifier: &str) {
+    let Some(pos) = state.issues.iter().position(|i| i.id == issue_id) else {
+        return;
+    };
+    let prev = state.issues[pos].clone();
+    state.issues[pos].archived = true;
+    state.detail_cache.clear();
+    state.clamp_selections();
+    state.toast_info(format!("Archived {identifier}"));
+    state.push_effect(UiEffect::ArchiveIssue {
+        issue_id: issue_id.to_string(),
+        identifier: identifier.to_string(),
+        prev_snapshot: Box::new(prev),
+    });
+}
+
+fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str, option_id: &str) {
+    match kind {
+        PickerKind::Status => {
+            let st_name = state
+                .workflow_states
+                .iter()
+                .find(|s| s.id == option_id)
+                .map_or("State", |s| s.name.as_str())
+                .to_string();
+            state.optimistic_update_issue(
+                issue_id,
+                UpdateIssueRequest {
+                    state: Some(option_id.to_string()),
+                    ..Default::default()
+                },
+                format!("Status -> {st_name}"),
+            );
+        }
+        PickerKind::Priority => {
+            if let Ok(p) = option_id.parse::<i32>() {
+                state.optimistic_update_issue(
+                    issue_id,
+                    UpdateIssueRequest {
+                        priority: Some(p),
+                        ..Default::default()
+                    },
+                    format!("Priority -> {}", priority_label(p)),
+                );
+            }
+        }
+        PickerKind::Assignee => {
+            let name = state
+                .users
+                .iter()
+                .find(|u| u.id == option_id)
+                .map_or("User", |u| u.display_name.as_str())
+                .to_string();
+            state.optimistic_update_issue(
+                issue_id,
+                UpdateIssueRequest {
+                    assignee: Some(option_id.to_string()),
+                    ..Default::default()
+                },
+                format!("Assigned to {name}"),
+            );
+        }
+        PickerKind::Cycle => {
+            let lbl = state
+                .cycles
+                .iter()
+                .find(|c| c.id == option_id)
+                .map_or_else(|| option_id.to_string(), |c| c.display_label());
+            state.optimistic_update_issue(
+                issue_id,
+                UpdateIssueRequest {
+                    cycle: Some(option_id.to_string()),
+                    ..Default::default()
+                },
+                format!("Moved to {lbl}"),
+            );
+        }
+        PickerKind::Project => {
+            let name = state
+                .projects
+                .iter()
+                .find(|p| p.id == option_id)
+                .map_or("Project", |p| p.name.as_str())
+                .to_string();
+            state.optimistic_update_issue(
+                issue_id,
+                UpdateIssueRequest {
+                    project: Some(option_id.to_string()),
+                    ..Default::default()
+                },
+                format!("Project -> {name}"),
+            );
+        }
+        PickerKind::Label => {}
+    }
+}
+
+fn toggle_issue_label(
+    state: &mut TuiState,
+    issue_id: &str,
+    label_id: &str,
+    list_state: &mut bitefoundry_tui_chrome::ListModalState,
+    row_idx: usize,
+) {
+    let Some(issue) = state.issues.iter().find(|i| i.id == issue_id) else {
+        return;
+    };
+    let mut next_ids = issue.label_ids.clone();
+    let now_checked = if let Some(pos) = next_ids.iter().position(|id| id == label_id) {
+        next_ids.remove(pos);
+        false
+    } else {
+        next_ids.push(label_id.to_string());
+        true
+    };
+    if let Some(item) = list_state.items.get_mut(row_idx) {
+        item.checked = Some(now_checked);
+    }
+    state.optimistic_update_issue(
+        issue_id,
+        UpdateIssueRequest {
+            labels: Some(next_ids),
+            ..Default::default()
+        },
+        if now_checked {
+            "Added label"
+        } else {
+            "Removed label"
+        },
+    );
+}
+
+fn handle_create_issue_key(
+    state: &mut TuiState,
+    modal: &mut CreateIssueModal,
+    key: KeyEvent,
+) -> bool {
+    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
+    {
+        return false;
+    }
+    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('s' | 'S'))
+    {
+        return submit_create_issue(state, modal);
+    }
+    match key.code {
+        KeyCode::Esc => return false,
+        KeyCode::Tab => modal.field = modal.field.next(),
+        KeyCode::BackTab => modal.field = modal.field.prev(),
+        KeyCode::Enter => return submit_create_issue(state, modal),
+        KeyCode::Left => match modal.field {
+            CreateField::Team if !modal.teams.is_empty() => {
+                modal.team_idx = (modal.team_idx + modal.teams.len() - 1) % modal.teams.len();
+            }
+            CreateField::Priority => modal.priority = (modal.priority + 4) % 5,
+            _ => {}
+        },
+        KeyCode::Right => match modal.field {
+            CreateField::Team if !modal.teams.is_empty() => {
+                modal.team_idx = (modal.team_idx + 1) % modal.teams.len();
+            }
+            CreateField::Priority => modal.priority = (modal.priority + 1) % 5,
+            _ => {}
+        },
+        KeyCode::Backspace => match modal.field {
+            CreateField::Title => {
+                modal.title.pop();
+            }
+            CreateField::Description => {
+                modal.description.pop();
+            }
+            _ => {}
+        },
+        _ => {
+            if let Some(ch) = printable_text_char(key) {
+                match modal.field {
+                    CreateField::Title => modal.title.push(ch),
+                    CreateField::Description => modal.description.push(ch),
+                    CreateField::Priority if ('0'..='4').contains(&ch) => {
+                        modal.priority = i32::from((ch as u8) - b'0');
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    true
+}
+
+fn submit_create_issue(state: &mut TuiState, modal: &CreateIssueModal) -> bool {
+    let title = modal.title.trim().to_string();
+    if title.is_empty() {
+        state.toast_warn("Issue title is required");
+        return true;
+    }
+    let team = modal
+        .teams
+        .get(modal.team_idx)
+        .map_or_else(|| "ENG".to_string(), |(k, _)| k.clone());
+    let description = (!modal.description.trim().is_empty()).then(|| modal.description.clone());
+    state.push_effect(UiEffect::CreateIssue(CreateIssueRequest {
+        team,
+        title: title.clone(),
+        description,
+        priority: Some(modal.priority),
+        ..Default::default()
+    }));
+    state.toast_info(format!("Creating issue: {title}"));
+    false
+}
+
+fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEvent) -> bool {
+    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
+    {
+        return false;
+    }
+    let submit = key.code == KeyCode::Enter
+        || (key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Char('s' | 'S')));
+    if submit {
+        let body = modal.body.trim().to_string();
+        if body.is_empty() {
+            state.toast_warn("Comment body cannot be empty");
+            return true;
+        }
+        state.push_effect(UiEffect::AddComment {
+            issue_id: modal.issue_id.clone(),
+            identifier: modal.identifier.clone(),
+            body,
+        });
+        state.toast_info(format!("Posting comment on {}…", modal.identifier));
+        return false;
+    }
+    match key.code {
+        KeyCode::Esc => return false,
+        KeyCode::Backspace => {
+            modal.body.pop();
+        }
+        _ => {
+            if let Some(ch) = printable_text_char(key) {
+                modal.body.push(ch);
+            }
+        }
+    }
+    true
+}
+
+pub fn apply_theme_picker_outcome(state: &mut TuiState, outcome: ThemePickerOutcome) -> bool {
+    match outcome {
+        ThemePickerOutcome::PreviewChanged(id) => {
+            state.palette = LinearPalette::resolve(&id, &state.theme_catalog, state.no_color, true);
+            state.detail_cache.clear();
+            true
+        }
+        ThemePickerOutcome::Confirmed(id) => {
+            state.palette = LinearPalette::resolve(&id, &state.theme_catalog, state.no_color, true);
+            state.detail_cache.clear();
+            state.toast_info(format!("Theme saved: {id}"));
+            state.push_effect(UiEffect::SaveTheme(id));
+            false
+        }
+        ThemePickerOutcome::Cancelled { revert_to } => {
+            state.palette =
+                LinearPalette::resolve(&revert_to, &state.theme_catalog, state.no_color, true);
+            state.detail_cache.clear();
+            false
+        }
+        ThemePickerOutcome::FilterChanged | ThemePickerOutcome::None => true,
+    }
+}
+
+fn run_context_action(state: &mut TuiState, action: ContextAction) {
+    match action {
+        ContextAction::Action(id) => execute_action_id(state, id),
+        ContextAction::CopyText { label, value } => copy_text_with_toast(state, label, value),
+    }
+}
