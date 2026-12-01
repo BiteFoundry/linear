@@ -44,6 +44,21 @@ impl TuiState {
         patch: UpdateIssueRequest,
         summary: impl Into<String>,
     ) -> bool {
+        let summary = summary.into();
+        let applied = self.apply_issue_patch(issue_id, patch, &summary);
+        if applied {
+            self.toast_info(summary);
+        }
+        applied
+    }
+
+    /// The optimistic update itself, without a toast, so a batch can report once.
+    pub(super) fn apply_issue_patch(
+        &mut self,
+        issue_id: &str,
+        patch: UpdateIssueRequest,
+        summary: &str,
+    ) -> bool {
         let Some(pos) = self.issues.iter().position(|i| i.id == issue_id) else {
             return false;
         };
@@ -116,17 +131,15 @@ impl TuiState {
             next.due_date = Some(due.clone()).filter(|d| !d.is_empty());
         }
         let identifier = next.identifier.clone();
-        let summary_str = summary.into();
         self.issues[pos] = next;
         self.detail_cache.clear();
         self.clamp_selections();
-        self.toast_info(summary_str.clone());
         self.push_effect(UiEffect::UpdateIssue {
             issue_id: issue_id.to_string(),
             identifier,
             prev_snapshot: Box::new(prev),
             patch,
-            summary: summary_str,
+            summary: summary.to_string(),
         });
         true
     }

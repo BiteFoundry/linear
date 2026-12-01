@@ -20,6 +20,7 @@ pub mod overlays;
 pub mod overlays_extra;
 pub mod registry;
 pub mod render;
+pub mod selection;
 pub mod state;
 pub mod state_detail;
 pub mod state_inbox;

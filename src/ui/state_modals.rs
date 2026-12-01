@@ -29,11 +29,12 @@ impl TuiState {
 
     /// Opens a `ListModalState` property picker for the currently selected issue.
     pub fn open_property_picker(&mut self, kind: PickerKind) {
-        let Some(issue) = self.selected_issue() else {
+        let Some(issue) = self.action_issue() else {
             self.toast_warn("No issue selected");
             return;
         };
-        let (title, items, option_ids, preselect) = self.build_picker_options(kind, &issue);
+        let label = self.batch_label(&issue);
+        let (title, items, option_ids, preselect) = self.build_picker_options(kind, &issue, &label);
         let mut list_state = ListModalState::new(title, items).with_numbered(true);
         list_state.select(preselect);
         self.open_overlay(OverlayState::ListPicker {
@@ -48,9 +49,10 @@ impl TuiState {
         &self,
         kind: PickerKind,
         issue: &LinearIssue,
+        label: &str,
     ) -> (String, Vec<ListModalItem>, Vec<String>, usize) {
         match kind {
-            PickerKind::Status => self.status_picker_options(issue),
+            PickerKind::Status => self.status_picker_options(issue, label),
             PickerKind::Priority => {
                 let prios = [1, 2, 3, 4, 0];
                 let pre = prios.iter().position(|&p| p == issue.priority).unwrap_or(0);
@@ -59,7 +61,7 @@ impl TuiState {
                     .map(|&p| ListModalItem::new(priority_label(p), format!("P{p}")))
                     .collect();
                 let ids = prios.iter().map(|p| p.to_string()).collect();
-                (format!("Priority · {}", issue.identifier), items, ids, pre)
+                (format!("Priority · {label}"), items, ids, pre)
             }
             PickerKind::Assignee => {
                 let pre = self
@@ -73,7 +75,7 @@ impl TuiState {
                     .map(|u| ListModalItem::new(&u.display_name, u.email.as_deref().unwrap_or("")))
                     .collect();
                 let ids = self.users.iter().map(|u| u.id.clone()).collect();
-                (format!("Assignee · {}", issue.identifier), items, ids, pre)
+                (format!("Assignee · {label}"), items, ids, pre)
             }
             PickerKind::Cycle => {
                 let team_cycles: Vec<_> = self
@@ -93,7 +95,7 @@ impl TuiState {
                     })
                     .collect();
                 let ids = team_cycles.iter().map(|c| c.id.clone()).collect();
-                (format!("Cycle · {}", issue.identifier), items, ids, pre)
+                (format!("Cycle · {label}"), items, ids, pre)
             }
             PickerKind::Project => {
                 let pre = self
@@ -107,7 +109,7 @@ impl TuiState {
                     .map(|p| ListModalItem::new(&p.name, &p.state))
                     .collect();
                 let ids = self.projects.iter().map(|p| p.id.clone()).collect();
-                (format!("Project · {}", issue.identifier), items, ids, pre)
+                (format!("Project · {label}"), items, ids, pre)
             }
             PickerKind::Label => {
                 let items = self
@@ -119,7 +121,7 @@ impl TuiState {
                     })
                     .collect();
                 let ids = self.labels.iter().map(|l| l.id.clone()).collect();
-                (format!("Labels · {}", issue.identifier), items, ids, 0)
+                (format!("Labels · {label}"), items, ids, 0)
             }
             PickerKind::Snooze => snooze_picker_options(),
             // The inspector pickers are built by `state_detail.rs`.
@@ -134,6 +136,7 @@ impl TuiState {
     fn status_picker_options(
         &self,
         issue: &LinearIssue,
+        label: &str,
     ) -> (String, Vec<ListModalItem>, Vec<String>, usize) {
         let mut states: Vec<&WorkflowState> = self
             .workflow_states
@@ -155,7 +158,7 @@ impl TuiState {
             .map(|s| ListModalItem::new(&s.name, s.state_type.as_str()))
             .collect();
         let ids = states.iter().map(|s| s.id.clone()).collect();
-        (format!("Status · {}", issue.identifier), items, ids, pre)
+        (format!("Status · {label}"), items, ids, pre)
     }
 
     /// Opens the `c` Create Issue modal pre-seeded with the active team.
@@ -196,25 +199,39 @@ impl TuiState {
 
     /// Opens the `Shift+Y` destructive archive confirmation modal (`ConfirmSpec::destructive`).
     pub fn open_archive_confirm(&mut self) {
-        let Some(issue) = self.selected_issue() else {
+        let Some(issue) = self.action_issue() else {
             self.toast_warn("No issue selected");
             return;
         };
+        let targets = self.batch_targets(&issue.id);
+        let is_target = |id: &str| targets.iter().any(|t| t.id == id);
         let sub_count = self
             .issues
             .iter()
-            .filter(|i| !i.archived && i.parent_id.as_deref() == Some(issue.id.as_str()))
+            .filter(|i| !i.archived && i.parent_id.as_deref().is_some_and(is_target))
             .count();
-        let comment_count = self.comments_by_issue.get(&issue.id).map_or(0, Vec::len);
-        let spec = ConfirmSpec::destructive(
-            "Archive Linear Issue",
-            "Archive this issue remotely and remove it from active views.",
-        )
-        .with_blast_radius("Issue", format!("{} — {}", issue.identifier, issue.title))
-        .with_blast_radius(
-            "Team / State",
-            format!("{} / {}", issue.team_key, issue.state_name),
-        )
+        let comment_count: usize = targets
+            .iter()
+            .map(|t| self.comments_by_issue.get(&t.id).map_or(0, Vec::len))
+            .sum();
+        let spec = if targets.len() > 1 {
+            let identifiers: Vec<&str> = targets.iter().map(|t| t.identifier.as_str()).collect();
+            ConfirmSpec::destructive(
+                format!("Archive {} Linear Issues", targets.len()),
+                "Archive these issues remotely and remove them from active views.",
+            )
+            .with_blast_radius("Issues", identifiers.join(", "))
+        } else {
+            ConfirmSpec::destructive(
+                "Archive Linear Issue",
+                "Archive this issue remotely and remove it from active views.",
+            )
+            .with_blast_radius("Issue", format!("{} — {}", issue.identifier, issue.title))
+            .with_blast_radius(
+                "Team / State",
+                format!("{} / {}", issue.team_key, issue.state_name),
+            )
+        }
         .with_blast_radius(
             "Impact",
             format!("{sub_count} sub-issue(s), {comment_count} comment(s)"),

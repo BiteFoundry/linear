@@ -38,8 +38,18 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
 
     // Header bar
     let total_issues: usize = cols.iter().map(|c| c.issues.len()).sum();
+    let marked = cols
+        .iter()
+        .flat_map(|c| &c.issues)
+        .filter(|i| state.is_marked(&i.id))
+        .count();
+    let hint = if marked > 0 {
+        format!(" · {marked} selected  [Esc: clear]")
+    } else {
+        "  [h/l cols · j/k cards · drag card -> column/sidebar]".to_string()
+    };
     let header_txt = format!(
-        " {} · Kanban ({total_issues})  [h/l cols · j/k cards · drag card -> column/sidebar]",
+        " {} · Kanban ({total_issues}){hint}",
         state.active_nav().label()
     );
     buf.set_stringn(
@@ -251,7 +261,13 @@ fn render_kanban_card(
     let pad = inner_w.saturating_sub(left_hdr.width() + initials.width());
     let row0 = format!("{left_hdr}{}{initials}", " ".repeat(pad));
 
-    buf.set_stringn(rect.x, rect.y, bar, 1, bar_style);
+    // A marked card shows a check in place of the first bar segment.
+    if state.is_marked(&issue.id) {
+        let check = if ascii { "*" } else { "✓" };
+        buf.set_stringn(rect.x, rect.y, check, 1, state.palette.accent());
+    } else {
+        buf.set_stringn(rect.x, rect.y, bar, 1, bar_style);
+    }
     buf.set_stringn(
         rect.x.saturating_add(1),
         rect.y,

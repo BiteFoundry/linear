@@ -40,7 +40,8 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
 
     let key = normalize_ime_key(raw_key);
 
-    // `Esc` cancels drag-and-drop, leader chord, zoom, or active search query in strict order.
+    // `Esc` cancels drag-and-drop, leader chord, zoom, marks, or active search query in strict
+    // order.
     if key.code == KeyCode::Esc {
         if state.item_drag.is_engaged() {
             state.item_drag.cancel();
@@ -52,6 +53,9 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
             return true;
         }
         if state.zoomed_pane.take().is_some() {
+            return true;
+        }
+        if state.clear_marks() {
             return true;
         }
         if !state.search_query.is_empty() {
@@ -238,6 +242,10 @@ fn handle_ctrl_key(state: &mut TuiState, code: KeyCode) -> bool {
             execute_action_id(state, LinearActionId::OpenThemePicker);
             true
         }
+        KeyCode::Char('a' | 'A') => {
+            execute_action_id(state, LinearActionId::MarkAll);
+            true
+        }
         KeyCode::Char('d' | 'D') => {
             execute_action_id(state, LinearActionId::HalfPageDown);
             true
@@ -354,6 +362,7 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         'E' => Id::SetEstimate,
         'A' => Id::OpenAttachments,
         '+' => Id::ReactToIssue,
+        ' ' => Id::ToggleMark,
         'x' => Id::ArchiveIssue,
         'e' => Id::EditExternal,
         'H' => Id::OpenHtmlPreview,

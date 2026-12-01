@@ -136,7 +136,9 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.focus = FocusPane::Main;
             state.selected_issue_idx = idx;
             state.detail_scroll = 0;
-            if click_kind == ClickKind::Double {
+            if mods.contains(KeyModifiers::CONTROL) {
+                state.toggle_mark(false);
+            } else if click_kind == ClickKind::Double {
                 state.open_selected_issue();
             } else {
                 let _ = arm_item_drag(&target, col, row, state);
@@ -155,7 +157,9 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.board_col = c;
             state.board_row = r;
             state.detail_scroll = 0;
-            if click_kind == ClickKind::Double {
+            if mods.contains(KeyModifiers::CONTROL) {
+                state.toggle_mark(false);
+            } else if click_kind == ClickKind::Double {
                 state.open_selected_issue();
             } else {
                 let _ = arm_item_drag(&target, col, row, state);

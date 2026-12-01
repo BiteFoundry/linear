@@ -71,10 +71,13 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
 
     // Header row inside list pane
     let header_rect = Rect::new(area.x, area.y, area.width, 1);
-    let view_title = format!(
-        " {} ({total})  [1:List 2:Board]",
-        state.active_nav().label()
-    );
+    let marked = issues.iter().filter(|i| state.is_marked(&i.id)).count();
+    let hint = if marked > 0 {
+        format!(" · {marked} selected  [Esc: clear]")
+    } else {
+        "  [1:List 2:Board]".to_string()
+    };
+    let view_title = format!(" {} ({total}){hint}", state.active_nav().label());
     buf.set_stringn(
         header_rect.x,
         header_rect.y,
@@ -196,16 +199,20 @@ fn render_issue_row(
     let mut x = row_rect.x;
     let right_limit = row_rect.right();
 
-    let marker = if selected {
-        if ascii {
-            ">"
-        } else {
-            "▸"
-        }
-    } else {
-        " "
+    let marked = state.is_marked(&issue.id);
+    let marker = match (marked, selected, ascii) {
+        (true, _, false) => "✓",
+        (true, _, true) => "*",
+        (false, true, false) => "▸",
+        (false, true, true) => ">",
+        (false, false, _) => " ",
     };
-    buf.set_stringn(x, row_rect.y, marker, 1, base_style);
+    let marker_style = if marked && !selected {
+        state.palette.accent()
+    } else {
+        base_style
+    };
+    buf.set_stringn(x, row_rect.y, marker, 1, marker_style);
     x = x.saturating_add(1);
 
     // Priority glyph
