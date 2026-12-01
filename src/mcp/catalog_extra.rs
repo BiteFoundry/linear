@@ -5,7 +5,7 @@ use bitefoundry_mcp::{McpToolDef, ToolAnnotations};
 use serde_json::{json, Value};
 
 /// A strict object schema: only `properties` are accepted, and `required` must be present.
-fn object(required: &[&str], properties: Value) -> Value {
+pub(super) fn object(required: &[&str], properties: Value) -> Value {
     json!({
         "type": "object",
         "required": required,
@@ -14,7 +14,7 @@ fn object(required: &[&str], properties: Value) -> Value {
     })
 }
 
-fn read(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
+pub(super) fn read(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
     McpToolDef::read_only(name, description, schema).with_annotations(
         ToolAnnotations::read_only()
             .with_title(title)
@@ -22,7 +22,7 @@ fn read(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef
     )
 }
 
-fn write(
+pub(super) fn write(
     name: &str,
     title: &str,
     idempotent: bool,
@@ -38,7 +38,7 @@ fn write(
 }
 
 /// A tool that removes something: it only runs with a literal `confirm: true`.
-fn destructive(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
+pub(super) fn destructive(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
     McpToolDef::destructive(name, description, schema)
         .with_annotations(
             ToolAnnotations::destructive()

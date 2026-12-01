@@ -141,9 +141,9 @@ pub enum Command {
     Doctor,
     /// Start the hardened local HTTP JSON API server (default 127.0.0.1:8794).
     Serve(ServeCmdArgs),
-    /// Start the stdio JSON-RPC 2.0 MCP server (38 safe tools).
+    /// Start the stdio JSON-RPC 2.0 MCP server (49 safe tools).
     Mcp {
-        /// Restrict MCP server to the 20 read-only tools (hides and blocks all 18 write tools).
+        /// Restrict MCP server to the 22 read-only tools (hides and blocks all 27 write tools).
         #[arg(long)]
         read_only: bool,
         /// Maximum character budget for MCP tool responses before UTF-8 safe truncation.

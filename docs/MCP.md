@@ -24,7 +24,7 @@
 
 ### Read-Only Mode (`--read-only`)
 
-Pass `--read-only` to expose only the **20 read-only tools** in `tools/list` and reject any `tools/call` targeting the 18 mutating tools:
+Pass `--read-only` to expose the **22 read-only tools** in `tools/list` and reject any `tools/call` targeting the **27 write tools**.
 
 ```sh
 linear mcp --read-only
@@ -34,13 +34,13 @@ linear mcp --read-only
 
 - **Bounded Stdio Framing**: Enforces an 8 MiB (`MAX_RPC_LINE_BYTES`) line cap; oversized frames receive JSON-RPC `INVALID_REQUEST` (`-32600`) and the server recovers cleanly on the next line.
 - **Lazy Backend Initialization**: `initialize`, `ping`, `tools/list`, notifications, `--read-only` rejections, and missing `confirm: true` rejections never initialize SQLite, OS keyring, or HTTP clients.
-- **Destructive Confirmation Gate**: the three tools that remove something — `archive_issue`, `unlink_issues`, and `archive_notification` — declare `destructiveHint: true` and `requires_confirm: true`; calls without literal `"confirm": true` are rejected before execution.
-- **Strict Schemas**: All 38 tools declare `"type": "object"`, `"additionalProperties": false`, and full MCP 2025 behavioral annotations (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- **Destructive Confirmation Gate** requires the JSON boolean `"confirm": true` for `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, and `delete_milestone`. All six tools declare `destructiveHint: true`.
+- **Strict Schemas** require object arguments and reject unknown keys. All 49 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
 - **Output Budgeting**: Responses exceeding `--max-output-chars` (default `32000`) are truncated on a UTF-8 character boundary.
 
 ---
 
-## Available Tools (38)
+## Available Tools (49)
 
 | # | Tool | Mode | Confirmation | Description |
 | :---: | :--- | :---: | :---: | :--- |
@@ -82,28 +82,17 @@ linear mcp --read-only
 | 36 | `post_project_update` | Write | — | Post a project status update with optional `health` (`on_track`, `at_risk`, `off_track`). |
 | 37 | `create_document` | Write | — | Create a Markdown document in a project. |
 | 38 | `update_document` | Write | — | Change a document's title or replace its Markdown content. |
-
----: | :--- | :---: | :---: | :--- |
-| 1 | `whoami` | Read-only | — | Return the authenticated Linear viewer and workspace organization. |
-| 2 | `list_teams` | Read-only | — | List all teams in the workspace with keys, names, and descriptions. |
-| 3 | `list_workflow_states` | Read-only | — | List workflow states (optional `team` filter). |
-| 4 | `list_cycles` | Read-only | — | List sprint cycles with active flag and progress (optional `team` filter). |
-| 5 | `list_projects` | Read-only | — | List workspace projects with state, progress, lead, and target date. |
-| 6 | `list_labels` | Read-only | — | List workspace or team issue labels (optional `team` filter). |
-| 7 | `list_issues` | Read-only | — | List issues filtered by `team`, `state`, `assignee`, `priority`, `cycle`, `project`, `label`, `limit`. |
-| 8 | `list_my_issues` | Read-only | — | List issues assigned to the authenticated viewer. |
-| 9 | `list_triage` | Read-only | — | List issues currently in Triage state. |
-| 10 | `get_issue` | Read-only | — | Fetch full issue detail (description, sub-issues, comments) by key (`ENG-12`) or UUID. |
-| 11 | `search_issues` | Read-only | — | Offline SQLite FTS5 + CJK/short-token LIKE search with snippets. |
-| 12 | `get_rate_limit_status` | Read-only | — | Return latest observed Linear API request & complexity rate-limit headers. |
-| 13 | `create_issue` | Write | — | Create a new issue in a team with optional metadata and labels. |
-| 14 | `update_issue` | Write | — | Patch fields on an existing issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate). |
-| 15 | `transition_issue` | Write | — | Move an issue to a target workflow state by name, type, or ID. |
-| 16 | `assign_issue` | Write | — | Assign an issue to a workspace member by name, email, or user ID. |
-| 17 | `move_issue_to_cycle` | Write | — | Assign an issue to a cycle by ID, cycle number, or `"active"`. |
-| 18 | `move_issue_to_project` | Write | — | Assign an issue to a project by name or ID. |
-| 19 | `add_comment` | Write | — | Post a Markdown comment on an issue. |
-| 20 | `archive_issue` | Destructive | `confirm: true` | Archive an issue (requires literal `"confirm": true`). |
+| 39 | `search_remote` | Read-only | — | Search Linear for issues (including archived issues and comment matches), projects, and documents. Pass `query`, optionally `scope` (`all`, `issues`, `projects`, or `documents`) and `limit` per kind (default 25). |
+| 40 | `get_branch_issue` | Read-only | — | Find the issue linked to the current Git branch in the server's working directory, or pass an explicit `branch`. |
+| 41 | `subscribe_issue` | Write | — | Subscribe the viewer to an `issue` or unsubscribe with `subscribed: false`. |
+| 42 | `add_issue_label` | Write | — | Add a single `label` by name or ID to an `issue`. |
+| 43 | `remove_issue_label` | Write | — | Remove a single `label` by name or ID from an `issue`. |
+| 44 | `mark_all_notifications_read` | Write | — | Mark all active inbox notifications read. |
+| 45 | `create_milestone` | Write | — | Create a milestone in a `project` with a `name` and optional `target_date` (YYYY-MM-DD) and `description`. |
+| 46 | `update_milestone` | Write | — | Update a `milestone` by ID. Pass a `name`, `target_date` (YYYY-MM-DD or `none` to clear), or `description`. |
+| 47 | `delete_issue` | Destructive | `confirm: true` | Move an `issue` to the trash. |
+| 48 | `archive_all_notifications` | Destructive | `confirm: true` | Archive all active inbox notifications. |
+| 49 | `delete_milestone` | Destructive | `confirm: true` | Delete a `milestone` by ID. |
 
 ---
 

@@ -1,6 +1,6 @@
 # linear (`@bitefoundry/linear`)
 
-Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **38 typed MCP tools**.
+Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **49 typed MCP tools**.
 
 ## Highlights
 
@@ -10,7 +10,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
-- **38 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 18 write tools, and a literal `confirm: true` guard on the three tools that remove something).
+- **49 Safe MCP Tools** expose 22 tools in `--read-only` mode, which hides and blocks all 27 write tools. Six destructive tools require literal `confirm: true`. `bitefoundry-mcp` provides 8 MiB bounded stdio framing and lazy initialization.
 - **Hardened Local HTTP API (`127.0.0.1:8794`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
 - **Script-Ready CLI Contract**: `--json` / `-j` always emits structured `JsonErrorEnvelope` payloads on `stdout` with exit code `1` (canonical `"not_authenticated"` code, zero interactive prompts in non-TTY mode).
 
@@ -32,6 +32,7 @@ linear sync
 linear issues list --json
 linear issues get ENG-12 --print
 linear search "cursor pagination" --json
+linear search "cursor pagination" --remote --scope issues --json
 ```
 
 ## Authentication
@@ -64,13 +65,13 @@ linear search "cursor pagination" --json
 | :--- | :--- |
 | `linear` | Launch the interactive 60fps Linear TUI (`1` List / `2` Kanban Board, `Ctrl+K` Command Palette, drag-and-drop). |
 | `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `batch`, `move`, `comment`, `archive --confirm`, `unarchive`, `branch`, `sub-issues`, `link`, `unlink`, `attach`, `react`. |
-| `linear inbox` | List notifications (`--unread`, `--snoozed`, `--refresh`); `read`, `unread`, `snooze --for 3h`, `unsnooze`, `archive --confirm`. |
-| `linear search` | Offline SQLite FTS5 + CJK/short-token search (`--team`, `--limit`). |
+| `linear inbox` | List notifications (`--unread`, `--snoozed`, `--refresh`). Actions include `read`, `unread`, `snooze --for 3h`, `unsnooze`, `archive --confirm`, `read-all`, and `archive-all --confirm`. |
+| `linear search` | Search cached issues with SQLite FTS5 (`--team`, `--limit`) or search Linear's issues, projects, and documents with `--remote` and optional `--scope`. |
 | `linear teams` | List workspace teams. |
 | `linear states` | List workflow states (`--team <KEY>`). |
 | `linear cycles` | List sprint cycles (`--team <KEY>`). |
-| `linear projects` | List projects; `get`, `create`, `update`, `updates`, `post-update --health`. |
-| `linear documents` | List project documents (`--project`); `get`, `search`, `create`, `update` (`--content`, `--content-file`). |
+| `linear projects` | List projects or use `get`, `create`, `update`, `delete --confirm`, `milestones`, `updates`, and `post-update --health`. |
+| `linear documents` | List project documents (`--project`) or use `get`, `search`, `create`, `update` (`--content`, `--content-file`), and `delete --confirm`. |
 | `linear initiatives` | List initiatives; `get` shows one with its projects. |
 | `linear views` | List saved views, show their issues, or `create`, `update`, and `delete --confirm` a view. |
 | `linear favorites` | List favorites, add an issue, project, view, or document, or `remove <ID>`. |
@@ -97,6 +98,9 @@ linear issues list --triage
 linear issues get ENG-12 -p
 linear issues history ENG-12 --limit 20
 linear issues current
+linear issues subscribe ENG-12
+linear issues add-label ENG-12 bug
+linear issues remove-label ENG-12 bug
 linear issues create --team ENG --title "Fix cursor pagination" --priority 2 --labels bug,perf
 linear issues update ENG-12 --state "In Review" --assignee "Alex Kim" --estimate 3
 linear issues move ENG-12 --state Done --cycle 14 --project "Offline SQLite Sync"
@@ -123,6 +127,7 @@ git switch -c "$(linear issues branch ENG-12)"
 linear inbox --unread
 linear inbox snooze <NOTIFICATION_ID> --for 1d
 linear projects get "Offline SQLite Sync"
+linear projects milestones create "Offline SQLite Sync" --name "Beta" --target-date 2027-01-15
 linear projects post-update "Offline SQLite Sync" "Search is in review." --health on-track
 linear documents search "delta sync"
 linear documents get sync-design -p > sync-design.md
@@ -135,8 +140,11 @@ linear favorites add --issue ENG-12
 
 ### MCP Server
 
-Exposes 38 Linear tools over bounded stdio JSON-RPC 2.0 (`linear mcp`) — issues, inbox, projects, documents, initiatives, and saved views:
-`whoami`, `list_teams`, `list_workflow_states`, `list_cycles`, `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`, `get_issue`, `search_issues`, `get_rate_limit_status`, `list_inbox`, `get_project`, `list_documents`, `get_document`, `search_documents`, `list_initiatives`, `list_custom_views`, `get_view_issues`, `create_issue`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `archive_issue`, `update_issues`, `unarchive_issue`, `link_issues`, `unlink_issues`, `attach_link`, `mark_notification_read`, `archive_notification`, `post_project_update`, `create_document`, `update_document`.
+`linear mcp` exposes 49 tools over bounded stdio JSON-RPC 2.0.
+
+- **22 read-only tools** include `whoami`, `list_teams`, `list_workflow_states`, `list_cycles`, `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`, `get_issue`, `search_issues`, `get_rate_limit_status`, `list_inbox`, `get_project`, `list_documents`, `get_document`, `search_documents`, `list_initiatives`, `list_custom_views`, `get_view_issues`, `search_remote`, and `get_branch_issue`.
+- **21 other write tools** include `create_issue`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `update_issues`, `unarchive_issue`, `link_issues`, `attach_link`, `mark_notification_read`, `post_project_update`, `create_document`, `update_document`, `subscribe_issue`, `add_issue_label`, `remove_issue_label`, `mark_all_notifications_read`, `create_milestone`, and `update_milestone`.
+- **Six destructive tools** require literal `confirm: true` to run `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, or `delete_milestone`.
 
 See [docs/MCP.md](docs/MCP.md) for full tool schemas, `--read-only` policy, `confirm: true` confirmation gate, and Claude Desktop / Cursor configuration.
 

@@ -13,18 +13,18 @@ pub(super) async fn rpc(handler: &dyn McpHandler, cfg: &McpServerConfig, req: Va
 }
 
 #[test]
-fn catalog_has_exact_38_tools_strict_schemas_and_annotations() {
+fn catalog_has_exact_49_tools_strict_schemas_and_annotations() {
     let defs = catalog::tool_defs();
-    assert_eq!(defs.len(), 38);
+    assert_eq!(defs.len(), 49);
 
     let read_only_count = defs.iter().filter(|d| d.is_read_only()).count();
     let write_count = defs.iter().filter(|d| !d.is_read_only()).count();
-    assert_eq!(read_only_count, 20);
-    assert_eq!(write_count, 18);
+    assert_eq!(read_only_count, 22);
+    assert_eq!(write_count, 27);
 
     let json_catalog = tool_catalog();
-    assert_eq!(json_catalog.len(), 38);
-    assert_eq!(read_only_tool_catalog().len(), 20);
+    assert_eq!(json_catalog.len(), 49);
+    assert_eq!(read_only_tool_catalog().len(), 22);
 
     for def in &json_catalog {
         let name = def["name"].as_str().expect("tool name");
@@ -56,7 +56,14 @@ fn catalog_has_exact_38_tools_strict_schemas_and_annotations() {
         .collect();
     assert_eq!(
         gated,
-        ["archive_issue", "unlink_issues", "archive_notification"]
+        [
+            "archive_issue",
+            "unlink_issues",
+            "archive_notification",
+            "delete_issue",
+            "archive_all_notifications",
+            "delete_milestone",
+        ]
     );
     for def in &defs {
         assert_eq!(
@@ -124,7 +131,7 @@ async fn lazy_init_defers_backend_until_first_permitted_tool_call() {
         json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 38);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 49);
     assert!(!handler.is_initialized());
 
     // Rejected archive_issue without confirm:true STILL does not initialize backend
@@ -175,7 +182,7 @@ async fn read_only_mode_hides_and_blocks_all_8_write_tools() {
     )
     .await;
     let tools = list["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 20);
+    assert_eq!(tools.len(), 22);
     for t in tools {
         assert_eq!(t["annotations"]["readOnlyHint"], json!(true));
     }

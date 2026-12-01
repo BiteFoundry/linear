@@ -19,13 +19,23 @@ async fn call(handler: &dyn McpHandler, cfg: &McpServerConfig, name: &str, args:
     resp["result"].clone()
 }
 
-async fn ok(handler: &dyn McpHandler, cfg: &McpServerConfig, name: &str, args: Value) -> Value {
+pub(super) async fn ok(
+    handler: &dyn McpHandler,
+    cfg: &McpServerConfig,
+    name: &str,
+    args: Value,
+) -> Value {
     let result = call(handler, cfg, name, args).await;
     assert_eq!(result["isError"], json!(false), "{name} failed: {result}");
     result["structuredContent"].clone()
 }
 
-async fn err(handler: &dyn McpHandler, cfg: &McpServerConfig, name: &str, args: Value) -> String {
+pub(super) async fn err(
+    handler: &dyn McpHandler,
+    cfg: &McpServerConfig,
+    name: &str,
+    args: Value,
+) -> String {
     let result = call(handler, cfg, name, args).await;
     assert_eq!(
         result["isError"],
