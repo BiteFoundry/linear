@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ Triage (2)  [1:List 2:Board]                         │ ◈ ENG-10  [ENG]                       │
-│ ◎ My Issues          5│▸▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Investigate occasional timeout when   │
-│┃◈ Triage             2│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ paginating >500 archived issues       │
-│ ⟳ Active Cycle      15│                                                      │ ───────────────────────────────────── │
-│ ☰  All Issues       20│                                                      │ Status    Triage                      │
-│─ TEAMS ───────────────│                                                      │ Priority  ▲ Urgent                    │
-│ ■ ENG · Backend & … 14│                                                      │ Assignee  Unassigned                  │
-│ ■ DES · Design Syst… 6│                                                      │ Project   Offline SQLite Sync         │
-│─ PROJECTS ────────────│                                                      │ Labels    #bug  #perf                 │
-│ ◆ Offline SQLite S… 10│                                                      │ ───────────────────────────────────── │
-│ ◆ Kanban Board & Dr… 6│                                                      │ Triage report: initial sync on large  │
-│ ◆ AI Agent MCP Suite 4│                                                      │ workspaces hits 30s timeout if first: │
-│                       │                                                      │ 250 includes deeply nested comments.  │
+│ ▤ Inbox              3│▸▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Investigate occasional timeout when   │
+│ ◎ My Issues          5│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ paginating >500 archived issues       │
+│┃◈ Triage             2│                                                      │ ───────────────────────────────────── │
+│ ⟳ Active Cycle      15│                                                      │ Status    Triage                      │
+│ ☰  All Issues       20│                                                      │ Priority  ▲ Urgent                    │
+│─ TEAMS ───────────────│                                                      │ Assignee  Unassigned                  │
+│ ■ ENG · Backend & … 14│                                                      │ Project   Offline SQLite Sync         │
+│ ■ DES · Design Syst… 6│                                                      │ Labels    #bug  #perf                 │
+│─ PROJECTS ────────────│                                                      │ ───────────────────────────────────── │
+│ ◆ Offline SQLite S… 10│                                                      │ Triage report: initial sync on large  │
+│ ◆ Kanban Board & Dr… 6│                                                      │ workspaces hits 30s timeout if first: │
+│ ◆ AI Agent MCP Suite 4│                                                      │ 250 includes deeply nested comments.  │
 │                       │                                                      │                                       │
 │                       │                                                      │ Comments (0)  [m: add comment]        │
 │                       │                                                      │   No comments yet.                    │

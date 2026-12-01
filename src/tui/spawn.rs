@@ -1,15 +1,17 @@
-//! Background tasks behind TUI effects: workspace sync and issue writes. Each reports back
+//! Background tasks behind TUI effects: workspace sync, issue writes, and Inbox writes. Each reports back
 //! through an [`AsyncResult`].
 
 use std::sync::Arc;
 
+use chrono::{Duration, Utc};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::effects::{AsyncResult, SyncSnapshot};
 use crate::{
     models::{LinearIssue, WorkspaceMetadata},
     service::{LinearService, UpdateIssueRequest},
-    ui::TuiState,
+    sync::now_rfc3339,
+    ui::{state::InboxWrite, TuiState},
 };
 
 pub(super) fn spawn_sync(
@@ -54,6 +56,7 @@ pub(super) fn spawn_sync(
                 meta,
                 issues,
                 comments,
+                notifications: storage.list_notifications(&now_rfc3339(), false)?,
                 rate_limit: svc.rate_limit_status(),
             }))
         }
@@ -170,4 +173,92 @@ pub(super) fn spawn_archive_issue(
             result: res,
         });
     });
+}
+
+pub(super) fn spawn_inbox_write(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    write: InboxWrite,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(svc) = service.cloned() else {
+        return;
+    };
+    let (InboxWrite::SetRead { id, .. }
+    | InboxWrite::Snooze { id, .. }
+    | InboxWrite::Archive { id }) = &write;
+    let task_id = format!("inbox:{id}");
+    state.tasks.start(&task_id, "Update inbox");
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let res = match &write {
+            InboxWrite::SetRead { id, read } => {
+                svc.set_notification_read(id, *read).await.map(|_| ())
+            }
+            InboxWrite::Snooze { id, hours } => {
+                let until = Utc::now() + Duration::hours(*hours);
+                svc.snooze_notification(id, Some(until)).await.map(|_| ())
+            }
+            InboxWrite::Archive { id } => svc.archive_notification(id).await,
+        };
+        let failure = res.err().map(|err| {
+            let cached = svc
+                .storage()
+                .list_notifications(&now_rfc3339(), false)
+                .unwrap_or_default();
+            (format!("{err:#}"), cached)
+        });
+        let _ = tx.send(AsyncResult::InboxWritten { task_id, failure });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use tokio::sync::mpsc::unbounded_channel;
+
+    use super::*;
+
+    async fn write_inbox(svc: &Arc<LinearService>, write: InboxWrite) -> AsyncResult {
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        let (tx, mut rx) = unbounded_channel();
+        spawn_inbox_write(&mut state, Some(svc), write, &tx);
+        rx.recv().await.expect("inbox write result")
+    }
+
+    #[tokio::test]
+    async fn inbox_write_reaches_the_cache_and_a_failure_returns_the_cached_inbox() {
+        let svc = Arc::new(LinearService::demo().expect("demo service"));
+
+        let read = InboxWrite::SetRead {
+            id: "ntf-1".into(),
+            read: true,
+        };
+        let done = write_inbox(&svc, read).await;
+        assert!(matches!(
+            done,
+            AsyncResult::InboxWritten { failure: None, .. }
+        ));
+        assert_eq!(svc.unread_inbox_count().expect("unread count"), 2);
+
+        let snooze = InboxWrite::Snooze {
+            id: "ntf-2".into(),
+            hours: 4,
+        };
+        let _ = write_inbox(&svc, snooze).await;
+        let visible = svc.storage().list_notifications(&now_rfc3339(), false);
+        assert_eq!(visible.expect("visible inbox").len(), 4);
+
+        let missing = InboxWrite::Archive {
+            id: "ntf-missing".into(),
+        };
+        let AsyncResult::InboxWritten {
+            failure: Some((err, cached)),
+            ..
+        } = write_inbox(&svc, missing).await
+        else {
+            panic!("archiving an unknown notification must fail");
+        };
+        assert!(err.contains("ntf-missing"), "{err}");
+        assert_eq!(cached.len(), 4);
+    }
 }

@@ -22,6 +22,7 @@ use crate::ui::{
     board_view::render_board_view,
     detail_view::render_detail_view,
     hitmap::{ButtonId, DividerId, HitTarget},
+    inbox_view::render_inbox_view,
     list_view::render_list_view,
     nav_pane::render_nav_pane,
     overlays::{render_onboarding, render_overlay},
@@ -214,6 +215,8 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
         render_detail_view(buf, main_rect, state);
     } else if state.zoomed_pane == Some(FocusPane::Nav) {
         render_nav_pane(buf, main_rect, state);
+    } else if state.inbox_active() {
+        render_inbox_view(buf, content_main, state);
     } else {
         match state.view_mode {
             ViewMode::List => render_list_view(buf, content_main, state),
@@ -287,10 +290,13 @@ fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
     let rem_x = nav_div_x.saturating_add(1);
     let rem_w = body.right().saturating_sub(rem_x);
 
-    // Show Right Inspector in List view on Medium/Wide, or in Board view when >= 134 cols or Detail focused
-    let show_detail = match state.view_mode {
-        ViewMode::List => rem_w >= 54,
-        ViewMode::Board => rem_w >= 112 || state.focus == FocusPane::Detail,
+    // Show Right Inspector in List view on Medium/Wide, or in Board view when >= 134 cols or Detail focused.
+    // The Inbox is a list whichever view mode is set.
+    let board = state.view_mode == ViewMode::Board && !state.inbox_active();
+    let show_detail = if board {
+        rem_w >= 112 || state.focus == FocusPane::Detail
+    } else {
+        rem_w >= 54
     };
 
     if !show_detail {
@@ -303,7 +309,7 @@ fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
         };
     }
 
-    let default_detail = if state.view_mode == ViewMode::Board {
+    let default_detail = if board {
         (rem_w * 30 / 100).clamp(28, 44)
     } else {
         (rem_w * 42 / 100).clamp(28, 56)

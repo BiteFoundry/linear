@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
-│ ◎ My Issues          5│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
-│ ◈ Triage             2│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
-│ ⟳ Active Cycle      15│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
-│┃☰  All Issues       20│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
-│─ TEAMS ───────────────│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
-│ ■ ENG · Backend & … 14│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
-│ ■ DES · Design Syst… 6╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine   │
-│─ PROJECTS ────────────│ > Type a Linear command or shortcut…                                 │ne SQLite Sync         │
-│ ◆ Offline SQLite S… 10│                                                                      │rity  #bug             │
-│ ◆ Kanban Board & Dr… 6│ Create new issue                                                   c │                       │
-│ ◆ AI Agent MCP Suite 4│ Change issue status                                                s │────────────────────── │
-│                       │ Set issue priority (0..4)                                          p │                       │
+│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
+│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
+│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
+│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
+│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
+│─ TEAMS ───────────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
+│ ■ ENG · Backend & … 14╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine   │
+│ ■ DES · Design Syst… 6│ > Type a Linear command or shortcut…                                 │ne SQLite Sync         │
+│─ PROJECTS ────────────│                                                                      │rity  #bug             │
+│ ◆ Offline SQLite S… 10│ Create new issue                                                   c │                       │
+│ ◆ Kanban Board & Dr… 6│ Change issue status                                                s │────────────────────── │
+│ ◆ AI Agent MCP Suite 4│ Set issue priority (0..4)                                          p │                       │
 │                       │ Open Command Palette                                          Ctrl+K │                       │
 │                       │ Search issues locally (FTS5 / CJK)                                 / │Bearer lin_api_...     │
 │                       │ Quit Linear TUI                                                    q │                       │

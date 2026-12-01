@@ -1,0 +1,28 @@
+---
+source: tests/tui_views/inbox.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ Inbox (5)  3 unread         │ Offline SQLite Sync        │
+│┃▤ Inbox          3│ ● ENG-1    Enforce raw Auth…│ Update created · Jordan    │
+│ ◎ My Issues      5│ ● ENG-2    Implement Relay …│ Lee · 2026-11-28           │
+│ ◈ Triage         2│ ● DES-4    Wire Ctrl+K comm…│                            │
+│ ⟳ Active Cycle  15│   ENG-3    Add trigram FTS5…│                            │
+│ ☰  All Issues   20│▸  Project  Offline SQLite S…│                            │
+│─ TEAMS ───────────│                             │                            │
+│ ■ ENG · Backen… 14│                             │                            │
+│ ■ DES · Design … 6│                             │                            │
+│─ PROJECTS ────────│                             │                            │
+│ ◆ Offline SQLi… 10│                             │                            │
+│ ◆ Kanban Board … 6│                             │                            │
+│ ◆ AI Agent MCP … 4│                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│                   │                             │                            │
+│ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────╯

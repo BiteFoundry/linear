@@ -29,4 +29,46 @@ impl LinearNotification {
     pub const fn is_unread(&self) -> bool {
         self.read_at.is_none()
     }
+
+    /// Human-readable event name: `issueAssignedToYou` becomes `Assigned to you`.
+    #[must_use]
+    pub fn kind_label(&self) -> String {
+        let kind = self.notification_type.as_str();
+        let words = ["issue", "project"]
+            .iter()
+            .find_map(|prefix| kind.strip_prefix(prefix).filter(|rest| !rest.is_empty()))
+            .unwrap_or(kind);
+        let mut label = String::with_capacity(words.len() + 4);
+        for ch in words.chars() {
+            if label.is_empty() {
+                label.extend(ch.to_uppercase());
+                continue;
+            }
+            if ch.is_uppercase() {
+                label.push(' ');
+            }
+            label.extend(ch.to_lowercase());
+        }
+        label
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LinearNotification;
+
+    #[test]
+    fn kind_label_drops_the_subject_prefix_and_splits_words() {
+        let label = |kind: &str| {
+            LinearNotification {
+                notification_type: kind.into(),
+                ..Default::default()
+            }
+            .kind_label()
+        };
+        assert_eq!(label("issueAssignedToYou"), "Assigned to you");
+        assert_eq!(label("projectUpdateCreated"), "Update created");
+        assert_eq!(label("documentMention"), "Document mention");
+        assert_eq!(label("issue"), "Issue");
+    }
 }

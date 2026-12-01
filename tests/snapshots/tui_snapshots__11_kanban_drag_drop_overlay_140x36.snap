@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ All Issues · Kanban (20)  [h/l cols · j/k cards · drag card -> column/sidebar]│ ○ ENG-7  [ENG]                   │
-│ ◎ My Issues          5│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progr ↳ Drop │ ◐ In Review (3)   │ Implement 20 stdio MCP tools     │
-│ ◈ Triage             2│───────────────────│───────────────────│───────────────────│───────────────────│ with confirm:true guard for      │
-│ ⟳ Active Cycle      15││ ▲ ENG-10         │┃ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ archive_issue                    │
-│┃☰  All Issues       20││ Investigate      │┃ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
-│─ TEAMS ───────────────││ occasional       │┃ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Todo                   │
-│ ■ ENG · Backend & … 14│  #bug             │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
-│ ■ DES · Design Syst… 6││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
-│─ PROJECTS ────────────││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 — Offline Engi│
-│ ◆ Offline SQLite S… 10││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
-│ ◆ Kanban Board & Dr… 6│  #perf            │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
-│ ◆ AI Agent MCP Suite 4││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
-│                       ││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
+│ ▤ Inbox              3│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progr ↳ Drop │ ◐ In Review (3)   │ Implement 20 stdio MCP tools     │
+│ ◎ My Issues          5│───────────────────│───────────────────│───────────────────│───────────────────│ with confirm:true guard for      │
+│ ◈ Triage             2││ ▲ ENG-10         │┃ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ archive_issue                    │
+│ ⟳ Active Cycle      15││ Investigate      │┃ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
+│┃☰  All Issues       20││ occasional       │┃ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Todo                   │
+│─ TEAMS ───────────────│  #bug             │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
+│ ■ ENG · Backend & … 14││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
+│ ■ DES · Design Syst… 6││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 — Offline Engi│
+│─ PROJECTS ────────────││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
+│ ◆ Offline SQLite S… 10│  #perf            │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
+│ ◆ Kanban Board & Dr… 6││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
+│ ◆ AI Agent MCP Suite 4││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
 │                       ││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
 │                       │  #infra           │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
 │                       ││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │

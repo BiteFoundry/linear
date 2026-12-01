@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ All Issues · Kanban (20)  [h/l cols · j/k cards · drag card -> column/sidebar]│ ◈ ENG-10  [ENG]                  │
-│ ◎ My Issues          5│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progress (3) │ ◐ In Review (3)   │ Investigate occasional timeout   │
-│ ◈ Triage             2│───────────────────│───────────────────│───────────────────│───────────────────│ when paginating >500 archived    │
-│ ⟳ Active Cycle      15│┃ ▲ ENG-10         ││ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ issues                           │
-│┃☰  All Issues       20│┃ Investigate      ││ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
-│─ TEAMS ───────────────│┃ occasional       ││ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Triage                 │
-│ ■ ENG · Backend & … 14│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
-│ ■ DES · Design Syst… 6││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
-│─ PROJECTS ────────────││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
-│ ◆ Offline SQLite S… 10││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
-│ ◆ Kanban Board & Dr… 6│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
-│ ◆ AI Agent MCP Suite 4││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
-│                       ││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
+│ ▤ Inbox              3│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progress (3) │ ◐ In Review (3)   │ Investigate occasional timeout   │
+│ ◎ My Issues          5│───────────────────│───────────────────│───────────────────│───────────────────│ when paginating >500 archived    │
+│ ◈ Triage             2│┃ ▲ ENG-10         ││ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ issues                           │
+│ ⟳ Active Cycle      15│┃ Investigate      ││ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
+│┃☰  All Issues       20│┃ occasional       ││ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Triage                 │
+│─ TEAMS ───────────────│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
+│ ■ ENG · Backend & … 14││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
+│ ■ DES · Design Syst… 6││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
+│─ PROJECTS ────────────││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
+│ ◆ Offline SQLite S… 10│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
+│ ◆ Kanban Board & Dr… 6││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
+│ ◆ AI Agent MCP Suite 4││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
 │                       ││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
 │                       │  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
 │                       ││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │

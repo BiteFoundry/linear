@@ -13,6 +13,7 @@ use crate::{
     demo,
     models::{LinearComment, LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
     service::LinearService,
+    sync::now_rfc3339,
     ui::{
         hitmap::LinearHitMap,
         state::{FocusPane, NavItem, OverlayState, TuiState, ViewMode},
@@ -49,19 +50,22 @@ impl TuiState {
             users: Vec::new(),
             issues: Vec::new(),
             comments_by_issue: HashMap::new(),
+            notifications: Vec::new(),
             rate_limit: RateLimitSnapshot::default(),
             nav_items: vec![
+                NavItem::Inbox,
                 NavItem::MyIssues,
                 NavItem::Triage,
                 NavItem::ActiveCycle,
                 NavItem::AllIssues,
             ],
-            selected_nav: 0,
+            selected_nav: 1, // My Issues
             nav_scroll: 0,
             view_mode: ViewMode::List,
             focus: FocusPane::Main,
             zoomed_pane: None,
             selected_issue_idx: 0,
+            selected_notification: 0,
             list_scroll: 0,
             board_col: 0,
             board_row: 0,
@@ -141,9 +145,9 @@ impl TuiState {
                 complexity_remaining: Some(250_000),
             },
         );
-        self.selected_nav = 3; // All Issues so all 20 issues are visible by default
-        self.selected_issue_idx = 0;
-        self.detail_scroll = 0;
+        self.set_notifications(demo::demo_notifications());
+        // All Issues, so all 20 issues are visible by default
+        self.jump_to_nav(|n| matches!(n, NavItem::AllIssues));
     }
 
     /// Loads cached data from a [`LinearService`] (either demo or live SQLite cache).
@@ -175,6 +179,11 @@ impl TuiState {
             }
         }
         self.apply_workspace_snapshot(meta, issues, comments, svc.rate_limit_status());
+        self.set_notifications(
+            storage
+                .list_notifications(&now_rfc3339(), false)
+                .unwrap_or_default(),
+        );
     }
 
     /// Replaces workspace metadata, issues, comments, and rebuilds the Left Rail items.

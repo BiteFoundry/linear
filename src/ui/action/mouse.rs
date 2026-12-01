@@ -142,6 +142,14 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
                 let _ = arm_item_drag(&target, col, row, state);
             }
         }
+        HitTarget::InboxRow(idx) => {
+            state.focus = FocusPane::Main;
+            state.selected_notification = idx;
+            state.detail_scroll = 0;
+            if click_kind == ClickKind::Double {
+                state.open_selected_notification();
+            }
+        }
         HitTarget::BoardCard { col: c, row: r } => {
             state.focus = FocusPane::Main;
             state.board_col = c;
@@ -266,6 +274,10 @@ fn handle_right_click(state: &mut TuiState, col: u16, row: u16) -> bool {
             HitTarget::ListRow(idx) => {
                 state.focus = FocusPane::Main;
                 state.selected_issue_idx = idx;
+            }
+            HitTarget::InboxRow(idx) => {
+                state.focus = FocusPane::Main;
+                state.selected_notification = idx;
             }
             HitTarget::BoardCard { col: c, row: r } => {
                 state.focus = FocusPane::Main;
@@ -483,7 +495,9 @@ fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool 
             true
         }
         _ => {
-            if state.view_mode == ViewMode::List {
+            if state.inbox_active() {
+                state.move_notification_selection(delta.signum());
+            } else if state.view_mode == ViewMode::List {
                 let max_i = state.visible_issues().len().saturating_sub(1) as isize;
                 state.selected_issue_idx =
                     (state.selected_issue_idx as isize + delta.signum()).clamp(0, max_i) as usize;

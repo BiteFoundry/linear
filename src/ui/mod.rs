@@ -1,8 +1,9 @@
 //! 60fps S-Tier Linear Terminal UI built on all BiteFoundry TUI Starter Pack crates.
 //!
 //! Layout:
-//! - Left Rail (`nav_pane.rs`): My Issues, Triage, Active Cycle, Teams, Projects, All Issues
-//! - Center Main: instant toggle between `1` List (`list_view.rs`) and `2` Kanban Board (`board_view.rs`)
+//! - Left Rail (`nav_pane.rs`): Inbox, My Issues, Triage, Active Cycle, All Issues, Teams, Projects
+//! - Center Main: instant toggle between `1` List (`list_view.rs`) and `2` Kanban Board (`board_view.rs`);
+//!   the Inbox (`inbox_view.rs`) takes this pane while it is selected
 //! - Right Inspector (`detail_view.rs`): Markdown rich-AST description, metadata, sub-issues, comments
 //! - Day-1 Native Drag-and-Drop (`action/drag_drop.rs`): Kanban cards across columns, issues onto Cycles/Projects/Triage/My Issues
 
@@ -10,6 +11,7 @@ pub mod action;
 pub mod board_view;
 pub mod detail_view;
 pub mod hitmap;
+pub mod inbox_view;
 pub mod list_view;
 pub mod nav_pane;
 pub mod overlays;
@@ -17,6 +19,7 @@ pub mod overlays_extra;
 pub mod registry;
 pub mod render;
 pub mod state;
+pub mod state_inbox;
 pub mod state_load;
 pub mod state_modals;
 pub mod state_ops;

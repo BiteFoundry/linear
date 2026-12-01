@@ -18,6 +18,7 @@ pub const BOARD_COLUMNS: &[(&str, WorkflowStateType)] = &[
 impl TuiState {
     pub fn rebuild_nav_items(&mut self) {
         let mut items = vec![
+            NavItem::Inbox,
             NavItem::MyIssues,
             NavItem::Triage,
             NavItem::ActiveCycle,
@@ -42,9 +43,13 @@ impl TuiState {
         }
     }
 
-    /// Counts non-archived issues belonging to a specific Left Rail item.
+    /// Counts non-archived issues belonging to a specific Left Rail item; for the Inbox,
+    /// unread notifications.
     #[must_use]
     pub fn count_for_nav(&self, nav: &NavItem) -> usize {
+        if matches!(nav, NavItem::Inbox) {
+            return self.unread_notification_count();
+        }
         self.issues
             .iter()
             .filter(|i| !i.archived && self.matches_nav(i, nav))
@@ -60,6 +65,7 @@ impl TuiState {
 
     fn matches_nav(&self, issue: &LinearIssue, nav: &NavItem) -> bool {
         match nav {
+            NavItem::Inbox => false,
             NavItem::MyIssues => self
                 .viewer
                 .as_ref()
@@ -137,9 +143,14 @@ impl TuiState {
         cols
     }
 
-    /// Returns the currently selected issue in either List or Kanban Board view.
+    /// Returns the currently selected issue in either List or Kanban Board view, or the
+    /// issue behind the selected notification while the Inbox is open.
     #[must_use]
     pub fn selected_issue(&self) -> Option<LinearIssue> {
+        if self.inbox_active() {
+            let issue_id = self.selected_notification()?.issue_id.as_deref()?;
+            return self.issues.iter().find(|i| i.id == issue_id).cloned();
+        }
         match self.view_mode {
             ViewMode::List => {
                 let list = self.visible_issues();

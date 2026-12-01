@@ -41,6 +41,7 @@ pub enum HitTarget {
     Button(ButtonId),
     NavRow(usize),
     ListRow(usize),
+    InboxRow(usize),
     BoardColumn(usize),
     BoardCard { col: usize, row: usize },
     DetailPane,

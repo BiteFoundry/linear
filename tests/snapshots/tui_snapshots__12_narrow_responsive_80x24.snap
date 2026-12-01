@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────│ All Issues (20)  [1:List 2:…│ ● ENG-1  [ENG]            ││
-│ ◎ My Issues      5│▸▲ ● ENG-1  Enforce raw Auth…│ Enforce raw Authorization ││
-│ ◈ Triage         2│ ▲ ◐ ENG-2  Implement Relay …│ header for lin_api_       ││
-│ ⟳ Active Cycle  15│ ▂ ◐ ENG-3  Add trigram FTS5…│ personal keys             ││
-│┃☰  All Issues   20│ ▂ ● ENG-4  Parse X-RateLimi…│ ──────────────────────────││
-│─ TEAMS ───────────│ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
-│ ■ ENG · Backen… 14│ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
-│ ■ DES · Design … 6│ ▂ ○ ENG-7  Implement 20 std…│ Assignee  Alex Kim        ││
-│─ PROJECTS ────────│ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 — Offli││
-│ ◆ Offline SQLi… 10│ ▪ ● ENG-9  Support corporat…│ Project   Offline SQLite S││
-│ ◆ Kanban Board … 6│ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug ││
-│ ◆ AI Agent MCP … 4│ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts           ││
-│                   │ ▪ ● ENG-12 Case-insensitive…│ ──────────────────────────││
+│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Auth…│ Enforce raw Authorization ││
+│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay …│ header for lin_api_       ││
+│ ◈ Triage         2│ ▂ ◐ ENG-3  Add trigram FTS5…│ personal keys             ││
+│ ⟳ Active Cycle  15│ ▂ ● ENG-4  Parse X-RateLimi…│ ──────────────────────────││
+│┃☰  All Issues   20│ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
+│─ TEAMS ───────────│ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
+│ ■ ENG · Backen… 14│ ▂ ○ ENG-7  Implement 20 std…│ Assignee  Alex Kim        ││
+│ ■ DES · Design … 6│ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 — Offli││
+│─ PROJECTS ────────│ ▪ ● ENG-9  Support corporat…│ Project   Offline SQLite S││
+│ ◆ Offline SQLi… 10│ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug ││
+│ ◆ Kanban Board … 6│ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts           ││
+│ ◆ AI Agent MCP … 4│ ▪ ● ENG-12 Case-insensitive…│ ──────────────────────────││
 │                   │ ▫ ◌ ENG-13 Benchmark 10k-is…│ Problem                    │
 │                   │ ▫ ◌ ENG-14 Add GitHub Relea…│                            │
 │                   │ ▂ ◐ DES-1  Design 3-pane Li…│ Linear rejects Bearer      │
