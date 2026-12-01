@@ -13,6 +13,7 @@ pub mod projects;
 pub mod reads;
 pub mod resolve;
 pub mod search;
+pub mod triage;
 pub mod views;
 pub mod writes;
 
@@ -91,6 +92,7 @@ pub struct UpdateIssueRequest {
     pub milestone: Option<String>,
     pub team: Option<String>,
     pub clear_estimate: bool,
+    pub snoozed_until_at: Option<String>,
 }
 
 impl UpdateIssueRequest {
@@ -108,6 +110,7 @@ impl UpdateIssueRequest {
             && self.due_date.is_none()
             && self.milestone.is_none()
             && self.team.is_none()
+            && self.snoozed_until_at.is_none()
             && !self.clear_estimate
     }
 }
@@ -149,8 +152,13 @@ pub struct SyncSummary {
 
 #[derive(Clone)]
 pub(super) enum ServiceBackend {
-    Demo { seq: Arc<AtomicU64> },
-    Live { client: Box<LinearClient> },
+    Demo {
+        seq: Arc<AtomicU64>,
+        archived_inbox: demo::inbox::ArchivedInbox,
+    },
+    Live {
+        client: Box<LinearClient>,
+    },
 }
 
 /// Cohesive async service backing CLI commands, local HTTP endpoints, and MCP tools.
@@ -167,6 +175,7 @@ impl LinearService {
         Ok(Self {
             backend: ServiceBackend::Demo {
                 seq: Arc::new(AtomicU64::new(100)),
+                archived_inbox: demo::inbox::archived_inbox(),
             },
             storage,
         })

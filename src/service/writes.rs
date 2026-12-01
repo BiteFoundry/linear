@@ -112,7 +112,7 @@ impl LinearService {
             .await?;
 
         match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let num = seq.fetch_add(1, Ordering::Relaxed);
                 let mut issue = self.build_demo_issue(num, &team, title, req, rel)?;
                 issue.due_date = due_date;
@@ -259,8 +259,11 @@ impl LinearService {
         };
 
         match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let mut updated = apply_demo_patch(existing, req, rel, due_date);
+                if let Some(until) = &req.snoozed_until_at {
+                    updated.snoozed_until_at = Some(until.clone());
+                }
                 if let Some(team) = team.filter(|t| t.id != updated.team_id) {
                     if req.cycle.is_none() {
                         updated.cycle_id = None;
@@ -283,6 +286,7 @@ impl LinearService {
             ServiceBackend::Live { client } => {
                 let mut input = update_input(req, rel, due_date);
                 input.team_id = team.map(|t| t.id);
+                input.snoozed_until_at.clone_from(&req.snoozed_until_at);
                 input.project_milestone_id = req
                     .milestone
                     .as_ref()
@@ -352,7 +356,7 @@ impl LinearService {
         }
         let issue = self.get_issue(id_or_key).await?.issue;
         match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let comment = issue_extras::demo_comment(seq, &issue.id, None, trimmed_body);
                 self.storage
                     .upsert_comments(&issue.id, std::slice::from_ref(&comment))?;

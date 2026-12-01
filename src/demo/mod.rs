@@ -2,7 +2,7 @@
 //!
 //! Seeds an in-memory SQLite [`Storage`] with:
 //! - 2 teams (`ENG` Backend & Core, `DES` Design Systems)
-//! - 6 workflow states per team (`Triage`, `Backlog`, `Todo`, `In Progress`, `In Review`, `Done`)
+//! - 7 workflow states per team (`Triage`, `Backlog`, `Todo`, `In Progress`, `In Review`, `Done`, `Canceled`)
 //! - Active `Cycle 14` + prior `Cycle 13`
 //! - 3 projects (`Offline SQLite Sync`, `Kanban Board & Drag-Drop`, `AI Agent MCP Suite`)
 //! - 6 labels and 4 users
@@ -11,7 +11,7 @@
 //! - 2 issue relations, 2 attachments, and 3 reactions
 
 mod extras;
-mod inbox;
+pub(crate) mod inbox;
 mod knowledge;
 mod projects;
 pub(crate) mod v03;
@@ -105,7 +105,7 @@ pub fn demo_summary(storage: &Storage) -> Result<DemoSummary> {
     })
 }
 
-/// Builds deterministic workspace metadata (2 teams, 12 states, 3 cycles, 3 projects, 6 labels, 4 users).
+/// Builds deterministic workspace metadata (2 teams, 14 states, 3 cycles, 3 projects, 6 labels, 4 users).
 pub fn demo_workspace_metadata() -> WorkspaceMetadata {
     WorkspaceMetadata {
         teams: demo_teams(),
@@ -181,9 +181,11 @@ fn demo_workflow_states() -> Vec<WorkflowState> {
         ),
         ("done", "Done", WorkflowStateType::Completed, "#27AE60", 5.0),
     ];
-    let mut out = Vec::with_capacity(defs.len() * 2);
+    let mut out = Vec::with_capacity(defs.len() * 2 + 2);
     for (team_id, prefix) in [("team-eng", "st-eng"), ("team-des", "st-des")] {
-        for (slug, name, state_type, color, position) in defs {
+        for (slug, name, state_type, color, position) in
+            defs.into_iter().chain([v03::CANCELED_STATE])
+        {
             out.push(WorkflowState {
                 id: format!("{prefix}-{slug}"),
                 name: name.into(),

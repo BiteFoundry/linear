@@ -1,5 +1,7 @@
 //! Inbox operations on [`LinearService`].
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 use chrono::{DateTime, SecondsFormat, Utc};
 
@@ -84,11 +86,95 @@ impl LinearService {
     /// Archives a notification, removing it from the inbox.
     pub async fn archive_notification(&self, id: &str) -> Result<()> {
         let existing = self.cached_notification(id)?;
-        if let ServiceBackend::Live { client } = &self.backend {
-            let ok = client.archive_notification(&existing.id).await?;
-            ensure_success(ok, "notificationArchive")?;
+        match &self.backend {
+            ServiceBackend::Live { client } => {
+                ensure_success(
+                    client.archive_notification(&existing.id).await?,
+                    "notificationArchive",
+                )?;
+                self.storage.delete_notification(&existing.id)?;
+            }
+            ServiceBackend::Demo { archived_inbox, .. } => {
+                let mut archived = archived_inbox.lock().expect("demo archived inbox lock");
+                if self.storage.delete_notification(&existing.id)? {
+                    archived.insert(existing.id.clone(), existing);
+                }
+            }
         }
-        self.storage.delete_notification(&existing.id)?;
+        Ok(())
+    }
+
+    pub async fn mark_all_notifications_read(&self) -> Result<()> {
+        self.apply_inbox_bulk(Some(&now_rfc3339())).await?;
+        Ok(())
+    }
+
+    /// Archives the active inbox and returns one archived ID for the TUI's undo.
+    pub async fn archive_all_notifications(&self) -> Result<Option<String>> {
+        self.apply_inbox_bulk(None).await
+    }
+
+    pub async fn unarchive_notification(&self, id: &str) -> Result<LinearNotification> {
+        match &self.backend {
+            ServiceBackend::Live { client } => {
+                let notification = client.unarchive_notification(id).await?;
+                self.storage.upsert_notification(&notification)?;
+                Ok(notification)
+            }
+            ServiceBackend::Demo { archived_inbox, .. } => {
+                let mut archived = archived_inbox.lock().expect("demo archived inbox lock");
+                let notification = archived.get(id.trim()).cloned().ok_or_else(|| {
+                    CodedError::not_found(format!("Archived notification not found: {}", id.trim()))
+                })?;
+                self.storage.upsert_notification(&notification)?;
+                archived.remove(id.trim());
+                Ok(notification)
+            }
+        }
+    }
+
+    async fn apply_inbox_bulk(&self, read_at: Option<&str>) -> Result<Option<String>> {
+        let mut last_archived = None;
+        match &self.backend {
+            ServiceBackend::Live { client } => {
+                let ids = client.active_notification_ids(read_at.is_some()).await?;
+                let mut done = HashSet::new();
+                for id in ids {
+                    if !done.insert(id.clone()) {
+                        continue;
+                    }
+                    // Linear targets one group per call. The payload identifies other rows
+                    // in the same group, including rows from a different page.
+                    let changed = client.batch_notification_group(&id, read_at).await?;
+                    if read_at.is_none() && !changed.is_empty() {
+                        last_archived = Some(id.clone());
+                    }
+                    for id in changed {
+                        self.apply_notification_cache(&id, read_at)?;
+                        done.insert(id);
+                    }
+                }
+            }
+            ServiceBackend::Demo { .. } => {
+                for notification in self.storage.list_notifications("", true)? {
+                    if read_at.is_none() {
+                        self.archive_notification(&notification.id).await?;
+                        last_archived = Some(notification.id);
+                    } else if notification.is_unread() {
+                        self.apply_notification_cache(&notification.id, read_at)?;
+                    }
+                }
+            }
+        }
+        Ok(last_archived)
+    }
+
+    fn apply_notification_cache(&self, id: &str, read_at: Option<&str>) -> Result<()> {
+        if read_at.is_some() {
+            self.storage.set_notification_read_at(id, read_at)?;
+        } else {
+            self.storage.delete_notification(id)?;
+        }
         Ok(())
     }
 

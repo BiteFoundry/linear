@@ -15,6 +15,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (5, migrate_v5),
     (6, migrate_v6),
     (7, migrate_v7),
+    (8, migrate_v8),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -351,9 +352,48 @@ fn migrate_v7(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+fn migrate_v8(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE notifications ADD COLUMN subject_kind TEXT;
+         ALTER TABLE notifications ADD COLUMN subject_id TEXT;
+         ALTER TABLE notifications ADD COLUMN subject_title TEXT;
+         ALTER TABLE notifications ADD COLUMN subject_url TEXT;
+         DELETE FROM sync_cursors WHERE key = 'inbox_synced_at';",
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v8_keeps_existing_inbox_and_invalidates_its_sync_cursor() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..7]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO notifications (id, notification_type, created_at, updated_at, issue_title)
+             VALUES ('old', 'issueMention', '', '', 'Retained title');
+             INSERT INTO sync_cursors (key, value, updated_at)
+             VALUES ('inbox_synced_at', 'old', ''), ('knowledge_synced_at', 'keep', '');",
+        )
+        .unwrap();
+        migrate_and_ensure_fts(&mut conn).unwrap();
+        let (title, kind): (String, Option<String>) = conn
+            .query_row(
+                "SELECT issue_title, subject_kind FROM notifications WHERE id = 'old'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((title.as_str(), kind), ("Retained title", None));
+        assert_eq!(
+            conn.query_row("SELECT key FROM sync_cursors", [], |row| row
+                .get::<_, String>(0))
+                .unwrap(),
+            "knowledge_synced_at"
+        );
+    }
 
     #[test]
     fn v7_upgrades_each_prior_version_and_preserves_unrelated_cursors() {

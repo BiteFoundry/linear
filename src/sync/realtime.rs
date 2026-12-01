@@ -70,7 +70,9 @@ async fn apply_event(
             RealtimeUpdate::CommentChanged(raw.issue.id)
         }
         RealtimeEvent::Notification(raw) => {
-            storage.upsert_notification(&(*raw).into())?;
+            let mut notification = (*raw).into();
+            client.hydrate_notification(&mut notification).await;
+            storage.upsert_notification(&notification)?;
             RealtimeUpdate::InboxChanged
         }
         RealtimeEvent::NotificationArchived(raw) => {

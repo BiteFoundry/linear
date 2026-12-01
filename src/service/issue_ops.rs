@@ -78,7 +78,7 @@ impl LinearService {
         let issue = self.get_issue(id).await?.issue;
         match &self.backend {
             ServiceBackend::Live { client } => client.remind_issue(&issue.id, &at).await?,
-            ServiceBackend::Demo { seq } => v03::remind(
+            ServiceBackend::Demo { seq, .. } => v03::remind(
                 &self.storage,
                 &issue,
                 &at,
@@ -137,7 +137,7 @@ impl LinearService {
                     .create_label(name.trim(), team_id.as_deref(), color)
                     .await?
             }
-            ServiceBackend::Demo { seq } => v03::new_label(
+            ServiceBackend::Demo { seq, .. } => v03::new_label(
                 name.trim(),
                 team_id,
                 color,
@@ -229,12 +229,17 @@ pub fn team_estimation_choices(team: &LinearTeam) -> Vec<(f64, String)> {
 }
 
 fn reminder_at(spec: &str, now: DateTime<Local>) -> Result<String> {
+    Ok(reminder_time(spec, now)?.to_rfc3339_opts(SecondsFormat::Millis, true))
+}
+
+pub(crate) fn reminder_time(spec: &str, now: DateTime<Local>) -> Result<DateTime<Utc>> {
     let local_time = |day: chrono::NaiveDate| {
         day.and_hms_opt(9, 0, 0)
             .and_then(|at| Local.from_local_datetime(&at).earliest())
     };
     let at = match spec.trim() {
         "1h" => Some(now + Duration::hours(1)),
+        "4h" => Some(now + Duration::hours(4)),
         "tomorrow-9am" => now.date_naive().succ_opt().and_then(local_time),
         "next-monday-9am" => {
             let days = 7 - i64::from(now.weekday().num_days_from_monday());
@@ -254,7 +259,5 @@ fn reminder_at(spec: &str, now: DateTime<Local>) -> Result<String> {
     let at = at.ok_or_else(|| {
         CodedError::invalid_argument("Use an ISO 8601 timestamp or YYYY-MM-DD HH:MM")
     })?;
-    Ok(at
-        .with_timezone(&Utc)
-        .to_rfc3339_opts(SecondsFormat::Millis, true))
+    Ok(at.with_timezone(&Utc))
 }

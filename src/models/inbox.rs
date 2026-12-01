@@ -3,9 +3,6 @@
 use serde::{Deserialize, Serialize};
 
 /// One entry of the viewer's Linear inbox.
-///
-/// Issue and project notifications carry their subject; every other kind (documents,
-/// initiatives, announcements, ...) is identified by `notification_type` alone.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinearNotification {
     pub id: String,
@@ -23,11 +20,34 @@ pub struct LinearNotification {
     pub comment_body: Option<String>,
     pub project_id: Option<String>,
     pub project_name: Option<String>,
+    pub subject_kind: Option<String>,
+    pub subject_id: Option<String>,
+    pub subject_title: Option<String>,
+    pub subject_url: Option<String>,
 }
 
 impl LinearNotification {
     pub const fn is_unread(&self) -> bool {
         self.read_at.is_none()
+    }
+
+    pub fn subject_title(&self) -> Option<&str> {
+        self.subject_title
+            .as_deref()
+            .or(self.issue_title.as_deref())
+            .or(self.project_name.as_deref())
+    }
+
+    pub fn subject_kind(&self) -> &str {
+        self.subject_kind
+            .as_deref()
+            .unwrap_or(if self.issue_id.is_some() {
+                "Issue"
+            } else if self.project_id.is_some() {
+                "Project"
+            } else {
+                "Notification"
+            })
     }
 
     /// Human-readable event name: `issueAssignedToYou` becomes `Assigned to you`.

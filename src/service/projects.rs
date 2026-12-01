@@ -119,7 +119,7 @@ impl LinearService {
         input.team_ids = Some(team_ids);
 
         let project = match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let mut project = LinearProject {
                     id: demo_id("proj", seq),
                     name: name.to_string(),
@@ -180,7 +180,7 @@ impl LinearService {
         self.ensure_metadata_ready().await?;
         let mut project = resolve::resolve_project(&self.storage, spec)?;
         let update = match &self.backend {
-            ServiceBackend::Demo { seq } => ProjectUpdate {
+            ServiceBackend::Demo { seq, .. } => ProjectUpdate {
                 id: demo_id("pupd", seq),
                 project_id: project.id.clone(),
                 body: body.to_string(),

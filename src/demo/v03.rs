@@ -68,3 +68,11 @@ pub(crate) fn move_team(issue: &mut LinearIssue, team: LinearTeam, number: u64) 
     ));
     issue.branch_name = Some(format!("demo/{}", issue.identifier.to_ascii_lowercase()));
 }
+
+pub(super) const CANCELED_STATE: (&str, &str, crate::models::WorkflowStateType, &str, f64) = (
+    "canceled",
+    "Canceled",
+    crate::models::WorkflowStateType::Canceled,
+    "#E5484D",
+    6.0,
+);

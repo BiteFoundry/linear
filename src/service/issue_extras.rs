@@ -49,7 +49,7 @@ impl LinearService {
             (&other, &issue)
         };
         let id = match &self.backend {
-            ServiceBackend::Demo { seq } => demo_id("rel", seq),
+            ServiceBackend::Demo { seq, .. } => demo_id("rel", seq),
             ServiceBackend::Live { client } => {
                 client
                     .create_issue_relation(&source.id, &target.id, relation_type)
@@ -98,7 +98,7 @@ impl LinearService {
         let title = title.map(str::trim).filter(|t| !t.is_empty());
         let issue = self.get_issue(id_or_key).await?.issue;
         let attachment = match &self.backend {
-            ServiceBackend::Demo { seq } => IssueAttachment {
+            ServiceBackend::Demo { seq, .. } => IssueAttachment {
                 id: demo_id("att", seq),
                 issue_id: issue.id,
                 title: title.unwrap_or(url).to_string(),
@@ -151,7 +151,7 @@ impl LinearService {
         let target = self.cached_comment(comment_id)?;
         let thread_id = target.parent_id.unwrap_or(target.id);
         let reply = match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 demo_comment(seq, &target.issue_id, Some(thread_id), body)
             }
             ServiceBackend::Live { client } => {
@@ -210,7 +210,7 @@ impl LinearService {
             return Err(CodedError::invalid_argument("emoji must not be empty").into());
         }
         let reaction = match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let viewer = demo::demo_viewer_context().viewer;
                 IssueReaction {
                     id: demo_id("rxn", seq),

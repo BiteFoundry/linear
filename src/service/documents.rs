@@ -82,7 +82,7 @@ impl LinearService {
         self.ensure_metadata_ready().await?;
         let project = resolve::resolve_project(&self.storage, &req.project)?;
         let document = match &self.backend {
-            ServiceBackend::Demo { seq } => {
+            ServiceBackend::Demo { seq, .. } => {
                 let id = demo_id("doc", seq);
                 let now = now_rfc3339();
                 LinearDocument {
