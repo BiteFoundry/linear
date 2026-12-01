@@ -72,6 +72,8 @@ linear search "cursor pagination" --remote --scope issues --json
 | `linear cycles` | List sprint cycles (`--team <KEY>`). |
 | `linear projects` | List projects or use `get`, `create`, `update`, `delete --confirm`, `milestones`, `updates`, and `post-update --health`. |
 | `linear documents` | List project documents (`--project`) or use `get`, `search`, `create`, `update` (`--content`, `--content-file`), and `delete --confirm`. |
+| `linear agent sessions` | Use `list [--limit 20] [--include-archived]` or `get <ID_OR_SLUG> [--activities-limit 20]`. |
+| `linear releases` | Use `pipelines`, `list [--pipeline ID] [--include-archived]`, `get <ID_OR_SLUG>`, `notes [--pipeline ID] [--release ID]`, or `note <ID_OR_SLUG> [--print]`. |
 | `linear initiatives` | List initiatives; `get` shows one with its projects. |
 | `linear views` | List saved views, show their issues, or `create`, `update`, and `delete --confirm` a view. |
 | `linear favorites` | List favorites, add an issue, project, view, or document, or `remove <ID>`. |

@@ -1,0 +1,41 @@
+{
+  "session": {
+    "id": "demo-agent-session-1", "slugId": "demo-session", "status": "complete",
+    "summary": "Checked the search index",
+    "url": "https://linear.app/bitefoundry-demo/agent-session/demo-session",
+    "createdAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T09:02:00Z",
+    "startedAt": "2026-12-01T09:00:00Z", "endedAt": "2026-12-01T09:02:00Z",
+    "appUser": { "id": "demo-agent", "displayName": "Build Agent", "name": "Build Agent" },
+    "issue": { "id": "iss-eng-3", "identifier": "ENG-3", "title": "Add trigram FTS5 index with Korean CJK LIKE fallback" },
+    "externalLinks": [{ "url": "https://example.test/demo-run", "label": "Build log" }],
+    "activities": {
+      "nodes": [
+        {
+          "id": "demo-activity-1", "createdAt": "2026-12-01T09:01:00Z", "ephemeral": false,
+          "content": { "__typename": "AgentActivityActionContent", "action": "Check search index", "result": "Passed" }
+        },
+        {
+          "id": "demo-activity-2", "createdAt": "2026-12-01T09:02:00Z", "ephemeral": false,
+          "content": { "__typename": "AgentActivityResponseContent", "body": "The search index is ready." }
+        }
+      ],
+      "pageInfo": { "hasNextPage": false, "endCursor": "demo-activity-2" }
+    }
+  },
+  "release": {
+    "id": "demo-release-1", "slugId": "demo-release", "name": "CLI 0.4.0", "version": "0.4.0",
+    "url": "https://linear.app/bitefoundry-demo/release/demo-release",
+    "startDate": "2026-12-01", "targetDate": "2026-12-01",
+    "startedAt": "2026-12-01T09:00:00Z", "completedAt": "2026-12-01T09:02:00Z",
+    "pipeline": { "id": "demo-pipeline-1", "name": "CLI Releases", "type": "scheduled" },
+    "stage": { "id": "demo-stage-1", "name": "Released", "type": "completed" },
+    "issues": {
+      "nodes": [{ "id": "iss-eng-3", "identifier": "ENG-3", "title": "Add trigram FTS5 index with Korean CJK LIKE fallback" }]
+    }
+  },
+  "note": {
+    "id": "demo-note-1", "slugId": "demo-note", "title": "CLI 0.4.0 Release Notes",
+    "createdAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T09:02:00Z",
+    "documentContent": { "content": "## Changes\n\n- Added agent sessions and release reads.\n" }
+  }
+}

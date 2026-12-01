@@ -7,7 +7,7 @@ use super::{
     args::{Cli, Command},
     favorites,
     format::OutputOptions,
-    inbox, issues, knowledge, projects, workspace,
+    inbox, issues, knowledge, projects, v04, workspace,
 };
 use crate::{
     config::{self, AppConfig},
@@ -124,6 +124,14 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
         Command::Documents(cmd) => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             knowledge::handle_documents(&service, cmd, out).await
+        }
+        Command::Agent(action) => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            v04::handle_agent(&service, action, out).await
+        }
+        Command::Releases(action) => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            v04::handle_releases(&service, action, out).await
         }
         Command::Initiatives { action } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
