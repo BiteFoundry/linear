@@ -1,7 +1,9 @@
 //! Issue List view (`1`) with priority glyphs, workflow icons, identifier, labels, assignee,
 //! cycle pill, selection/hover styling, and hairline scrollbar.
 
-use bitefoundry_tui_chrome::{selection_offset, truncate_width, ASCII_ICONS};
+use bitefoundry_tui_chrome::{
+    render_section_header, selection_offset, truncate_width, ASCII_ICONS,
+};
 use bitefoundry_tui_mouse::{render_scrollbar, ScrollbarGeom, ScrollbarStyle};
 use ratatui::{buffer::Buffer, layout::Rect};
 use unicode_width::UnicodeWidthStr;
@@ -9,6 +11,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::{
     models::{LinearIssue, WorkflowStateType},
     ui::{
+        filter_bar::{render_filter_bar, GroupKey},
         hitmap::{HitTarget, ScrollbarId},
         state::{FocusPane, TuiState},
     },
@@ -90,18 +93,24 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         },
     );
 
-    let body = Rect::new(
+    let mut body = Rect::new(
         area.x,
         area.y.saturating_add(1),
         area.width,
         area.height.saturating_sub(1),
     );
+    if body.height > 1 && render_filter_bar(buf, Rect { height: 1, ..body }, state) {
+        body.y = body.y.saturating_add(1);
+        body.height -= 1;
+    }
     if body.height == 0 {
         return;
     }
 
     if issues.is_empty() {
-        let empty = if state.search_query.trim().is_empty() {
+        let empty = if state.view.is_filtering() {
+            "  No issues match the filters. Press `F` to reset them."
+        } else if state.search_query.trim().is_empty() {
             "  No issues in this view. Press `c` to create one."
         } else {
             "  No issues match search query. Press `Esc` to clear."
@@ -116,8 +125,10 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         return;
     }
 
+    let rows = list_lines(&issues, state.view.group);
+    let total_rows = rows.len();
     let view_h = usize::from(body.height);
-    let show_sb = total > view_h && body.width > 6;
+    let show_sb = total_rows > view_h && body.width > 6;
     let content_w = if show_sb {
         body.width.saturating_sub(1)
     } else {
@@ -125,24 +136,59 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     };
 
     state.selected_issue_idx = state.selected_issue_idx.min(total.saturating_sub(1));
-    state.list_scroll =
-        selection_offset(state.selected_issue_idx, total, state.list_scroll, view_h);
+    let is_selected = |line: &ListLine| *line == ListLine::Issue(state.selected_issue_idx);
+    let selected_row = rows.iter().position(is_selected).unwrap_or(0);
+    let mut scroll = selection_offset(selected_row, total_rows, state.list_scroll, view_h);
+    // Keep a group heading on screen together with its first issue.
+    let under_heading = selected_row > 0 && matches!(rows[selected_row - 1], ListLine::Group(_));
+    if scroll == selected_row && under_heading && view_h > 1 {
+        scroll -= 1;
+    }
+    state.list_scroll = scroll;
 
-    for (vis_idx, issue) in issues
-        .iter()
-        .skip(state.list_scroll)
-        .take(view_h)
-        .enumerate()
-    {
-        let abs_idx = state.list_scroll + vis_idx;
+    let frame_styles = state.palette.frame_styles();
+    for (vis_idx, line) in rows.iter().skip(scroll).take(view_h).enumerate() {
         let y = body.y.saturating_add(vis_idx as u16);
         let row_rect = Rect::new(body.x, y, content_w, 1);
-        render_issue_row(buf, row_rect, issue, abs_idx, focused, is_ascii, state);
+        match line {
+            ListLine::Group(title) => {
+                render_section_header(buf, row_rect, title, focused, &frame_styles);
+            }
+            ListLine::Issue(idx) => {
+                render_issue_row(buf, row_rect, &issues[*idx], *idx, focused, is_ascii, state);
+            }
+        }
     }
 
     if show_sb {
-        render_rows_scrollbar(buf, body, total, state);
+        render_rows_scrollbar(buf, body, total_rows, state);
     }
+}
+
+/// A line of the list: an issue (by its index among the visible issues), or the heading of
+/// the group that starts there.
+#[derive(PartialEq, Eq)]
+enum ListLine {
+    Group(String),
+    Issue(usize),
+}
+
+fn list_lines(issues: &[LinearIssue], group: GroupKey) -> Vec<ListLine> {
+    let mut lines = Vec::with_capacity(issues.len() + 8);
+    let mut current = None;
+    for (idx, issue) in issues.iter().enumerate() {
+        if group != GroupKey::None {
+            let key = group.of(issue);
+            if current.as_ref() != Some(&key) {
+                let rest = issues[idx..].iter();
+                let count = rest.take_while(|i| group.of(i) == key).count();
+                lines.push(ListLine::Group(format!("{} ({count})", key.1)));
+                current = Some(key);
+            }
+        }
+        lines.push(ListLine::Issue(idx));
+    }
+    lines
 }
 
 /// Draws the main pane's row scrollbar on the right edge of `body`, at `state.list_scroll`.

@@ -88,9 +88,10 @@ impl TuiState {
     pub fn visible_issues(&self) -> Vec<LinearIssue> {
         let nav = self.active_nav();
         let q = self.search_query.trim().to_lowercase();
-        self.issues
+        let mut visible: Vec<LinearIssue> = self
+            .issues
             .iter()
-            .filter(|i| !i.archived && self.matches_nav(i, nav))
+            .filter(|i| !i.archived && self.matches_nav(i, nav) && self.view.matches(i))
             .filter(|i| {
                 if q.is_empty() {
                     return true;
@@ -107,7 +108,11 @@ impl TuiState {
                     || i.state_name.to_lowercase().contains(&q)
             })
             .cloned()
-            .collect()
+            .collect();
+        // The board has its own columns, so grouping is for the list alone.
+        self.view
+            .arrange(&mut visible, self.view_mode == ViewMode::List);
+        visible
     }
 
     /// Groups [`Self::visible_issues`] into workflow state Kanban columns.

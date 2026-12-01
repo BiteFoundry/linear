@@ -55,6 +55,10 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::ReactToIssue => state.open_issue_reaction_picker(),
         LinearActionId::ToggleMark => state.toggle_mark(true),
         LinearActionId::MarkAll => state.mark_all_visible(),
+        LinearActionId::OpenFilter => state.open_filter_picker(),
+        LinearActionId::ResetView => state.reset_view_options(),
+        LinearActionId::OpenSort => state.open_sort_picker(),
+        LinearActionId::OpenGroup => state.open_group_picker(),
         LinearActionId::EditExternal => {
             if let Some(issue) = state.selected_issue() {
                 state.push_effect(UiEffect::EditExternal {
