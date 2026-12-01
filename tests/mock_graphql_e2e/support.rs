@@ -197,7 +197,8 @@ pub(crate) fn empty_sync_data() -> Value {
         "notifications": empty,
         "documents": empty,
         "initiatives": empty,
-        "customViews": empty
+        "customViews": empty,
+        "favorites": empty
     })
 }
 

@@ -29,7 +29,19 @@ impl TuiState {
 
     /// Opens a `ListModalState` property picker for the currently selected issue.
     pub fn open_property_picker(&mut self, kind: PickerKind) {
-        let Some(issue) = self.action_issue() else {
+        let issue = self.action_issue();
+        let cycles_enabled = || match &issue {
+            Some(issue) => self
+                .teams
+                .iter()
+                .any(|team| team.id == issue.team_id && team.cycles_enabled),
+            None => self.team_feature_enabled(|team| team.cycles_enabled),
+        };
+        if kind == PickerKind::Cycle && !cycles_enabled() {
+            self.toast_info("Cycles are disabled for this team selection");
+            return;
+        }
+        let Some(issue) = issue else {
             self.toast_warn("No issue selected");
             return;
         };
@@ -119,6 +131,7 @@ impl TuiState {
             | PickerKind::Milestone
             | PickerKind::MoveTeam
             | PickerKind::ProjectHealth
+            | PickerKind::SaveView
             | PickerKind::CycleView
             | PickerKind::Filter
             | PickerKind::FilterValue(_)

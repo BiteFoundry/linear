@@ -1,0 +1,34 @@
+---
+source: tests/tui_views/views_favorites.rs
+expression: text
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ DES · Design Systems (6)  [1:List 2:Board]           │ ◐ DES-1  [DES]                        │
+│ ▤ Inbox              3│▸▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│ Design 3-pane Linear TUI layout       │
+│ ◎ My Issues          5│ ▲ ○ DES-2  Optimistic drag-and-drop … [design] C14 MP│ (Rail, List/Kanban, Inspector)        │
+│ ☰  All Issues       20│ ▪ ◐ DES-3  Create `linear-dark` and … [design] C14 ST│ ───────────────────────────────────── │
+│─ FAVORITES ───────────│ ▂ ○ DES-4  Wire Ctrl+K command palet… [design] C14 ST│ Status    In Progress                 │
+│ ★ Bugs                │ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ Priority  ▂ High                      │
+│ ★ Kanban Polish       │ ▪ ◌ DES-6  Capture 12 deterministic inst… [design] ST│ Assignee  Minji Park                  │
+│─ SAVED VIEWS ─────────│                                                      │ Cycle     Cycle 14 — Kanban Polish    │
+│ ◇ Bugs               2│                                                      │ Project   Kanban Board & Drag-Drop    │
+│ ◇ My issues          5│                                                      │ Labels    #design  #feature           │
+│ ◇ Urgent             4│                                                      │ Estimate  M                           │
+│─ WORKSPACE ───────────│                                                      │ Subscribers: Alex Kim                 │
+│ ▣ Projects           3│                                                      │ ───────────────────────────────────── │
+│ ▣ Documents          3│                                                      │ Support instant 1 (List) / 2 (Kanban  │
+│ ▣ Initiatives        2│                                                      │ Board) view toggle with z pane zoom   │
+│─ TEAMS ───────────────│                                                      │ and responsive breakpoints.           │
+│ ■ ENG · Backend & … 14│                                                      │                                       │
+│┃■ DES · Design Syst… 6│                                                      │ Sub-issues (1)                        │
+│─ PROJECTS ────────────│                                                      │  ○ DES-2 Optimistic drag-and-dr…      │
+│ ◆ Offline SQLite S… 10│                                                      │                                       │
+│ ◆ Kanban Board & Dr… 6│                                                      │ Comments (0)  [m: add · M: more]      │
+│ ◆ AI Agent MCP Suite 4│                                                      │   No comments yet.                    │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

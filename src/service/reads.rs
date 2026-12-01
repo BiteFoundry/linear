@@ -1,6 +1,7 @@
 //! Read-only query operations on [`LinearService`].
 
 use anyhow::Result;
+use serde_json::{json, Value};
 
 use super::{resolve, IssueListQuery, LinearService, ServiceBackend};
 use crate::models::{
@@ -52,7 +53,12 @@ impl LinearService {
     }
 
     pub async fn list_issues(&self, query: &IssueListQuery) -> Result<Vec<LinearIssue>> {
-        self.ensure_issues_ready().await?;
+        let personal = query.created_by_me || query.subscribed;
+        if personal {
+            self.ensure_metadata_ready().await?;
+        } else {
+            self.ensure_issues_ready().await?;
+        }
         let mut filter = IssueFilter {
             include_archived: query.include_archived,
             limit: if query.limit == 0 { 50 } else { query.limit },
@@ -78,9 +84,15 @@ impl LinearService {
         let multi_state_ids =
             self.apply_state_filter(query, resolved_team_id.as_deref(), &mut filter)?;
 
+        let viewer = if query.mine || personal {
+            Some(self.whoami().await?.viewer.id)
+        } else {
+            None
+        };
+        filter.creator_id = viewer.clone().filter(|_| query.created_by_me);
+        filter.subscriber_id = viewer.clone().filter(|_| query.subscribed);
         if query.mine {
-            let ctx = self.whoami().await?;
-            filter.assignee_id = Some(ctx.viewer.id);
+            filter.assignee_id = viewer;
         } else if let Some(assignee_spec) = query
             .assignee
             .as_deref()
@@ -119,6 +131,20 @@ impl LinearService {
             .filter(|s| !s.is_empty())
         {
             filter.label_name = Some(label_spec.to_string());
+        }
+
+        if let (true, ServiceBackend::Live { client }) = (personal, &self.backend) {
+            return client
+                .list_filtered_issues(
+                    personal_filter(
+                        &filter,
+                        resolved_team_id.as_deref(),
+                        multi_state_ids.as_deref(),
+                    ),
+                    filter.include_archived,
+                    filter.limit,
+                )
+                .await;
         }
 
         if let Some(state_ids) = multi_state_ids {
@@ -248,4 +274,40 @@ impl LinearService {
             if limit == 0 { 25 } else { limit },
         )
     }
+}
+
+fn personal_filter(
+    filter: &IssueFilter,
+    team: Option<&str>,
+    state_ids: Option<&[String]>,
+) -> Value {
+    let mut result = json!({});
+    for (relation, value) in [
+        ("team", team),
+        ("state", filter.state_id.as_deref()),
+        ("assignee", filter.assignee_id.as_deref()),
+        ("cycle", filter.cycle_id.as_deref()),
+        ("project", filter.project_id.as_deref()),
+        ("creator", filter.creator_id.as_deref()),
+    ] {
+        if let Some(id) = value {
+            result[relation] = json!({"id": {"eq": id}});
+        }
+    }
+    if let Some(ids) = state_ids {
+        result["state"] = json!({"id": {"in": ids}});
+    }
+    if let Some(ty) = filter.state_type {
+        result["state"] = json!({"type": {"eq": ty.as_str()}});
+    }
+    if let Some(priority) = filter.priority {
+        result["priority"] = json!({"eq": priority});
+    }
+    if let Some(label) = &filter.label_name {
+        result["labels"] = json!({"some": {"name": {"eqIgnoreCase": label}}});
+    }
+    if let Some(id) = &filter.subscriber_id {
+        result["subscribers"] = json!({"some": {"id": {"eq": id}}});
+    }
+    result
 }

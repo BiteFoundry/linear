@@ -1,5 +1,6 @@
 pub mod client;
 pub mod documents;
+mod favorites;
 pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;

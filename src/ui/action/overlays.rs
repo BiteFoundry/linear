@@ -129,6 +129,14 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
         OverlayState::Prompt(modal) => {
             reopen = handle_prompt_key(state, modal, key);
         }
+        OverlayState::ConfirmDeleteView { view_id, spec, .. } => match spec.handle_key(key) {
+            ConfirmOutcome::Confirmed => {
+                reopen = false;
+                state.delete_view(view_id.clone());
+            }
+            ConfirmOutcome::Cancelled => reopen = false,
+            ConfirmOutcome::Ignored => {}
+        },
         OverlayState::ConfirmDeleteIssue { issue_id, spec, .. } => {
             reopen = overlays_v03::handle_delete_confirm(state, issue_id, spec, key);
         }
@@ -391,6 +399,8 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
         PickerKind::TriageDuplicate | PickerKind::TriageSnooze => {
             super::context_keys::apply_triage_picker(state, kind, issue_id, option_id);
         }
+        PickerKind::SaveView if option_id == "overwrite" => state.overwrite_view(issue_id),
+        PickerKind::SaveView => state.open_view_name(),
         PickerKind::Snooze => {
             if let Ok(hours) = option_id.parse::<i64>() {
                 state.snooze_notification(issue_id, hours);

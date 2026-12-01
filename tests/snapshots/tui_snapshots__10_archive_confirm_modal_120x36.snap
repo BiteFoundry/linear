@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
-│ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
-│ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
-│ ◇ Urgent             4│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug            ││
-│─ WORKSPACE ───────────│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
-│ ▣ Projects           3│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Reactions :tada: 1                   ││
-│ ▣ Documents          3╭─ Archive Linear Issue ───────────────────────────────────────────────╮──────────────────────││
-│ ▣ Initiatives        2│                                                                      │                      ││
-│─ TEAMS ───────────────│ Archive this issue remotely and remove it from active views.         │                      ││
-│ ■ ENG · Backend & … 14│                                                                      │Bearer lin_api_...    ││
-│ ■ DES · Design Syst… 6│ Issue         ENG-1 — Enforce raw Authorization header for lin_api_… │                      ││
-│─ PROJECTS ────────────│ Team / State  ENG / Done                                             │                      ││
-│ ◆ Offline SQLite S… 10│ Impact        0 sub-issue(s), 1 comment(s)                           │                      ││
-│ ◆ Kanban Board & Dr… 6│──────────────────────────────────────────────────────────────────────│                      ││
-│ ◆ AI Agent MCP Suite 4│ [Shift+Y] Confirm   [Esc/n] Cancel                                   │r lin_api_ and Bearer ││
-│                       ╰──────────────────────────────────────────────────────────────────────╯th 2.0.               ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Relations (1)                        ││
+│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
+│ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Kanban Polish       │ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
+│─ SAVED VIEWS ─────────│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug            ││
+│ ◇ Bugs               2│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
+│ ◇ My issues          5│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Reactions :tada: 1                   ││
+│ ◇ Urgent             4╭─ Archive Linear Issue ───────────────────────────────────────────────╮──────────────────────││
+│─ WORKSPACE ───────────│                                                                      │                      ││
+│ ▣ Projects           3│ Archive this issue remotely and remove it from active views.         │                      ││
+│ ▣ Documents          3│                                                                      │Bearer lin_api_...    ││
+│ ▣ Initiatives        2│ Issue         ENG-1 — Enforce raw Authorization header for lin_api_… │                      ││
+│─ TEAMS ───────────────│ Team / State  ENG / Done                                             │                      ││
+│ ■ ENG · Backend & … 14│ Impact        0 sub-issue(s), 1 comment(s)                           │                      ││
+│ ■ DES · Design Syst… 6│──────────────────────────────────────────────────────────────────────│                      ││
+│─ PROJECTS ────────────│ [Shift+Y] Confirm   [Esc/n] Cancel                                   │r lin_api_ and Bearer ││
+│ ◆ Offline SQLite S… 10╰──────────────────────────────────────────────────────────────────────╯th 2.0.               ││
+│ ◆ Kanban Board & Dr… 6│                                                      │                                      ││
+│ ◆ AI Agent MCP Suite 4│                                                      │ Relations (1)                        ││
 │                       │                                                      │  Blocks ENG-2 Implement Relay cursor…││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Attachments (2)  [A: open]           ││

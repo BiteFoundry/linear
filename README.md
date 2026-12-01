@@ -72,7 +72,8 @@ linear search "cursor pagination" --json
 | `linear projects` | List projects; `get`, `create`, `update`, `updates`, `post-update --health`. |
 | `linear documents` | List project documents (`--project`); `get`, `search`, `create`, `update` (`--content`, `--content-file`). |
 | `linear initiatives` | List initiatives; `get` shows one with its projects. |
-| `linear views` | List saved views; `issues <VIEW>` lists the issues one selects. |
+| `linear views` | List saved views, show their issues, or `create`, `update`, and `delete --confirm` a view. |
+| `linear favorites` | List favorites, add an issue, project, view, or document, or `remove <ID>`. |
 | `linear labels` | List workspace or team issue labels (`--team <KEY>`). |
 | `linear templates` | List issue templates available to the workspace or a team (`--team <KEY>`). |
 | `linear sync` | Run metadata bootstrap + incremental `updatedAt` delta sync. |
@@ -90,6 +91,8 @@ linear search "cursor pagination" --json
 ```sh
 linear issues list --team ENG --state "In Progress" --priority 1 --limit 20
 linear issues list --mine
+linear issues list --created-by-me
+linear issues list --subscribed
 linear issues list --triage
 linear issues get ENG-12 -p
 linear issues history ENG-12 --limit 20
@@ -126,6 +129,8 @@ linear documents get sync-design -p > sync-design.md
 linear documents update sync-design --content-file sync-design.md
 linear initiatives get "Offline-first terminal"
 linear views issues "My issues" --json
+linear views create --name "Urgent bugs" --priority 1 --label bug
+linear favorites add --issue ENG-12
 ```
 
 ### MCP Server

@@ -244,6 +244,14 @@ pub fn print_cycles(cycles: &[LinearCycle]) {
             (c.progress * 100.0).round() as i64,
             c.display_label()
         );
+        if let Some(scope) = c.scope_history.last() {
+            let done = c
+                .completed_scope_history
+                .last()
+                .copied()
+                .unwrap_or_default();
+            println!("  Scope {scope}  Done {done}");
+        }
     }
 }
 

@@ -155,6 +155,7 @@ pub async fn list_issues_handler(
         triage: params.triage.unwrap_or(false),
         include_archived: false,
         limit,
+        ..Default::default()
     };
     let issues = state
         .service

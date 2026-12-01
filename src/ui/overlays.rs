@@ -256,6 +256,7 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
             render_prompt_modal(frame.buffer_mut(), area, modal, state);
         }
         OverlayState::ConfirmArchive { spec, layout, .. }
+        | OverlayState::ConfirmDeleteView { spec, layout, .. }
         | OverlayState::ConfirmDeleteIssue { spec, layout, .. }
         | OverlayState::ConfirmDeleteComment { spec, layout, .. }
         | OverlayState::ConfirmQuit { spec, layout } => {

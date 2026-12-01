@@ -1,7 +1,7 @@
 //! Custom view cache: the saved views and the issues last fetched for each.
 
 use anyhow::{Context, Result};
-use rusqlite::{params, TransactionBehavior};
+use rusqlite::{params, Connection, TransactionBehavior};
 
 use super::{issues::map_issue_row, search::prefixed_issue_cols, Storage};
 use crate::models::{CustomView, LinearIssue};
@@ -15,22 +15,7 @@ impl Storage {
             .context("Failed to start custom view replace transaction")?;
         tx.execute("DELETE FROM custom_views", [])?;
         for v in views {
-            tx.execute(
-                "INSERT INTO custom_views (id, name, description, icon, color, shared,
-                                           model_name, team_id, owner_name)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![
-                    v.id,
-                    v.name,
-                    v.description,
-                    v.icon,
-                    v.color,
-                    v.shared,
-                    v.model_name,
-                    v.team_id,
-                    v.owner_name
-                ],
-            )?;
+            upsert(&tx, v)?;
         }
         tx.execute(
             "DELETE FROM custom_view_issues WHERE view_id NOT IN (SELECT id FROM custom_views)",
@@ -44,7 +29,7 @@ impl Storage {
     pub fn list_custom_views(&self) -> Result<Vec<CustomView>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(
-            "SELECT id, name, description, icon, color, shared, model_name, team_id, owner_name
+            "SELECT id, name, description, icon, color, shared, model_name, team_id, owner_name, filter_data_json
              FROM custom_views ORDER BY name ASC",
         )?;
         let rows = stmt
@@ -59,10 +44,42 @@ impl Storage {
                     model_name: row.get(6)?,
                     team_id: row.get(7)?,
                     owner_name: row.get(8)?,
+                    filter_data: row
+                        .get::<_, Option<String>>(9)?
+                        .and_then(|json| serde_json::from_str(&json).ok()),
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows)
+    }
+
+    pub(crate) fn upsert_custom_view(&self, view: &CustomView, filter_changed: bool) -> Result<()> {
+        let mut conn = self.pool.write_conn();
+        let tx = conn.transaction()?;
+        upsert(&tx, view)?;
+        if filter_changed {
+            tx.execute(
+                "DELETE FROM custom_view_issues WHERE view_id = ?1",
+                [&view.id],
+            )?;
+            tx.execute(
+                "DELETE FROM sync_cursors WHERE key = ?1",
+                [fetched_key(&view.id)],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub(crate) fn delete_custom_view(&self, id: &str) -> Result<()> {
+        let mut conn = self.pool.write_conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM custom_views WHERE id = ?1", [id])?;
+        tx.execute("DELETE FROM custom_view_issues WHERE view_id = ?1", [id])?;
+        tx.execute("DELETE FROM favorites WHERE custom_view_id = ?1", [id])?;
+        tx.execute("DELETE FROM sync_cursors WHERE key = ?1", [fetched_key(id)])?;
+        tx.commit()?;
+        Ok(())
     }
 
     /// Records which issues a view lists, in order. The issues themselves must be cached
@@ -102,4 +119,19 @@ impl Storage {
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows)
     }
+}
+
+pub(crate) fn fetched_key(id: &str) -> String {
+    format!("view_issues_fetched_at:{id}")
+}
+
+fn upsert(conn: &Connection, view: &CustomView) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO custom_views
+          (id, name, description, icon, color, shared, model_name, team_id, owner_name, filter_data_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![view.id, view.name, view.description, view.icon, view.color, view.shared,
+          view.model_name, view.team_id, view.owner_name, view.filter_data.as_ref().map(ToString::to_string)],
+    )?;
+    Ok(())
 }

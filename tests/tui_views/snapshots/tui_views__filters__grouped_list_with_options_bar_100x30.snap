@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ◈ ENG-10  [ENG]                │
 │ ▤ Inbox          3│ Sort: Priority · Group: Status  [F: reset]  │ Investigate occasional timeout │
 │ ◎ My Issues      5│━ Triage (2) ───────────────────────────────││ when paginating >500 archived  │
-│ ◈ Triage         2│▸▲ ◈ ENG-10 Investigate occasional timeout …││ issues                         │
+│ ◈ Triage         1│▸▲ ◈ ENG-10 Investigate occasional timeout …││ issues                         │
 │ ⟳ Active Cycle  15│ ▂ ◈ DES-5  Zero-CPU idle loop verification…││ ────────────────────────────── │
 │┃☰  All Issues   20│━ Backlog (3) ──────────────────────────────││ Status    Triage               │
-│─ SAVED VIEWS ─────│ ▪ ◌ DES-6  Capture 12 deterministic ins… ST││ Priority  ▲ Urgent             │
-│ ◇ Bugs           2│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST││ Assignee  Unassigned           │
-│ ◇ My issues      5│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel…││ Project   Offline SQLite Sync  │
-│ ◇ Urgent         4│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
-│─ WORKSPACE ───────│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
-│ ▣ Projects       3│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
-│ ▣ Documents      3│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
-│ ▣ Initiatives    2│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
-│─ TEAMS ───────────│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
-│ ■ ENG · Backen… 14│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
-│ ■ DES · Design … 6│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
-│─ PROJECTS ────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
-│ ◆ Offline SQLi… 10│━ In Review (3) ────────────────────────────││                                │
-│ ◆ Kanban Board … 6│ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │
-│ ◆ AI Agent MCP … 4│ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││                                │
-│                   │ ▪ ◐ DES-3  Create `linear-dark` and… C14 ST││                                │
-│                   │━ Done (5) ─────────────────────────────────││                                │
-│                   │ ▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││                                │
+│─ FAVORITES ───────│ ▪ ◌ DES-6  Capture 12 deterministic ins… ST││ Priority  ▲ Urgent             │
+│ ★ Bugs            │ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST││ Assignee  Unassigned           │
+│ ★ Kanban Polish   │ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel…││ Project   Offline SQLite Sync  │
+│─ SAVED VIEWS ─────│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
+│ ◇ Bugs           2│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
+│ ◇ My issues      5│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
+│ ◇ Urgent         4│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
+│─ WORKSPACE ───────│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
+│ ▣ Projects       3│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
+│ ▣ Documents      3│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
+│ ▣ Initiatives    2│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
+│─ TEAMS ───────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
+│ ■ ENG · Backen… 14│━ In Review (3) ────────────────────────────││                                │
+│ ■ DES · Design … 6│ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │
+│─ PROJECTS ────────│ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││                                │
+│ ◆ Offline SQLi… 10│ ▪ ◐ DES-3  Create `linear-dark` and… C14 ST││                                │
+│ ◆ Kanban Board … 6│━ Done (5) ─────────────────────────────────││                                │
+│ ◆ AI Agent MCP … 4│ ▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││                                │
 │                   │ ▂ ● ENG-4  Parse X-RateLimit-Reques… C14 JL││                                │
 │                   │ ▪ ● ENG-9  Support corporate proxy … C14 ST││                                │
 │                   │ ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… C14 AK │                                │

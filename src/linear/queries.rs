@@ -57,6 +57,8 @@ query WorkspaceMetadata {
       endsAt
       progress
       isActive
+      scopeHistory
+      completedScopeHistory
       team { id }
     }
   }
@@ -144,6 +146,7 @@ query ListIssuesDelta($first: Int!, $after: String, $updatedAfter: DateTimeOrDur
   ) {{
     nodes {{
       {ISSUE_FIELDS}
+      {SUBSCRIBER_FIELDS}
     }}
     pageInfo {{
       hasNextPage
@@ -164,6 +167,7 @@ query ListIssuesPage($first: Int!, $after: String) {{
   ) {{
     nodes {{
       {ISSUE_FIELDS}
+      {SUBSCRIBER_FIELDS}
     }}
     pageInfo {{
       hasNextPage

@@ -6,8 +6,9 @@ use bitefoundry_mcp::DEFAULT_MAX_OUTPUT_CHARS;
 use clap::{Args, Parser, Subcommand};
 
 pub use super::args_extra::{
-    DocumentBodyArgs, DocumentsAction, DocumentsCmd, InboxAction, InboxCmd, InboxListArgs,
-    InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction, ViewsAction,
+    DocumentBodyArgs, DocumentsAction, DocumentsCmd, FavoritesAction, InboxAction, InboxCmd,
+    InboxListArgs, InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction,
+    ViewsAction,
 };
 use crate::{config::DEFAULT_HTTP_PORT, service::search::SearchScope};
 
@@ -110,7 +111,12 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<InitiativesAction>,
     },
-    /// List saved views, or the issues one selects.
+    /// List and manage sidebar favorites.
+    Favorites {
+        #[command(subcommand)]
+        action: Option<FavoritesAction>,
+    },
+    /// List or manage saved views, or show the issues one selects.
     Views {
         #[command(subcommand)]
         action: Option<ViewsAction>,
@@ -315,6 +321,12 @@ pub struct IssueListArgs {
     /// Show only issues assigned to the authenticated viewer.
     #[arg(long)]
     pub mine: bool,
+    /// Show only issues created by the authenticated viewer.
+    #[arg(long)]
+    pub created_by_me: bool,
+    /// Show only issues the authenticated viewer subscribes to.
+    #[arg(long)]
+    pub subscribed: bool,
     /// Show only issues in Triage state.
     #[arg(long)]
     pub triage: bool,

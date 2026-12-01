@@ -47,6 +47,7 @@ pub struct CachedDetails {
     pub comments: HashMap<String, Vec<LinearComment>>,
     pub extras: HashMap<String, IssueExtras>,
     pub views: SavedViews,
+    pub favorites: Vec<crate::models::Favorite>,
     pub projects: HashMap<String, ProjectExtras>,
     pub documents: Vec<LinearDocument>,
     pub initiatives: Vec<LinearInitiative>,
@@ -58,6 +59,7 @@ impl CachedDetails {
     pub fn load(storage: &Storage, issues: &[LinearIssue]) -> Self {
         let mut out = Self {
             views: SavedViews::load(storage),
+            favorites: storage.list_favorites().unwrap_or_default(),
             projects: ProjectExtras::load_all(storage),
             documents: load_documents(storage),
             initiatives: storage.list_initiatives().unwrap_or_default(),
@@ -230,7 +232,8 @@ impl TuiState {
             | PromptKind::Reminder
             | PromptKind::RestoreIssue
             | PromptKind::AttachFile
-            | PromptKind::AttachUrl => String::new(),
+            | PromptKind::AttachUrl
+            | PromptKind::ViewName => String::new(),
         };
         self.open_overlay(OverlayState::Prompt(PromptModal {
             kind,
@@ -260,6 +263,12 @@ impl TuiState {
                     ..Default::default()
                 };
                 self.update_issues(&modal.issue_id, summary, |_, _| Some(patch.clone()));
+            }
+            PromptKind::ViewName => {
+                if value.is_empty() {
+                    return false;
+                }
+                self.save_new_view(value);
             }
             PromptKind::Reminder | PromptKind::RestoreIssue => {
                 return self.submit_issue_op_prompt(modal)

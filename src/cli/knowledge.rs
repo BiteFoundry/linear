@@ -170,6 +170,55 @@ pub async fn handle_views(
     out: OutputOptions,
 ) -> Result<()> {
     match action.unwrap_or(ViewsAction::List) {
+        ViewsAction::Create {
+            name,
+            team,
+            shared,
+            filters,
+        } => {
+            let team = team.as_deref();
+            let filter = build_view_filter(service, team, filters).await?;
+            let view = service
+                .create_custom_view(&name, team, filter, shared)
+                .await?;
+            print_saved_view(view, out)
+        }
+        ViewsAction::Update {
+            view,
+            name,
+            filters,
+        } => {
+            let current = service.get_custom_view(&view).await?;
+            let patch = build_view_filter(service, current.team_id.as_deref(), filters).await?;
+            let patch = patch.as_object().expect("view filter is an object");
+            let filter = (!patch.is_empty()).then(|| {
+                let mut existing = current
+                    .filter_data
+                    .and_then(|value| value.as_object().cloned())
+                    .unwrap_or_default();
+                existing.extend(patch.clone());
+                serde_json::Value::Object(existing)
+            });
+            let updated = service
+                .update_custom_view(&current.id, name.as_deref(), filter)
+                .await?;
+            print_saved_view(updated, out)
+        }
+        ViewsAction::Delete { view, confirm } => {
+            if !confirm {
+                return Err(crate::models::CodedError::invalid_argument(
+                    "Pass --confirm to delete the saved view",
+                )
+                .into());
+            }
+            service.delete_custom_view(&view).await?;
+            if out.json {
+                print_json(&json!({"ok": true, "view": view}))
+            } else {
+                println!("Deleted {view}");
+                Ok(())
+            }
+        }
         ViewsAction::List => {
             let views = service.list_custom_views().await?;
             if out.json {
@@ -193,4 +242,63 @@ pub async fn handle_views(
             }
         }
     }
+}
+
+fn print_saved_view(view: crate::models::CustomView, out: OutputOptions) -> Result<()> {
+    if out.json {
+        print_json(&json!({"ok": true, "view": view}))
+    } else {
+        print_views(&[view]);
+        Ok(())
+    }
+}
+
+async fn build_view_filter(
+    service: &LinearService,
+    team: Option<&str>,
+    args: super::args_extra::ViewFilterArgs,
+) -> Result<serde_json::Value> {
+    use crate::service::{resolve, views::issue_view_filter};
+    let storage = service.storage();
+    let states = service.list_workflow_states(team).await?;
+    let team_id = team
+        .map(|name| resolve::resolve_team(storage, name).map(|team| team.id))
+        .transpose()?;
+    let mut state_ids = Vec::new();
+    for name in args.state {
+        let found = resolve::resolve_state(storage, team_id.as_deref(), &name)?;
+        let matching = states.iter().filter(|state| {
+            state.id == found.id
+                || state.name.eq_ignore_ascii_case(&name)
+                || state.state_type.as_str().eq_ignore_ascii_case(&name)
+        });
+        state_ids.extend(matching.map(|state| state.id.clone()));
+    }
+    let mut state = serde_json::Value::Null;
+    if !state_ids.is_empty() {
+        state = json!({"id": {"in": state_ids}});
+    }
+    let priorities = args
+        .priority
+        .into_iter()
+        .map(resolve::validate_priority)
+        .collect::<Result<Vec<_>>>()?;
+    let unassigned = args
+        .assignee
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case("none"));
+    let users = args
+        .assignee
+        .iter()
+        .filter(|name| !name.eq_ignore_ascii_case("none"))
+        .map(|name| resolve::resolve_user(storage, name).map(|user| user.id))
+        .collect::<Result<Vec<_>>>()?;
+    let (labels, _) = resolve::resolve_labels(storage, team_id.as_deref(), &args.label)?;
+    Ok(issue_view_filter(
+        state,
+        &priorities,
+        &users,
+        unassigned,
+        &labels,
+    ))
 }

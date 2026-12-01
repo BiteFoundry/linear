@@ -160,6 +160,11 @@ fn demo_custom_views() -> Vec<CustomView> {
         model_name: "Issue".into(),
         team_id: None,
         owner_name: Some("Alex Kim".into()),
+        filter_data: Some(match id {
+            "view-mine" => serde_json::json!({"assignee": {"id": {"in": ["usr-alex"]}}}),
+            "view-urgent" => serde_json::json!({"priority": {"in": [1]}}),
+            _ => serde_json::json!({"labels": {"some": {"id": {"in": ["lbl-bug"]}}}}),
+        }),
     })
     .collect()
 }

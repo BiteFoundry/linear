@@ -230,6 +230,31 @@ pub enum InitiativesAction {
 /// Saved-view subcommands under `linear views`; without one, views are listed.
 #[derive(Debug, Subcommand)]
 pub enum ViewsAction {
+    /// Save an issue filter as a new view.
+    Create {
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        team: Option<String>,
+        #[arg(long)]
+        shared: bool,
+        #[command(flatten)]
+        filters: ViewFilterArgs,
+    },
+    /// Change the name or filters of a saved view.
+    Update {
+        view: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[command(flatten)]
+        filters: ViewFilterArgs,
+    },
+    /// Delete a saved view.
+    Delete {
+        view: String,
+        #[arg(long)]
+        confirm: bool,
+    },
     /// List saved views.
     List,
     /// List the issues a saved view selects.
@@ -240,4 +265,43 @@ pub enum ViewsAction {
         #[arg(long)]
         refresh: bool,
     },
+}
+
+#[derive(Debug, Args)]
+pub struct ViewFilterArgs {
+    /// Workflow state names, types, or IDs.
+    #[arg(long, value_delimiter = ',')]
+    pub state: Vec<String>,
+    /// Linear priorities (0=None, 1=Urgent, 2=High, 3=Medium, 4=Low).
+    #[arg(long, value_delimiter = ',')]
+    pub priority: Vec<i32>,
+    /// Assignee names or IDs, or "none" for unassigned.
+    #[arg(long, value_delimiter = ',')]
+    pub assignee: Vec<String>,
+    /// Label names or IDs.
+    #[arg(long, value_delimiter = ',')]
+    pub label: Vec<String>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum FavoritesAction {
+    /// List favorites.
+    List,
+    /// Add one item to Favorites.
+    Add(FavoriteTargetArgs),
+    /// Remove a favorite by its favorite ID.
+    Remove { id: String },
+}
+
+#[derive(Debug, Args)]
+#[group(required = true, multiple = false)]
+pub struct FavoriteTargetArgs {
+    #[arg(long)]
+    pub issue: Option<String>,
+    #[arg(long)]
+    pub project: Option<String>,
+    #[arg(long)]
+    pub view: Option<String>,
+    #[arg(long)]
+    pub document: Option<String>,
 }

@@ -49,8 +49,8 @@ fn snapshot_saved_view_in_the_rail_100x30() {
 #[test]
 fn rail_keys_walk_through_the_saved_views() {
     let mut state = demo_state();
-    // Focus the rail on All Issues; the three views follow it.
-    type_keys(&mut state, "h");
+    // Focus the rail and move through Favorites to the three views.
+    type_keys(&mut state, "hjj");
     let mut names = Vec::new();
     for _ in 0..3 {
         type_keys(&mut state, "j");

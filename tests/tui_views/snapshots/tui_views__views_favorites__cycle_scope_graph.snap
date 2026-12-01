@@ -1,0 +1,34 @@
+---
+source: tests/tui_views/views_favorites.rs
+expression: text
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ ENG · Cycle 14 — Offline Engine (11)  [1:List 2:Boar…│ ● ENG-1  [ENG]                       ││
+│ ▤ Inbox              3│ Scope  ▆▆▇██                                         │ Enforce raw Authorization header for ││
+│ ◎ My Issues          5│ Done   ▁▂▃▄▆                                         │ lin_api_ personal keys               ││
+│ ◈ Triage             1│██████████░░░░░░  65%                                 │ ─────────────────────────────────────││
+│┃⟳ ENG · Cycle 14 —… 11│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Status    Done                       ││
+│ ☰  All Issues       20│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ Priority  ▲ Urgent                   ││
+│─ FAVORITES ───────────│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Assignee  Alex Kim                   ││
+│ ★ Bugs                │ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Kanban Polish       │ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Project   Offline SQLite Sync        ││
+│─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Labels    #security  #bug            ││
+│ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Estimate  2 pts                      ││
+│ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Reactions :tada: 1                   ││
+│ ◇ Urgent             4│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ ─────────────────────────────────────││
+│─ WORKSPACE ───────────│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Problem                              ││
+│ ▣ Projects           3│ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│                                      ││
+│ ▣ Documents          3│                                                      │ Linear rejects Bearer lin_api_...    ││
+│ ▣ Initiatives        2│                                                      │ with HTTP 401.                       ││
+│─ TEAMS ───────────────│                                                      │                                      ││
+│ ■ ENG · Backend & … 14│                                                      │ Fix                                  ││
+│ ■ DES · Design Syst… 6│                                                      │                                       │
+│─ PROJECTS ────────────│                                                      │ Send raw key for lin_api_ and Bearer  │
+│ ◆ Offline SQLite S… 10│                                                      │ <token> for OAuth 2.0.                │
+│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
+│ ◆ AI Agent MCP Suite 4│                                                      │ Relations (1)                         │
+│                       │                                                      │  Blocks ENG-2 Implement Relay cursor… │
+│                       │                                                      │                                       │
+│                       │                                                      │ Attachments (2)  [A: open]            │
+│ Cycles are disabled for this team selection           c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

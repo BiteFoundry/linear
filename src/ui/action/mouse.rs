@@ -124,16 +124,12 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.focus = FocusPane::Main;
             state.clamp_selections();
         }
+        HitTarget::MyIssuesTab(idx) => state.select_my_issues_tab(idx),
         HitTarget::Button(btn) => handle_button_click(state, btn),
         HitTarget::NavRow(idx) => {
-            state.revealed_issue = None;
             state.focus = FocusPane::Nav;
-            state.selected_nav = idx;
-            state.selected_issue_idx = 0;
-            state.list_scroll = 0;
-            state.board_row = 0;
-            state.detail_scroll = 0;
-            state.clamp_selections();
+            state.select_nav_row(idx);
+            state.activate_favorite();
         }
         HitTarget::ListRow(idx) => {
             state.focus = FocusPane::Main;
@@ -453,6 +449,7 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     identifier,
                     ..
                 } => execute_archive_confirmed(state, &issue_id, &identifier),
+                OverlayState::ConfirmDeleteView { view_id, .. } => state.delete_view(view_id),
                 OverlayState::ConfirmDeleteIssue { issue_id, .. } => {
                     state.delete_issue_confirmed(&issue_id);
                 }

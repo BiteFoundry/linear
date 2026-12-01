@@ -468,6 +468,7 @@ pub fn render_prompt_modal(
             "Schedule reminder".to_string(),
             "YYYY-MM-DD HH:MM or ISO 8601",
         ),
+        PromptKind::ViewName => ("Save view".to_string(), "Name of the saved view"),
         PromptKind::RestoreIssue => ("Restore issue".to_string(), "Issue identifier or ID"),
         PromptKind::AttachFile => ("Attach file from disk".to_string(), "Local file path"),
         PromptKind::AttachUrl => ("Link URL".to_string(), "https://example.com"),

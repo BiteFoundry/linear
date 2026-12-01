@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ Documents (3)  [Enter: open · e: edit in $EDITOR]    │ Delta sync design                     │
 │ ▤ Inbox              3│▸≡ Delta sync design   2026-11-28  Offline SQLite Sy… │ ───────────────────────────────────── │
 │ ◎ My Issues          5│ ≡ Kanban drag-and-dr… 2026-11-26  Kanban Board & Dr… │ Project   Offline SQLite Sync         │
-│ ◈ Triage             2│ ≡ 팀  온 보 딩  가 이 드     2026-11-20  Offline-first ter… │ Author    Alex Kim                    │
+│ ◈ Triage             1│ ≡ 팀  온 보 딩  가 이 드     2026-11-20  Offline-first ter… │ Author    Alex Kim                    │
 │ ⟳ Active Cycle      15│                                                      │ Updated   2026-11-28                  │
 │ ☰  All Issues       20│                                                      │ ───────────────────────────────────── │
-│─ SAVED VIEWS ─────────│                                                      │ Delta sync design                     │
-│ ◇ Bugs               2│                                                      │                                       │
-│ ◇ My issues          5│                                                      │ Issues are fetched with orderBy:      │
-│ ◇ Urgent             4│                                                      │ updatedAt and a stored cursor, so     │
-│─ WORKSPACE ───────────│                                                      │ every run after the                   │
-│ ▣ Projects           3│                                                      │ first only asks for what changed.     │
-│┃▣ Documents          3│                                                      │                                       │
-│ ▣ Initiatives        2│                                                      │ Cursor                                │
-│─ TEAMS ───────────────│                                                      │                                       │
-│ ■ ENG · Backend & … 14│                                                      │ • The cursor is the newest            │
-│ ■ DES · Design Syst… 6│                                                      │     updatedAt seen so far.            │
-│─ PROJECTS ────────────│                                                      │ • The filter uses gte, so the         │
-│ ◆ Offline SQLite S… 10│                                                      │     newest issue is fetched again;    │
-│ ◆ Kanban Board & Dr… 6│                                                      │     upserts make that harmless.       │
-│ ◆ AI Agent MCP Suite 4│                                                      │                                       │
-│                       │                                                      │ Open questions                        │
-│                       │                                                      │                                       │
-│                       │                                                      │ • How far back should a cold start    │
+│─ FAVORITES ───────────│                                                      │ Delta sync design                     │
+│ ★ Bugs                │                                                      │                                       │
+│ ★ Kanban Polish       │                                                      │ Issues are fetched with orderBy:      │
+│─ SAVED VIEWS ─────────│                                                      │ updatedAt and a stored cursor, so     │
+│ ◇ Bugs               2│                                                      │ every run after the                   │
+│ ◇ My issues          5│                                                      │ first only asks for what changed.     │
+│ ◇ Urgent             4│                                                      │                                       │
+│─ WORKSPACE ───────────│                                                      │ Cursor                                │
+│ ▣ Projects           3│                                                      │                                       │
+│┃▣ Documents          3│                                                      │ • The cursor is the newest            │
+│ ▣ Initiatives        2│                                                      │     updatedAt seen so far.            │
+│─ TEAMS ───────────────│                                                      │ • The filter uses gte, so the         │
+│ ■ ENG · Backend & … 14│                                                      │     newest issue is fetched again;    │
+│ ■ DES · Design Syst… 6│                                                      │     upserts make that harmless.       │
+│─ PROJECTS ────────────│                                                      │                                       │
+│ ◆ Offline SQLite S… 10│                                                      │ Open questions                        │
+│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
+│ ◆ AI Agent MCP Suite 4│                                                      │ • How far back should a cold start    │
 │                       │                                                      │     page?                             │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │

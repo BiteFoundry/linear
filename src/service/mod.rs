@@ -6,6 +6,7 @@
 pub mod batch;
 pub mod branch;
 pub mod documents;
+mod favorites;
 pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;
@@ -53,6 +54,8 @@ pub struct IssueListQuery {
     pub project: Option<String>,
     pub label: Option<String>,
     pub mine: bool,
+    pub created_by_me: bool,
+    pub subscribed: bool,
     pub triage: bool,
     pub include_archived: bool,
     pub limit: usize,

@@ -2,32 +2,18 @@
 
 use anyhow::Result;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::{
+    favorites::mutation_payload,
     queries::ISSUE_FIELDS,
     types::{NodeConnection, WireIssue, WireProjectLead},
     LinearClient,
 };
 use crate::models::{CustomView, LinearIssue};
 
-const QUERY_CUSTOM_VIEWS: &str = r#"
-query CustomViews {
-  customViews(first: 100) {
-    nodes {
-      id
-      name
-      description
-      icon
-      color
-      shared
-      modelName
-      team { id }
-      owner { name displayName }
-    }
-  }
-}
-"#;
+const FIELDS: &str = "id name description icon color shared modelName filterData team { id }
+                     owner { name displayName }";
 
 #[derive(Debug, Deserialize)]
 struct WireId {
@@ -53,6 +39,7 @@ struct WireCustomView {
     team: Option<WireId>,
     #[serde(default)]
     owner: Option<WireProjectLead>,
+    filter_data: Option<Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -74,23 +61,55 @@ struct ViewIssuesData {
 
 impl LinearClient {
     pub async fn list_custom_views(&self) -> Result<Vec<CustomView>> {
-        let data: CustomViewsData = self.execute_graphql(QUERY_CUSTOM_VIEWS, None).await?;
+        let query =
+            format!("query CustomViews {{ customViews(first: 100) {{ nodes {{ {FIELDS} }} }} }}");
+        let data: CustomViewsData = self.execute_graphql(&query, None).await?;
         Ok(data
             .custom_views
             .nodes
             .into_iter()
-            .map(|raw| CustomView {
-                id: raw.id,
-                name: raw.name,
-                description: raw.description.filter(|d| !d.trim().is_empty()),
-                icon: raw.icon,
-                color: raw.color,
-                shared: raw.shared,
-                model_name: raw.model_name,
-                team_id: raw.team.map(|t| t.id),
-                owner_name: raw.owner.and_then(WireProjectLead::into_name),
-            })
+            .map(Into::into)
             .collect())
+    }
+
+    pub async fn create_custom_view(&self, input: Value) -> Result<CustomView> {
+        let query = format!(
+            "mutation CustomViewCreate($input: CustomViewCreateInput!) {{
+            customViewCreate(input: $input) {{ success customView {{ {FIELDS} }} }}
+        }}"
+        );
+        self.write_custom_view(&query, "customViewCreate", json!({"input": input}))
+            .await
+    }
+
+    pub async fn update_custom_view(&self, id: &str, input: Value) -> Result<CustomView> {
+        let query = format!(
+            "mutation CustomViewUpdate($id: String!, $input: CustomViewUpdateInput!) {{
+            customViewUpdate(id: $id, input: $input) {{ success customView {{ {FIELDS} }} }}
+        }}"
+        );
+        self.write_custom_view(
+            &query,
+            "customViewUpdate",
+            json!({"id": id, "input": input}),
+        )
+        .await
+    }
+
+    pub async fn delete_custom_view(&self, id: &str) -> Result<()> {
+        self.delete_reference("CustomViewDelete", "customViewDelete", id)
+            .await
+    }
+
+    async fn write_custom_view(
+        &self,
+        query: &str,
+        operation: &str,
+        vars: Value,
+    ) -> Result<CustomView> {
+        let data: Value = self.execute_graphql(query, Some(vars)).await?;
+        let mut payload = mutation_payload(data, operation)?;
+        Ok(serde_json::from_value::<WireCustomView>(payload["customView"].take())?.into())
     }
 
     /// Fetches the first `first` issues of a custom view, in the order Linear returns them.
@@ -121,5 +140,22 @@ query ViewIssues($id: String!, $first: Int!) {{
             .into_iter()
             .map(Into::into)
             .collect())
+    }
+}
+
+impl From<WireCustomView> for CustomView {
+    fn from(raw: WireCustomView) -> Self {
+        Self {
+            id: raw.id,
+            name: raw.name,
+            description: raw.description.filter(|d| !d.trim().is_empty()),
+            icon: raw.icon,
+            color: raw.color,
+            shared: raw.shared,
+            model_name: raw.model_name,
+            team_id: raw.team.map(|t| t.id),
+            owner_name: raw.owner.and_then(WireProjectLead::into_name),
+            filter_data: raw.filter_data,
+        }
     }
 }

@@ -38,6 +38,7 @@ pub enum ScrollbarId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitTarget {
     Tab(usize),
+    MyIssuesTab(usize),
     Button(ButtonId),
     NavRow(usize),
     ListRow(usize),

@@ -1,3 +1,5 @@
+pub mod favorites;
+pub use favorites::{Favorite, FavoriteKind};
 pub mod errors;
 pub mod inbox;
 pub mod issue;

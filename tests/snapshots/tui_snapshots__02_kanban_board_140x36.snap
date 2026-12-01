@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ All Issues · Kanban (20)  [Left/Right cols · j/k cards · drag card -> column/…│ ◈ ENG-10  [ENG]                  │
 │ ▤ Inbox              3│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progress (3) │ ◐ In Review (3)   │ Investigate occasional timeout   │
 │ ◎ My Issues          5│───────────────────│───────────────────│───────────────────│───────────────────│ when paginating >500 archived    │
-│ ◈ Triage             2│┃ ▲ ENG-10         ││ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ issues                           │
+│ ◈ Triage             1│┃ ▲ ENG-10         ││ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ issues                           │
 │ ⟳ Active Cycle      15│┃ Investigate      ││ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
 │┃☰  All Issues       20│┃ occasional       ││ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Triage                 │
-│─ SAVED VIEWS ─────────│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
-│ ◇ Bugs               2││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
-│ ◇ My issues          5││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
-│ ◇ Urgent             4││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
-│─ WORKSPACE ───────────│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
-│ ▣ Projects           3││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
-│ ▣ Documents          3││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
-│ ▣ Initiatives        2││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
-│─ TEAMS ───────────────│  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
-│ ■ ENG · Backend & … 14││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
-│ ■ DES · Design Syst… 6││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
-│─ PROJECTS ────────────││ loop verification││ command palette  │                   │                   │   No comments yet.               │
-│ ◆ Offline SQLite S… 10│  #perf            │  #design          │                   │                   │                                  │
-│ ◆ Kanban Board & Dr… 6││ ▪ DES-6        ST│                   │                   │                   │                                  │
-│ ◆ AI Agent MCP Suite 4││ Capture 12       │                   │                   │                   │                                  │
-│                       ││ deterministic    │                   │                   │                   │                                  │
-│                       │  #design          │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
+│─ FAVORITES ───────────│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
+│ ★ Bugs                ││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
+│ ★ Kanban Polish       ││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
+│─ SAVED VIEWS ─────────││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
+│ ◇ Bugs               2│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
+│ ◇ My issues          5││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
+│ ◇ Urgent             4││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
+│─ WORKSPACE ───────────││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
+│ ▣ Projects           3│  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
+│ ▣ Documents          3││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
+│ ▣ Initiatives        2││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
+│─ TEAMS ───────────────││ loop verification││ command palette  │                   │                   │   No comments yet.               │
+│ ■ ENG · Backend & … 14│  #perf            │  #design          │                   │                   │                                  │
+│ ■ DES · Design Syst… 6││ ▪ DES-6        ST│                   │                   │                   │                                  │
+│─ PROJECTS ────────────││ Capture 12       │                   │                   │                   │                                  │
+│ ◆ Offline SQLite S… 10││ deterministic    │                   │                   │                   │                                  │
+│ ◆ Kanban Board & Dr… 6│  #design          │                   │                   │                   │                                  │
+│ ◆ AI Agent MCP Suite 4│                   │                   │                   │                   │                                  │
 │                       │                   │                   │                   │                   │                                  │
 │                       │                   │                   │                   │                   │                                  │
 │                       │                   │                   │                   │                   │                                  │

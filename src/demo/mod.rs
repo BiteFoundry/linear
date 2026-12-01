@@ -74,7 +74,8 @@ pub fn load_demo_storage() -> Result<Storage> {
 /// Populates an existing [`Storage`] with the deterministic demo workspace.
 pub fn seed_demo_storage(storage: &Storage) -> Result<()> {
     storage.upsert_workspace_metadata(&demo_workspace_metadata())?;
-    storage.upsert_issues_batch(&demo_issues())?;
+    storage.upsert_issues(&demo_issues(), true)?;
+    storage.replace_favorites(&v03::favorites())?;
     for (issue_id, comments) in demo_comments() {
         storage.upsert_comments(issue_id, &comments)?;
     }
@@ -140,7 +141,7 @@ fn demo_teams() -> Vec<LinearTeam> {
             description: Some("TUI Kanban layout, themes, keyboard UX, and icons".into()),
             color: Some("#E5484D".into()),
             cycles_enabled: true,
-            triage_enabled: true,
+            triage_enabled: false,
             estimation_type: crate::models::EstimationType::TShirt,
             estimation_allow_zero: false,
             estimation_extended: false,
@@ -209,6 +210,8 @@ fn demo_cycles() -> Vec<LinearCycle> {
             starts_at: Some("2026-11-23T00:00:00Z".into()),
             ends_at: Some("2026-12-07T00:00:00Z".into()),
             progress: 0.65,
+            scope_history: Vec::from([13.0, 15.0, 16.0, 20.0, 20.0]),
+            completed_scope_history: Vec::from([0.0, 3.0, 7.0, 9.0, 13.0]),
             is_active: true,
             team_id: "team-eng".into(),
         },
@@ -219,6 +222,8 @@ fn demo_cycles() -> Vec<LinearCycle> {
             starts_at: Some("2026-11-09T00:00:00Z".into()),
             ends_at: Some("2026-11-23T00:00:00Z".into()),
             progress: 1.0,
+            scope_history: Vec::from([8.0, 8.0, 8.0]),
+            completed_scope_history: Vec::from([0.0, 4.0, 8.0]),
             is_active: false,
             team_id: "team-eng".into(),
         },
@@ -229,6 +234,8 @@ fn demo_cycles() -> Vec<LinearCycle> {
             starts_at: Some("2026-11-23T00:00:00Z".into()),
             ends_at: Some("2026-12-07T00:00:00Z".into()),
             progress: 0.55,
+            scope_history: Vec::from([10.0, 14.0, 20.0]),
+            completed_scope_history: Vec::from([0.0, 4.0, 11.0]),
             is_active: true,
             team_id: "team-des".into(),
         },
@@ -458,7 +465,15 @@ const DEMO_ISSUES: &[DemoIssueSpec] = &[
 
 /// Builds 20 deterministic Linear issues (14 in `ENG`, 6 in `DES`) with sub-issues and Markdown.
 pub fn demo_issues() -> Vec<LinearIssue> {
-    DEMO_ISSUES.iter().map(build_issue).collect()
+    DEMO_ISSUES
+        .iter()
+        .map(build_issue)
+        .enumerate()
+        .map(|(index, mut issue)| {
+            v03::seed_membership(index, &mut issue);
+            issue
+        })
+        .collect()
 }
 
 fn build_issue(s: &DemoIssueSpec) -> LinearIssue {

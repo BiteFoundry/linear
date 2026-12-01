@@ -22,13 +22,20 @@ impl TuiState {
     /// Rebuilds the Left Rail, keeping the selection on the entry it was on.
     pub fn rebuild_nav_items(&mut self) {
         let active = self.active_nav().clone();
-        let mut items = vec![
-            NavItem::Inbox,
-            NavItem::MyIssues,
-            NavItem::Triage,
-            NavItem::ActiveCycle,
-            NavItem::AllIssues,
-        ];
+        let mut items = vec![NavItem::Inbox, NavItem::MyIssues];
+        if self.team_feature_enabled(|team| team.triage_enabled) {
+            items.push(NavItem::Triage);
+        }
+        if self.team_feature_enabled(|team| team.cycles_enabled) {
+            items.push(NavItem::ActiveCycle);
+        }
+        items.push(NavItem::AllIssues);
+        for favorite in &self.favorites {
+            items.push(NavItem::Favorite {
+                id: favorite.id.clone(),
+                name: favorite.label.clone(),
+            });
+        }
         for view in &self.saved_views.views {
             items.push(NavItem::SavedView {
                 id: view.id.clone(),
@@ -54,8 +61,12 @@ impl TuiState {
         self.nav_items = items;
         if let Some(idx) = self.nav_items.iter().position(|item| *item == active) {
             self.selected_nav = idx;
-        } else if self.selected_nav >= self.nav_items.len() {
-            self.selected_nav = self.nav_items.len().saturating_sub(1);
+        } else {
+            self.selected_nav = self
+                .nav_items
+                .iter()
+                .position(|item| *item == NavItem::AllIssues)
+                .expect("All Issues rail entry");
         }
     }
 
@@ -102,11 +113,8 @@ impl TuiState {
 
     fn matches_nav(&self, issue: &LinearIssue, nav: &NavItem) -> bool {
         match nav {
-            NavItem::Inbox | NavItem::Catalog(_) => false,
-            NavItem::MyIssues => self
-                .viewer
-                .as_ref()
-                .is_some_and(|v| issue.assignee_id.as_deref() == Some(v.viewer.id.as_str())),
+            NavItem::Inbox | NavItem::Catalog(_) | NavItem::Favorite { .. } => false,
+            NavItem::MyIssues => self.matches_my_issues(issue, self.my_issues_tab),
             NavItem::Triage => {
                 issue.state_type == WorkflowStateType::Triage
                     && issue
@@ -114,11 +122,22 @@ impl TuiState {
                         .as_deref()
                         .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
                         .is_none_or(|at| at <= chrono::Utc::now())
+                    && self
+                        .teams
+                        .iter()
+                        .any(|t| t.id == issue.team_id && t.triage_enabled)
             }
             NavItem::ActiveCycle => {
                 let Some(cid) = issue.cycle_id.as_deref() else {
                     return false;
                 };
+                if !self
+                    .teams
+                    .iter()
+                    .any(|t| t.id == issue.team_id && t.cycles_enabled)
+                {
+                    return false;
+                }
                 match self.viewed_cycle() {
                     Some(viewed) => viewed.id == cid,
                     None => self.cycles.iter().any(|c| c.is_active && c.id == cid),
@@ -288,15 +307,24 @@ impl TuiState {
     /// Selects a navigation item by variant matcher and resets issue selection cleanly.
     pub fn jump_to_nav(&mut self, matcher: impl Fn(&NavItem) -> bool) {
         if let Some(idx) = self.nav_items.iter().position(matcher) {
-            self.revealed_issue = None;
-            self.selected_nav = idx;
-            self.selected_issue_idx = 0;
-            self.list_scroll = 0;
-            self.board_col = 0;
-            self.board_row = 0;
-            self.detail_scroll = 0;
-            self.clamp_selections();
+            self.select_nav_row(idx);
         }
+    }
+
+    pub(crate) fn select_nav_row(&mut self, idx: usize) {
+        let changed_team = matches!(self.active_nav(), NavItem::Team { .. })
+            || matches!(&self.nav_items[idx], NavItem::Team { .. });
+        self.revealed_issue = None;
+        self.selected_nav = idx;
+        self.selected_issue_idx = 0;
+        self.list_scroll = 0;
+        self.board_col = 0;
+        self.board_row = 0;
+        self.detail_scroll = 0;
+        if changed_team {
+            self.rebuild_nav_items();
+        }
+        self.clamp_selections();
     }
 
     /// Validates and submits the unauthenticated onboarding API key input.

@@ -31,6 +31,7 @@ pub async fn sync_knowledge(
     storage.replace_initiatives(&initiatives)?;
     let views = client.list_custom_views().await?;
     storage.replace_custom_views(&views)?;
+    storage.replace_favorites(&client.list_favorites().await?)?;
     storage.set_sync_cursor(KNOWLEDGE_SYNCED_AT_CURSOR_KEY, &now_rfc3339())?;
     Ok(KnowledgeSyncReport {
         documents: storage.list_documents(None)?.len(),

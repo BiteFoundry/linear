@@ -83,11 +83,16 @@ fn build_rail_lines(items: &[NavItem]) -> Vec<RailLine> {
     let mut rows = Vec::with_capacity(items.len() + 5);
     rows.push(RailLine::Header("VIEWS"));
     let mut added_views = false;
+    let mut added_favorites = false;
     let mut added_catalogs = false;
     let mut added_teams = false;
     let mut added_projects = false;
     for (idx, item) in items.iter().enumerate() {
         match item {
+            NavItem::Favorite { .. } if !added_favorites => {
+                added_favorites = true;
+                rows.push(RailLine::Header("FAVORITES"));
+            }
             NavItem::SavedView { .. } if !added_views => {
                 added_views = true;
                 rows.push(RailLine::Header("SAVED VIEWS"));
@@ -122,7 +127,6 @@ fn render_nav_item_row(
     let Some(item) = state.nav_items.get(idx) else {
         return;
     };
-    let count = state.count_for_nav(item);
     let selected = idx == state.selected_nav;
     let hovered = !selected && state.hover.is_hovered(row_rect);
 
@@ -138,7 +142,10 @@ fn render_nav_item_row(
 
     let glyph = nav_glyph(item, is_ascii);
     let label = state.nav_label(item);
-    let count_str = format!(" {count}");
+    let count_str = match item {
+        NavItem::Favorite { .. } => String::new(),
+        _ => format!(" {}", state.count_for_nav(item)),
+    };
     let w = usize::from(row_rect.width);
     let cw = UnicodeWidthStr::width(count_str.as_str());
     let marker = if selected {
@@ -177,6 +184,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
             NavItem::ActiveCycle => "*",
             NavItem::AllIssues => "#",
             NavItem::SavedView { .. } => "V",
+            NavItem::Favorite { .. } => "*",
             NavItem::Catalog(_) => "W",
             NavItem::Team { .. } => "T",
             NavItem::Project { .. } => "P",
@@ -189,6 +197,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
         NavItem::ActiveCycle => "⟳",
         NavItem::AllIssues => "☰",
         NavItem::SavedView { .. } => "◇",
+        NavItem::Favorite { .. } => "★",
         NavItem::Catalog(_) => "▣",
         NavItem::Team { .. } => "■",
         NavItem::Project { .. } => "◆",

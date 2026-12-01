@@ -142,6 +142,10 @@ pub(crate) struct WireCycle {
     pub progress: f64,
     #[serde(default)]
     pub is_active: bool,
+    #[serde(default)]
+    pub scope_history: Vec<f64>,
+    #[serde(default)]
+    pub completed_scope_history: Vec<f64>,
     pub team: Option<WireRefId>,
 }
 
@@ -155,6 +159,8 @@ impl From<WireCycle> for LinearCycle {
             ends_at: c.ends_at,
             progress: c.progress,
             is_active: c.is_active,
+            scope_history: c.scope_history,
+            completed_scope_history: c.completed_scope_history,
             team_id: c.team.map(|t| t.id).unwrap_or_default(),
         }
     }

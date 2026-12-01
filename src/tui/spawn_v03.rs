@@ -10,7 +10,11 @@ use super::{
 use crate::{
     models::CodedError,
     service::{LinearService, UpdateIssueRequest},
-    ui::{action::overlays_v03::IssueOperation, TuiState},
+    ui::{
+        action::overlays_v03::IssueOperation,
+        state_favorites::{ViewAction, ViewChange},
+        TuiState,
+    },
 };
 
 pub(super) fn spawn_issue_history(
@@ -177,6 +181,50 @@ async fn perform(
         }
     };
     Ok(IssueOperationResult::Updated(Box::new(issue), message))
+}
+
+pub(super) fn spawn_view_action(
+    service: Option<&Arc<LinearService>>,
+    action: ViewAction,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(service) = service.cloned() else {
+        return;
+    };
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = perform_view_action(&service, action)
+            .await
+            .map(Box::new)
+            .map_err(|err| err.to_string());
+        let _ = tx.send(AsyncResult::ViewChanged(result));
+    });
+}
+
+async fn perform_view_action(svc: &LinearService, action: ViewAction) -> Result<ViewChange> {
+    Ok(match action {
+        ViewAction::Favorite(kind, target) => {
+            ViewChange::AddedFavorite(svc.add_favorite(kind, &target).await?)
+        }
+        ViewAction::Unfavorite(id) => {
+            svc.remove_favorite(&id).await?;
+            ViewChange::RemovedFavorite(id)
+        }
+        ViewAction::OpenIssue(id) => {
+            ViewChange::OpenIssue(Box::new(svc.get_issue(&id).await?.issue))
+        }
+        ViewAction::Save(name, team, filter) => ViewChange::Saved(
+            svc.create_custom_view(&name, team.as_deref(), filter, false)
+                .await?,
+        ),
+        ViewAction::Overwrite(id, filter) => {
+            ViewChange::Saved(svc.update_custom_view(&id, None, Some(filter)).await?)
+        }
+        ViewAction::Delete(id) => {
+            svc.delete_custom_view(&id).await?;
+            ViewChange::Deleted(id)
+        }
+    })
 }
 
 #[cfg(test)]

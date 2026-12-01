@@ -53,6 +53,13 @@ impl SavedViews {
 }
 
 impl TuiState {
+    pub(super) fn current_view(&self) -> Option<&CustomView> {
+        let NavItem::SavedView { id, .. } = self.active_nav() else {
+            return None;
+        };
+        self.saved_views.views.iter().find(|view| view.id == *id)
+    }
+
     /// Queues a fetch of the selected saved view's issues, once per view between syncs.
     /// The demo workspace has no Linear to ask: its views keep what the seed recorded.
     pub(super) fn request_active_view(&mut self) {
@@ -62,7 +69,10 @@ impl TuiState {
         if self.demo_mode || self.saved_views.requested.contains(id) {
             return;
         }
-        let view_id = id.clone();
+        self.request_view(id.clone());
+    }
+
+    pub(super) fn request_view(&mut self, view_id: String) {
         self.saved_views.requested.insert(view_id.clone());
         self.pending_effects.push(UiEffect::LoadView { view_id });
     }

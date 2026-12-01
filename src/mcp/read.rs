@@ -119,6 +119,7 @@ async fn tool_list_issues(service: &LinearService, args: &Args<'_>) -> Result<Va
         triage: false,
         include_archived: false,
         limit: args.bounded_usize("limit", 50, 1, 200)?,
+        ..Default::default()
     };
     let issues = service
         .list_issues(&query)

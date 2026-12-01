@@ -28,7 +28,7 @@ const PROTOCOL: &str = "graphql-transport-ws";
 const SUBSCRIBE_INTERVAL: Duration = Duration::from_millis(200);
 const PROJECT_FIELDS: &str =
     "id name description progress health targetDate startDate url status { name type } lead { name displayName }";
-const CYCLE_FIELDS: &str = "id number name startsAt endsAt progress isActive team { id }";
+const CYCLE_FIELDS: &str = "id number name startsAt endsAt progress isActive scopeHistory completedScopeHistory team { id }";
 const SUBSCRIPTIONS: [(&str, &str); 16] = [
     ("issueUpdated", ISSUE_FIELDS),
     ("commentCreated", COMMENT_FIELDS),
