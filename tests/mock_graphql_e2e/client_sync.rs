@@ -1,18 +1,14 @@
 //! End-to-end mock GraphQL, SQLite FTS5, sync, demo, and daemon integration tests for Wave L-1.
 
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{sync::Arc, time::Duration};
 
+use crate::support::{client_with_credentials, wire_issue_json, MockGraphQlServer, MockResponse};
 use bitefoundry_auth::{ExternalTokenBroker, ExternalTokenConfig, MemoryTokenStore, TokenStore};
 use linear_cli::{
     auth::{LinearAuthManager, LinearCredentials},
     config::AppConfig,
     daemon::{self, DaemonPaths},
     demo,
-    linear::LinearClient,
     models::{CodedError, CreateIssueInput, IssueFilter, UpdateIssueInput, WorkflowStateType},
     storage::Storage,
     sync::{
@@ -20,192 +16,7 @@ use linear_cli::{
         ISSUES_UPDATED_AT_CURSOR_KEY,
     },
 };
-use serde_json::{json, Value};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
-};
-
-#[derive(Debug, Clone)]
-struct RecordedRequest {
-    auth_header: Option<String>,
-    body: Value,
-    raw_body: String,
-}
-
-#[derive(Debug, Clone)]
-struct MockResponse {
-    status: u16,
-    headers: Vec<(String, String)>,
-    body: Value,
-}
-
-impl MockResponse {
-    fn ok(body: Value) -> Self {
-        Self {
-            status: 200,
-            headers: vec![
-                ("X-RateLimit-Requests-Limit".into(), "2500".into()),
-                ("X-RateLimit-Requests-Remaining".into(), "2491".into()),
-                ("X-RateLimit-Requests-Reset".into(), "1764510000000".into()),
-                ("X-RateLimit-Complexity-Limit".into(), "250000".into()),
-                ("X-RateLimit-Complexity-Remaining".into(), "248900".into()),
-            ],
-            body,
-        }
-    }
-}
-
-type MockHandler = Arc<dyn Fn(&RecordedRequest) -> MockResponse + Send + Sync>;
-
-struct MockGraphQlServer {
-    endpoint: String,
-    recorded: Arc<Mutex<Vec<RecordedRequest>>>,
-    handle: tokio::task::JoinHandle<()>,
-}
-
-impl MockGraphQlServer {
-    async fn start(handler: MockHandler) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind mock server");
-        let addr = listener.local_addr().expect("local_addr");
-        let recorded = Arc::new(Mutex::new(Vec::new()));
-        let recorded_clone = Arc::clone(&recorded);
-
-        let handle = tokio::spawn(async move {
-            loop {
-                let Ok((socket, _)) = listener.accept().await else {
-                    break;
-                };
-                let handler = Arc::clone(&handler);
-                let recorded = Arc::clone(&recorded_clone);
-                tokio::spawn(async move {
-                    let _ = handle_http_conn(socket, handler, recorded).await;
-                });
-            }
-        });
-
-        Self {
-            endpoint: format!("http://{addr}/graphql"),
-            recorded,
-            handle,
-        }
-    }
-
-    fn requests(&self) -> Vec<RecordedRequest> {
-        self.recorded.lock().expect("lock recorded").clone()
-    }
-}
-
-impl Drop for MockGraphQlServer {
-    fn drop(&mut self) {
-        self.handle.abort();
-    }
-}
-
-async fn handle_http_conn(
-    mut socket: TcpStream,
-    handler: MockHandler,
-    recorded: Arc<Mutex<Vec<RecordedRequest>>>,
-) -> std::io::Result<()> {
-    let mut buf = Vec::with_capacity(4096);
-    let mut header_end = None;
-    let mut chunk = [0u8; 2048];
-
-    while header_end.is_none() {
-        let n = socket.read(&mut chunk).await?;
-        if n == 0 {
-            return Ok(());
-        }
-        buf.extend_from_slice(&chunk[..n]);
-        header_end = buf.windows(4).position(|w| w == b"\r\n\r\n").map(|p| p + 4);
-    }
-
-    let header_end = header_end.expect("header_end");
-    let header_text = String::from_utf8_lossy(&buf[..header_end]);
-    let mut headers: HashMap<String, String> = HashMap::new();
-    for line in header_text.lines().skip(1) {
-        if let Some((k, v)) = line.split_once(':') {
-            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
-        }
-    }
-    let content_len: usize = headers
-        .get("content-length")
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-
-    while buf.len() < header_end + content_len {
-        let n = socket.read(&mut chunk).await?;
-        if n == 0 {
-            break;
-        }
-        buf.extend_from_slice(&chunk[..n]);
-    }
-
-    let body_bytes = &buf[header_end..(header_end + content_len).min(buf.len())];
-    let body_json: Value = serde_json::from_slice(body_bytes).unwrap_or(Value::Null);
-    let req = RecordedRequest {
-        auth_header: headers.get("authorization").cloned(),
-        body: body_json,
-        raw_body: String::from_utf8_lossy(body_bytes).into_owned(),
-    };
-    recorded.lock().expect("lock recorded").push(req.clone());
-
-    let resp = handler(&req);
-    let payload = serde_json::to_vec(&resp.body).expect("serialize mock response");
-    let status_text = match resp.status {
-        200 => "200 OK",
-        400 => "400 Bad Request",
-        401 => "401 Unauthorized",
-        403 => "403 Forbidden",
-        429 => "429 Too Many Requests",
-        _ => "500 Internal Server Error",
-    };
-
-    let mut raw = format!(
-        "HTTP/1.1 {status_text}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
-        payload.len()
-    );
-    for (k, v) in &resp.headers {
-        raw.push_str(&format!("{k}: {v}\r\n"));
-    }
-    raw.push_str("\r\n");
-
-    socket.write_all(raw.as_bytes()).await?;
-    socket.write_all(&payload).await?;
-    socket.shutdown().await?;
-    Ok(())
-}
-
-fn client_with_credentials(endpoint: &str, creds: LinearCredentials) -> LinearClient {
-    let store = Arc::new(MemoryTokenStore::with_value(creds));
-    let broker = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR_E2E_UNUSED"));
-    let auth = LinearAuthManager::with_store(store, broker, false);
-    LinearClient::with_endpoint(&AppConfig::default(), auth, endpoint).expect("build client")
-}
-
-fn wire_issue_json(id: &str, identifier: &str, title: &str, updated_at: &str) -> Value {
-    json!({
-        "id": id,
-        "identifier": identifier,
-        "title": title,
-        "description": format!("Detailed markdown for {identifier}"),
-        "priority": 2,
-        "estimate": 3.0,
-        "url": format!("https://linear.app/acme/issue/{identifier}"),
-        "archivedAt": null,
-        "createdAt": "2026-11-20T10:00:00Z",
-        "updatedAt": updated_at,
-        "state": { "id": "st-prog", "name": "In Progress", "type": "started" },
-        "team": { "id": "team-eng", "key": "ENG" },
-        "assignee": { "id": "usr-1", "name": "Alex Kim", "displayName": "Alex Kim" },
-        "cycle": { "id": "cyc-14", "number": 14, "name": "Cycle 14" },
-        "project": { "id": "proj-1", "name": "Offline Sync" },
-        "parent": null,
-        "labels": { "nodes": [{ "id": "lbl-1", "name": "perf" }] }
-    })
-}
+use serde_json::json;
 
 #[tokio::test]
 async fn auth_headers_personal_api_key_raw_vs_oauth_bearer_and_rate_limits() {

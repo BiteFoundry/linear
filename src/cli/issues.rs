@@ -92,6 +92,7 @@ async fn cmd_create(
         parent: None,
         labels: args.labels,
         estimate: args.estimate,
+        due_date: None,
     };
     let created = service.create_issue(&req).await?;
     if out.json {
@@ -121,6 +122,7 @@ async fn cmd_update(
         parent: args.parent,
         labels: None,
         estimate: args.estimate,
+        due_date: None,
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {

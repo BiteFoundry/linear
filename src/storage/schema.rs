@@ -7,7 +7,7 @@ use rusqlite::{Connection, Transaction};
 /// Name of the FTS5 virtual table indexing Linear issues.
 pub const ISSUES_FTS_TABLE: &str = "issues_fts";
 
-const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1)];
+const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1), (2, migrate_v2)];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
 pub fn migrate_and_ensure_fts(conn: &mut Connection) -> Result<FtsTokenizer> {
@@ -145,4 +145,58 @@ fn migrate_v1(tx: &Transaction<'_>) -> Result<()> {
     )
     .context("Failed to execute Linear SQLite v1 schema migration")?;
     Ok(())
+}
+
+fn migrate_v2(tx: &Transaction<'_>) -> Result<()> {
+    // Issues cached by v1 lack the new columns, and the delta sync only refetches issues
+    // updated after its cursor, so the cursor is dropped to refill them on the next sync.
+    tx.execute_batch(
+        r#"
+        ALTER TABLE issues ADD COLUMN due_date TEXT;
+        ALTER TABLE issues ADD COLUMN branch_name TEXT;
+        ALTER TABLE issues ADD COLUMN sort_order REAL NOT NULL DEFAULT 0.0;
+        DELETE FROM sync_cursors WHERE key = 'issues_updated_at';
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v2 schema migration")?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn v1_cache_upgrades_to_v2_keeping_issues_and_forcing_a_full_resync() {
+        let mut conn = Connection::open_in_memory().expect("open");
+        run_migrations(&mut conn, &[(1, migrate_v1)]).expect("v1");
+        conn.execute_batch(
+            r#"
+            INSERT INTO issues (id, identifier, identifier_lower, title, state_id, state_name,
+                state_type, team_id, team_key, created_at, updated_at)
+            VALUES ('iss-1', 'ENG-1', 'eng-1', 'Kept', 'st-1', 'Todo', 'unstarted', 'team-1',
+                'ENG', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
+            INSERT INTO sync_cursors (key, value, updated_at)
+            VALUES ('issues_updated_at', '2026-11-02T00:00:00Z', '2026-11-02T00:00:00Z');
+            "#,
+        )
+        .expect("seed v1 rows");
+
+        migrate_and_ensure_fts(&mut conn).expect("v2");
+
+        let (title, due_date, sort_order): (String, Option<String>, f64) = conn
+            .query_row(
+                "SELECT title, due_date, sort_order FROM issues WHERE id = 'iss-1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .expect("issue survives");
+        assert_eq!(title, "Kept");
+        assert_eq!(due_date, None);
+        assert!(sort_order.abs() < f64::EPSILON);
+        let cursors: i64 = conn
+            .query_row("SELECT COUNT(*) FROM sync_cursors", [], |r| r.get(0))
+            .expect("count");
+        assert_eq!(cursors, 0);
+    }
 }

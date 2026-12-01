@@ -190,3 +190,21 @@ pub fn validate_priority(priority: i32) -> Result<i32> {
         .into())
     }
 }
+
+/// Validates a due date given as `YYYY-MM-DD`. `none` (or an empty string) asks to clear the
+/// date and comes back as an empty string; `None` means the caller did not mention it.
+pub fn parse_due_date(spec: Option<&str>) -> Result<Option<String>> {
+    let Some(raw) = spec.map(str::trim) else {
+        return Ok(None);
+    };
+    if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
+        return Ok(Some(String::new()));
+    }
+    match chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+        Ok(date) => Ok(Some(date.format("%Y-%m-%d").to_string())),
+        Err(_) => Err(CodedError::invalid_argument(format!(
+            "due date must be YYYY-MM-DD or `none`, got `{raw}`"
+        ))
+        .into()),
+    }
+}

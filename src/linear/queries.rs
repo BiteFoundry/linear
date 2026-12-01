@@ -97,6 +97,9 @@ pub const ISSUE_FIELDS: &str = r#"
   archivedAt
   createdAt
   updatedAt
+  dueDate
+  branchName
+  sortOrder
   state { id name type }
   team { id key }
   assignee { id name displayName }

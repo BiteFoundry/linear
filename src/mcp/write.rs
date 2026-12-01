@@ -71,6 +71,7 @@ async fn tool_create_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         parent: args.optional_str("parent")?,
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
+        due_date: None,
     };
     let issue = service
         .create_issue(&req)
@@ -105,6 +106,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         parent: args.optional_str("parent")?,
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
+        due_date: None,
     };
     if req.is_empty() {
         return Err(McpError::invalid_params(

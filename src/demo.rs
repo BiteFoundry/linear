@@ -495,6 +495,9 @@ fn build_issue(s: &DemoIssueSpec) -> LinearIssue {
         archived: false,
         created_at: "2026-11-24T09:00:00Z".into(),
         updated_at: s.updated_at.into(),
+        due_date: None,
+        branch_name: Some(format!("demo/{}", s.identifier.to_ascii_lowercase())),
+        sort_order: 0.0,
     }
 }
 

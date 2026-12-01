@@ -36,6 +36,7 @@ pub async fn create_issue_handler(
         parent: body.parent,
         labels: body.labels,
         estimate: body.estimate,
+        due_date: None,
     };
     let issue = state
         .service
@@ -70,6 +71,7 @@ pub async fn patch_issue_handler(
         parent: body.parent,
         labels: body.labels,
         estimate: body.estimate,
+        due_date: None,
     };
     let issue = state
         .service

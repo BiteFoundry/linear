@@ -15,7 +15,7 @@ pub(crate) const ISSUE_SELECT_COLS: &str = "
     assignee_id, assignee_name, cycle_id, cycle_name,
     project_id, project_name, parent_id, parent_identifier,
     label_ids_json, label_names_json, url, archived,
-    created_at, updated_at
+    created_at, updated_at, due_date, branch_name, sort_order
 ";
 
 impl Storage {
@@ -37,14 +37,14 @@ impl Storage {
                     assignee_id, assignee_name, cycle_id, cycle_name,
                     project_id, project_name, parent_id, parent_identifier,
                     label_ids_json, label_names_json, url, archived,
-                    created_at, updated_at
+                    created_at, updated_at, due_date, branch_name, sort_order
                 ) VALUES (
                     ?1, ?2, ?3, ?4, ?5, ?6, ?7,
                     ?8, ?9, ?10, ?11, ?12,
                     ?13, ?14, ?15, ?16,
                     ?17, ?18, ?19, ?20,
                     ?21, ?22, ?23, ?24,
-                    ?25, ?26
+                    ?25, ?26, ?27, ?28, ?29
                 )
                 ON CONFLICT(id) DO UPDATE SET
                     identifier = excluded.identifier,
@@ -71,7 +71,10 @@ impl Storage {
                     url = excluded.url,
                     archived = excluded.archived,
                     created_at = excluded.created_at,
-                    updated_at = excluded.updated_at",
+                    updated_at = excluded.updated_at,
+                    due_date = excluded.due_date,
+                    branch_name = excluded.branch_name,
+                    sort_order = excluded.sort_order",
             )?;
 
             for issue in issues {
@@ -106,6 +109,9 @@ impl Storage {
                     i32::from(issue.archived),
                     issue.created_at,
                     issue.updated_at,
+                    issue.due_date,
+                    issue.branch_name,
+                    issue.sort_order,
                 ])?;
                 refresh_issue_fts(&tx, issue)?;
             }
@@ -269,14 +275,14 @@ impl Storage {
         Ok(usize::try_from(count).unwrap_or(0))
     }
 
-    /// Marks an issue archived locally in SQLite and updates FTS.
-    pub fn mark_issue_archived(&self, id_or_identifier: &str) -> Result<bool> {
+    /// Sets the archived flag of a cached issue; returns whether a row matched.
+    pub fn set_issue_archived(&self, id_or_identifier: &str, archived: bool) -> Result<bool> {
         let mut conn = self.pool.write_conn();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let key = id_or_identifier.trim();
         let changed = tx.execute(
-            "UPDATE issues SET archived = 1 WHERE id = ?1 OR identifier_lower = ?2",
-            params![key, key.to_ascii_lowercase()],
+            "UPDATE issues SET archived = ?3 WHERE id = ?1 OR identifier_lower = ?2",
+            params![key, key.to_ascii_lowercase(), i32::from(archived)],
         )?;
         tx.commit()?;
         Ok(changed > 0)
@@ -316,6 +322,9 @@ pub(crate) fn map_issue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearI
         archived: row.get::<_, i32>(22)? != 0,
         created_at: row.get(23)?,
         updated_at: row.get(24)?,
+        due_date: row.get(25)?,
+        branch_name: row.get(26)?,
+        sort_order: row.get(27)?,
     })
 }
 
