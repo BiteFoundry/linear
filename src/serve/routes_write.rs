@@ -15,7 +15,7 @@ use super::{
     types::{map_domain_error, AddCommentBody, CreateIssueBody, UpdateIssueBody},
     ApiState,
 };
-use crate::service::{CreateIssueRequest, UpdateIssueRequest};
+use crate::service::CreateIssueRequest;
 
 /// `POST /api/v1/issues`
 pub async fn create_issue_handler(
@@ -36,7 +36,7 @@ pub async fn create_issue_handler(
         parent: body.parent,
         labels: body.labels,
         estimate: body.estimate,
-        due_date: None,
+        due_date: body.due_date,
     };
     let issue = state
         .service
@@ -60,22 +60,9 @@ pub async fn patch_issue_handler(
     Json(body): Json<UpdateIssueBody>,
 ) -> Result<Json<Value>, ApiError> {
     require_json_content_type(&headers)?;
-    let req = UpdateIssueRequest {
-        title: body.title,
-        description: body.description,
-        state: body.state,
-        priority: body.priority,
-        assignee: body.assignee,
-        cycle: body.cycle,
-        project: body.project,
-        parent: body.parent,
-        labels: body.labels,
-        estimate: body.estimate,
-        due_date: None,
-    };
     let issue = state
         .service
-        .update_issue(&id, &req)
+        .update_issue(&id, &body.into())
         .await
         .map_err(map_domain_error)?;
     Ok(Json(json!({

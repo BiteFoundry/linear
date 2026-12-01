@@ -93,12 +93,37 @@ linear serve --host 127.0.0.1 --port 8794
 | `GET` | `/api/v1/states` | Bearer | List workflow states (`?team=ENG`). |
 | `GET` | `/api/v1/cycles` | Bearer | List sprint cycles (`?team=ENG`). |
 | `GET` | `/api/v1/projects` | Bearer | List workspace projects. |
+| `POST` | `/api/v1/projects` | Bearer | Create a project (`{"name", "teams": ["ENG"], "status", "lead", "target_date", ...}`). |
+| `GET` | `/api/v1/projects/{id}` | Bearer | Project detail with milestones and recent status updates. |
+| `PATCH` | `/api/v1/projects/{id}` | Bearer | Update a project (`"none"` clears the lead or a date). |
+| `GET` | `/api/v1/projects/{id}/updates` | Bearer | List a project's status updates, newest first. |
+| `POST` | `/api/v1/projects/{id}/updates` | Bearer | Post a status update (`{"body": "...", "health": "on_track"}`). |
 | `GET` | `/api/v1/labels` | Bearer | List labels (`?team=ENG`). |
 | `GET` | `/api/v1/rate-limit` | Bearer | Latest observed Linear API rate-limit headers. |
 | `GET` | `/api/v1/issues` | Bearer | List or search issues (`?team=&state=&cycle=&project=&priority=&q=&limit=`). |
-| `GET` | `/api/v1/issues/{id}` | Bearer | Get issue detail with comments and sub-issues. |
-| `POST` | `/api/v1/issues` | Bearer | Create a new issue (`Content-Type: application/json`). |
-| `PATCH` | `/api/v1/issues/{id}` | Bearer | Update an existing issue (`Content-Type: application/json`). |
+| `GET` | `/api/v1/issues/{id}` | Bearer | Get issue detail with comments, sub-issues, relations, attachments, and reactions (`?refresh=true` re-reads it from Linear). |
+| `POST` | `/api/v1/issues` | Bearer | Create a new issue (`Content-Type: application/json`; accepts `parent` and `due_date`). |
+| `PATCH` | `/api/v1/issues/{id}` | Bearer | Update an existing issue (`Content-Type: application/json`; `"due_date": "none"` clears the date). |
+| `POST` | `/api/v1/issues/batch` | Bearer | Apply the same change to several issues (`{"ids": ["ENG-1", "ENG-2"], "state": "Done"}`). |
 | `POST` | `/api/v1/issues/{id}/comments` | Bearer | Add a Markdown comment (`{"body": "..."}`). |
 | `POST` | `/api/v1/issues/{id}/archive` | Bearer | Archive an issue. |
+| `POST` | `/api/v1/issues/{id}/unarchive` | Bearer | Restore an archived issue. |
+| `GET` | `/api/v1/issues/{id}/relations` | Bearer | List an issue's relations. |
+| `POST` | `/api/v1/issues/{id}/relations` | Bearer | Link to another issue (`{"kind": "blocks", "other": "ENG-2"}`; kinds: `blocks`, `blocked_by`, `duplicate_of`, `duplicated_by`, `related`). |
+| `DELETE` | `/api/v1/issues/{id}/relations/{relation_id}` | Bearer | Remove a relation. |
+| `GET` | `/api/v1/issues/{id}/attachments` | Bearer | List an issue's link attachments. |
+| `POST` | `/api/v1/issues/{id}/attachments` | Bearer | Attach a web link (`{"url": "https://...", "title": "..."}`). |
+| `DELETE` | `/api/v1/issues/{id}/attachments/{attachment_id}` | Bearer | Remove an attachment. |
+| `POST` | `/api/v1/issues/{id}/reactions` | Bearer | Add an emoji reaction (`{"emoji": "+1"}`). |
+| `GET` | `/api/v1/inbox` | Bearer | List notifications (`?unread=true&snoozed=true&refresh=true`). |
+| `PATCH` | `/api/v1/inbox/{id}` | Bearer | Mark read or unread (`{"read": true}`), snooze (`{"snoozed_until": "<RFC 3339>"}`) or unsnooze (`null`). |
+| `POST` | `/api/v1/inbox/{id}/archive` | Bearer | Archive a notification. |
+| `GET` | `/api/v1/documents` | Bearer | List documents without content (`?project=`), or search them (`?q=&limit=`). |
+| `POST` | `/api/v1/documents` | Bearer | Create a document in a project (`{"title", "project", "content"}`). |
+| `GET` | `/api/v1/documents/{id}` | Bearer | Get a document with its Markdown content (`?refresh=true`). |
+| `PATCH` | `/api/v1/documents/{id}` | Bearer | Change a document's title or replace its content. |
+| `GET` | `/api/v1/initiatives` | Bearer | List initiatives. |
+| `GET` | `/api/v1/initiatives/{id}` | Bearer | Get an initiative with the projects it groups. |
+| `GET` | `/api/v1/views` | Bearer | List saved views. |
+| `GET` | `/api/v1/views/{id}/issues` | Bearer | List the issues a saved view selects (`?refresh=true`). |
 | `POST` | `/api/v1/sync` | Bearer | Trigger metadata bootstrap + incremental delta sync. |

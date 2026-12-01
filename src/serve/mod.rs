@@ -7,28 +7,40 @@
 //! - `GET  /api/v1/teams`
 //! - `GET  /api/v1/states`
 //! - `GET  /api/v1/cycles`
-//! - `GET  /api/v1/projects`
 //! - `GET  /api/v1/labels`
 //! - `GET  /api/v1/rate-limit`
-//! - `GET  /api/v1/issues`, `POST /api/v1/issues`
+//! - `GET  /api/v1/issues`, `POST /api/v1/issues`, `POST /api/v1/issues/batch`
 //! - `GET  /api/v1/issues/{id}`, `PATCH /api/v1/issues/{id}`
-//! - `POST /api/v1/issues/{id}/comments`
-//! - `POST /api/v1/issues/{id}/archive`
+//! - `POST /api/v1/issues/{id}/comments`, `/archive`, `/unarchive`, `/reactions`
+//! - `GET`/`POST /api/v1/issues/{id}/relations`, `DELETE .../relations/{relation_id}`
+//! - `GET`/`POST /api/v1/issues/{id}/attachments`, `DELETE .../attachments/{attachment_id}`
+//! - `GET  /api/v1/inbox`, `PATCH /api/v1/inbox/{id}`, `POST /api/v1/inbox/{id}/archive`
+//! - `GET`/`POST /api/v1/projects`, `GET`/`PATCH /api/v1/projects/{id}`
+//! - `GET`/`POST /api/v1/projects/{id}/updates`
+//! - `GET`/`POST /api/v1/documents`, `GET`/`PATCH /api/v1/documents/{id}`
+//! - `GET  /api/v1/initiatives`, `GET /api/v1/initiatives/{id}`
+//! - `GET  /api/v1/views`, `GET /api/v1/views/{id}/issues`
 //! - `POST /api/v1/sync`
 
+pub mod routes_inbox;
+pub mod routes_issue_extras;
+pub mod routes_knowledge;
+pub mod routes_projects;
 pub mod routes_read;
 pub mod routes_write;
 pub mod types;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_v02;
 
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use axum::{
     http::StatusCode,
-    routing::{get, post},
+    routing::{delete, get, patch, post},
     Router,
 };
 pub use bitefoundry_serve::{generate_session_token, ApiError, ServeAuth};
@@ -154,7 +166,6 @@ fn build_inner_router(state: Arc<ApiState>) -> Router {
         .route("/api/v1/teams", get(routes_read::teams_handler))
         .route("/api/v1/states", get(routes_read::states_handler))
         .route("/api/v1/cycles", get(routes_read::cycles_handler))
-        .route("/api/v1/projects", get(routes_read::projects_handler))
         .route("/api/v1/labels", get(routes_read::labels_handler))
         .route("/api/v1/rate-limit", get(routes_read::rate_limit_handler))
         .route(
@@ -174,7 +185,84 @@ fn build_inner_router(state: Arc<ApiState>) -> Router {
             post(routes_write::archive_issue_handler),
         )
         .route("/api/v1/sync", post(routes_write::sync_handler))
+        .merge(issue_extra_routes())
+        .merge(workspace_routes())
         .with_state(state)
+}
+
+/// Relations, attachments, reactions, batch update, and unarchive under `/api/v1/issues`.
+fn issue_extra_routes() -> Router<Arc<ApiState>> {
+    use routes_issue_extras as extras;
+    Router::new()
+        .route("/api/v1/issues/batch", post(extras::batch_update_handler))
+        .route(
+            "/api/v1/issues/{id}/unarchive",
+            post(extras::unarchive_issue_handler),
+        )
+        .route(
+            "/api/v1/issues/{id}/relations",
+            get(extras::list_relations_handler).post(extras::link_handler),
+        )
+        .route(
+            "/api/v1/issues/{id}/relations/{relation_id}",
+            delete(extras::unlink_handler),
+        )
+        .route(
+            "/api/v1/issues/{id}/attachments",
+            get(extras::list_attachments_handler).post(extras::attach_handler),
+        )
+        .route(
+            "/api/v1/issues/{id}/attachments/{attachment_id}",
+            delete(extras::remove_attachment_handler),
+        )
+        .route("/api/v1/issues/{id}/reactions", post(extras::react_handler))
+}
+
+/// Inbox, projects, documents, initiatives, and saved views.
+fn workspace_routes() -> Router<Arc<ApiState>> {
+    use routes_inbox as inbox;
+    use routes_knowledge as knowledge;
+    use routes_projects as projects;
+    Router::new()
+        .route("/api/v1/inbox", get(inbox::list_inbox_handler))
+        .route(
+            "/api/v1/inbox/{id}",
+            patch(inbox::patch_notification_handler),
+        )
+        .route(
+            "/api/v1/inbox/{id}/archive",
+            post(inbox::archive_notification_handler),
+        )
+        .route(
+            "/api/v1/projects",
+            get(routes_read::projects_handler).post(projects::create_project_handler),
+        )
+        .route(
+            "/api/v1/projects/{id}",
+            get(projects::get_project_handler).patch(projects::patch_project_handler),
+        )
+        .route(
+            "/api/v1/projects/{id}/updates",
+            get(projects::list_project_updates_handler).post(projects::post_project_update_handler),
+        )
+        .route(
+            "/api/v1/documents",
+            get(knowledge::list_documents_handler).post(knowledge::create_document_handler),
+        )
+        .route(
+            "/api/v1/documents/{id}",
+            get(knowledge::get_document_handler).patch(knowledge::patch_document_handler),
+        )
+        .route("/api/v1/initiatives", get(projects::initiatives_handler))
+        .route(
+            "/api/v1/initiatives/{id}",
+            get(projects::get_initiative_handler),
+        )
+        .route("/api/v1/views", get(knowledge::views_handler))
+        .route(
+            "/api/v1/views/{id}/issues",
+            get(knowledge::view_issues_handler),
+        )
 }
 
 /// Builds the hardened Axum router with default loopback-only DNS-rebinding & CSRF guards.

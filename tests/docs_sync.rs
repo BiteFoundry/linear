@@ -271,3 +271,32 @@ fn invariant_4_package_versions_match_across_manifests() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Invariant 5: HTTP routes <-> docs/MCP.md
+// ---------------------------------------------------------------------------
+
+#[test]
+fn invariant_5_http_routes_are_documented_in_docs_mcp() {
+    let router_src = read_doc("src/serve/mod.rs");
+    let documented = parse_markdown_table_column(&read_doc("docs/MCP.md"), "### Endpoints", 2);
+
+    // Every `.route("<path>", ...)` in the router, wherever rustfmt put the path.
+    let routes: BTreeSet<String> = router_src
+        .split(".route(")
+        .skip(1)
+        .filter_map(|rest| {
+            let path = rest.trim_start().strip_prefix('"')?;
+            Some(path[..path.find('"')?].to_string())
+        })
+        .collect();
+    assert!(
+        routes.len() >= 30,
+        "expected >= 30 HTTP routes, found {}",
+        routes.len()
+    );
+    assert_eq!(
+        routes, documented,
+        "HTTP routes drifted between src/serve/mod.rs and the docs/MCP.md endpoint table"
+    );
+}

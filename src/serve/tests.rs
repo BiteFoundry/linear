@@ -3,9 +3,9 @@ use serde_json::{json, Value};
 
 use super::*;
 
-struct TestServer {
-    base_url: String,
-    client: reqwest::Client,
+pub(super) struct TestServer {
+    pub(super) base_url: String,
+    pub(super) client: reqwest::Client,
     handle: tokio::task::JoinHandle<()>,
 }
 
@@ -15,7 +15,7 @@ impl Drop for TestServer {
     }
 }
 
-async fn spawn_demo_server(token: Option<&str>, policy: ServePolicy) -> TestServer {
+pub(super) async fn spawn_demo_server(token: Option<&str>, policy: ServePolicy) -> TestServer {
     let service = LinearService::demo().expect("demo service");
     let state = Arc::new(ApiState {
         service,
