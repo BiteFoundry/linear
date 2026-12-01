@@ -12,10 +12,11 @@ mod tests;
 
 use std::{fmt, io::IsTerminal, sync::Arc, time::Duration};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use bitefoundry_auth::{
     ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenStore,
 };
+use bitefoundry_runtime::tls::{client_builder, ExtraCaConfig};
 use serde::{Deserialize, Serialize};
 
 use crate::{config::AppConfig, models::CodedError};
@@ -28,6 +29,8 @@ pub const DISABLE_KEYRING_ENV: &str = "LINEAR_DISABLE_KEYRING";
 pub const API_KEY_ENV: &str = "LINEAR_API_KEY";
 /// Linear Personal API key prefix.
 pub const PERSONAL_API_KEY_PREFIX: &str = "lin_api_";
+/// Stored OAuth access tokens are renewed once they are this close to expiring.
+const OAUTH_REFRESH_LEEWAY_SECS: i64 = 300;
 
 /// Authentication credential kind determining how the `Authorization` header is formatted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +49,9 @@ pub struct LinearCredentials {
     pub refresh_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<i64>,
+    /// OAuth client the token pair was issued to; required to refresh it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oauth_client_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub viewer_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -64,6 +70,7 @@ impl fmt::Debug for LinearCredentials {
                 &self.refresh_token.as_ref().map(|_| "[REDACTED]"),
             )
             .field("expires_at", &self.expires_at)
+            .field("oauth_client_id", &self.oauth_client_id)
             .field("viewer_id", &self.viewer_id)
             .field("viewer_email", &self.viewer_email)
             .field("org_name", &self.org_name)
@@ -79,6 +86,7 @@ impl LinearCredentials {
             kind: LinearAuthKind::PersonalApiKey,
             refresh_token: None,
             expires_at: None,
+            oauth_client_id: None,
             viewer_id: None,
             viewer_email: None,
             org_name: None,
@@ -98,10 +106,30 @@ impl LinearCredentials {
             kind,
             refresh_token,
             expires_at,
+            oauth_client_id: None,
             viewer_id: None,
             viewer_email: None,
             org_name: None,
         }
+    }
+
+    /// Records the OAuth client the token pair was issued to, enabling automatic refresh.
+    pub fn with_oauth_client_id(mut self, client_id: impl Into<String>) -> Self {
+        self.oauth_client_id = Some(client_id.into());
+        self
+    }
+
+    /// Returns `(client_id, refresh_token)` when these OAuth credentials should be renewed now.
+    fn due_refresh_grant(&self, now_unix: i64) -> Option<(&str, &str)> {
+        if self.kind != LinearAuthKind::OAuthBearer
+            || self.expires_at? > now_unix.saturating_add(OAUTH_REFRESH_LEEWAY_SECS)
+        {
+            return None;
+        }
+        Some((
+            self.oauth_client_id.as_deref()?,
+            self.refresh_token.as_deref()?,
+        ))
     }
 
     /// Formats the exact HTTP `Authorization` header value required by Linear.
@@ -143,6 +171,9 @@ pub struct LinearAuthManager {
     broker: ExternalTokenBroker,
     api_key_override: Option<String>,
     use_process_env: bool,
+    tls: ExtraCaConfig,
+    oauth_token_url: String,
+    refresh_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl LinearAuthManager {
@@ -165,10 +196,8 @@ impl LinearAuthManager {
             .with_token_file_override(cfg.token_file.clone())
             .with_refresh_cmd_override(cfg.token_refresh_cmd.clone());
         Self {
-            store,
-            broker,
-            api_key_override: None,
-            use_process_env: true,
+            tls: cfg.tls_extra_ca_config(),
+            ..Self::with_store(store, broker, true)
         }
     }
 
@@ -183,7 +212,16 @@ impl LinearAuthManager {
             broker,
             api_key_override: None,
             use_process_env,
+            tls: ExtraCaConfig::new(crate::config::EXTRA_CA_ENV_VAR),
+            oauth_token_url: oauth::LINEAR_OAUTH_TOKEN_URL.to_string(),
+            refresh_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
+    }
+
+    /// Overrides the OAuth token endpoint used to refresh stored credentials (tests, proxies).
+    pub fn with_oauth_token_url(mut self, token_url: impl Into<String>) -> Self {
+        self.oauth_token_url = token_url.into();
+        self
     }
 
     /// Sets an explicit API key override (takes highest precedence over env/broker/store).
@@ -197,7 +235,8 @@ impl LinearAuthManager {
     /// Resolves credentials in strict priority order:
     /// 1. Explicit override / `LINEAR_API_KEY`
     /// 2. `ExternalTokenBroker` (`LINEAR_ACCESS_TOKEN`, `LINEAR_TOKEN_FILE`, `LINEAR_TOKEN_REFRESH_CMD`)
-    /// 3. `KeyringTokenStore` (`bitefoundry-linear`)
+    /// 3. `KeyringTokenStore` (`bitefoundry-linear`); OAuth tokens close to expiry are refreshed
+    ///    and the rotated pair is saved back
     ///
     /// Returns [`CodedError::NotAuthenticated`] when no credentials are available.
     pub async fn resolve_credentials(&self) -> Result<ResolvedCredentials> {
@@ -235,7 +274,7 @@ impl LinearAuthManager {
         if let Some(stored) = self.store.load()? {
             if !stored.token.trim().is_empty() {
                 return Ok(ResolvedCredentials {
-                    credentials: stored,
+                    credentials: self.refresh_stored_if_due(stored).await?,
                     source: CredentialSource::KeyringStore,
                 });
             }
@@ -263,6 +302,46 @@ impl LinearAuthManager {
     /// Clears persisted credentials from the token store.
     pub fn clear_credentials(&self) -> Result<()> {
         self.store.clear()
+    }
+
+    /// Renews stored OAuth credentials that are about to expire and persists the rotated pair.
+    async fn refresh_stored_if_due(&self, stored: LinearCredentials) -> Result<LinearCredentials> {
+        let now = chrono::Utc::now().timestamp();
+        if stored.due_refresh_grant(now).is_none() {
+            return Ok(stored);
+        }
+
+        let _guard = self.refresh_lock.lock().await;
+        // A concurrent request may have refreshed while this one waited for the lock.
+        let current = self.store.load()?.unwrap_or(stored);
+        let Some((client_id, refresh_token)) = current.due_refresh_grant(now) else {
+            return Ok(current);
+        };
+
+        let http = client_builder(&self.tls)?
+            .timeout(Duration::from_secs(30))
+            .build()
+            .context("Failed to construct OAuth HTTP client")?;
+        match oauth::refresh_access_token(&http, &self.oauth_token_url, client_id, refresh_token)
+            .await
+        {
+            Ok(mut refreshed) => {
+                if refreshed.refresh_token.is_none() {
+                    refreshed.refresh_token.clone_from(&current.refresh_token);
+                }
+                refreshed.viewer_id.clone_from(&current.viewer_id);
+                refreshed.viewer_email.clone_from(&current.viewer_email);
+                refreshed.org_name.clone_from(&current.org_name);
+                self.store.save(&refreshed)?;
+                Ok(refreshed)
+            }
+            // The access token still works for a few minutes: keep going and retry next call.
+            Err(err) if current.expires_at.is_some_and(|at| at > now) => {
+                tracing::warn!(error = %err, "Linear OAuth token refresh failed; using current token");
+                Ok(current)
+            }
+            Err(err) => Err(err),
+        }
     }
 
     async fn resolve_external_broker(&self) -> Result<Option<LinearCredentials>> {
@@ -328,6 +407,7 @@ fn external_to_linear_creds(
         kind,
         refresh_token: resolved.refresh_token.clone(),
         expires_at: resolved.expires_at_unix,
+        oauth_client_id: None,
         viewer_id: None,
         viewer_email: None,
         org_name: None,

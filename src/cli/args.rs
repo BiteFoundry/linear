@@ -273,10 +273,11 @@ pub struct LoginArgs {
     /// Read the Linear Personal API key from stdin (non-interactive safe).
     #[arg(long)]
     pub api_key_stdin: bool,
-    /// Authenticate via OAuth 2.0 PKCE loopback browser flow (interactive TTY only).
+    /// Sign in with one click in your browser (OAuth 2.0 PKCE; interactive TTY only).
     #[arg(long)]
     pub oauth: bool,
-    /// OAuth 2.0 client ID override (falls back to LINEAR_OAUTH_CLIENT_ID / config.toml).
+    /// Use your own Linear OAuth app instead of the built-in one (also LINEAR_OAUTH_CLIENT_ID /
+    /// config.toml). It must register http://127.0.0.1:8795-8797/callback as redirect URIs.
     #[arg(long)]
     pub client_id: Option<String>,
 }

@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use bitefoundry_auth::{ExternalTokenBroker, ExternalTokenConfig, MemoryTokenStore};
+use bitefoundry_auth::{ExternalTokenBroker, ExternalTokenConfig, MemoryTokenStore, TokenStore};
 use linear_cli::{
     auth::{LinearAuthManager, LinearCredentials},
     config::AppConfig,
@@ -30,6 +30,7 @@ use tokio::{
 struct RecordedRequest {
     auth_header: Option<String>,
     body: Value,
+    raw_body: String,
 }
 
 #[derive(Debug, Clone)]
@@ -147,6 +148,7 @@ async fn handle_http_conn(
     let req = RecordedRequest {
         auth_header: headers.get("authorization").cloned(),
         body: body_json,
+        raw_body: String::from_utf8_lossy(body_bytes).into_owned(),
     };
     recorded.lock().expect("lock recorded").push(req.clone());
 
@@ -154,6 +156,7 @@ async fn handle_http_conn(
     let payload = serde_json::to_vec(&resp.body).expect("serialize mock response");
     let status_text = match resp.status {
         200 => "200 OK",
+        400 => "400 Bad Request",
         401 => "401 Unauthorized",
         403 => "403 Forbidden",
         429 => "429 Too Many Requests",
@@ -696,4 +699,103 @@ async fn daemon_host_and_client_ipc_round_trip() {
         .expect("daemon shutdown timeout")
         .expect("daemon join");
     host_res.expect("daemon exited cleanly");
+}
+
+fn oauth_auth_with_stored(
+    token_url: &str,
+    creds: LinearCredentials,
+) -> (LinearAuthManager, Arc<MemoryTokenStore<LinearCredentials>>) {
+    let store = Arc::new(MemoryTokenStore::with_value(creds));
+    let broker = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR_E2E_UNUSED"));
+    let auth =
+        LinearAuthManager::with_store(store.clone(), broker, false).with_oauth_token_url(token_url);
+    (auth, store)
+}
+
+#[tokio::test]
+async fn expired_oauth_token_is_refreshed_rotated_and_persisted() {
+    let server = MockGraphQlServer::start(Arc::new(|_req| {
+        MockResponse::ok(json!({
+            "access_token": "new_access",
+            "token_type": "Bearer",
+            "expires_in": 86399,
+            "scope": "read write",
+            "refresh_token": "new_refresh",
+        }))
+    }))
+    .await;
+
+    let now = chrono::Utc::now().timestamp();
+    let mut stored = LinearCredentials::oauth_bearer(
+        "old_access",
+        Some("old_refresh".to_string()),
+        Some(now - 10),
+    )
+    .with_oauth_client_id("client-abc");
+    stored.viewer_email = Some("alex@acme.dev".to_string());
+    let (auth, store) = oauth_auth_with_stored(&server.endpoint, stored);
+
+    let resolved = auth.resolve_credentials().await.expect("refreshed creds");
+    assert_eq!(
+        resolved.credentials.authorization_header(),
+        "Bearer new_access"
+    );
+
+    let saved = store.load().expect("load store").expect("saved creds");
+    assert_eq!(saved.token, "new_access");
+    assert_eq!(saved.refresh_token.as_deref(), Some("new_refresh"));
+    assert_eq!(saved.oauth_client_id.as_deref(), Some("client-abc"));
+    assert_eq!(saved.viewer_email.as_deref(), Some("alex@acme.dev"));
+    assert!(saved.expires_at.is_some_and(|at| at > now + 80_000));
+
+    // The fresh token is reused: resolving again must not hit the token endpoint.
+    auth.resolve_credentials().await.expect("cached creds");
+    let requests = server.requests();
+    assert_eq!(requests.len(), 1);
+    assert!(requests[0].auth_header.is_none());
+    for pair in [
+        "grant_type=refresh_token",
+        "client_id=client-abc",
+        "refresh_token=old_refresh",
+    ] {
+        assert!(requests[0].raw_body.contains(pair), "missing {pair}");
+    }
+}
+
+#[tokio::test]
+async fn rejected_oauth_refresh_demands_sign_in_only_once_the_token_has_expired() {
+    let server = MockGraphQlServer::start(Arc::new(|_req| MockResponse {
+        status: 400,
+        headers: Vec::new(),
+        body: json!({ "error": "invalid_grant" }),
+    }))
+    .await;
+    let now = chrono::Utc::now().timestamp();
+    let oauth_creds = |expires_at| {
+        LinearCredentials::oauth_bearer("old_access", Some("dead_refresh".to_string()), expires_at)
+            .with_oauth_client_id("client-abc")
+    };
+
+    let (expired, _) = oauth_auth_with_stored(&server.endpoint, oauth_creds(Some(now - 10)));
+    let err = expired
+        .resolve_credentials()
+        .await
+        .expect_err("expired session must fail");
+    assert_eq!(
+        err.downcast_ref::<CodedError>().expect("CodedError").code(),
+        "not_authenticated"
+    );
+
+    // Still valid for a minute: keep using the current token instead of failing early.
+    let (expiring, _) = oauth_auth_with_stored(&server.endpoint, oauth_creds(Some(now + 60)));
+    let resolved = expiring.resolve_credentials().await.expect("current creds");
+    assert_eq!(
+        resolved.credentials.authorization_header(),
+        "Bearer old_access"
+    );
+
+    // Tokens without an expiry (external or legacy) are never refreshed.
+    let (no_expiry, _) = oauth_auth_with_stored(&server.endpoint, oauth_creds(None));
+    no_expiry.resolve_credentials().await.expect("stored creds");
+    assert_eq!(server.requests().len(), 2);
 }

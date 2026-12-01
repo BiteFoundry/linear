@@ -70,10 +70,11 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
     let screen = buffer_to_text(&buf);
 
     assert!(screen.contains("Sign in to Linear"));
-    assert!(screen.contains("linear.app/settings/api"));
+    assert!(screen.contains("[ Open Security & access (^O) ]"));
     assert!(screen.contains("[ Sign In (Enter) ]"));
     assert!(screen.contains("linear login --api-key lin_api_..."));
-    assert!(screen.contains("linear login --oauth --client-id <CLIENT_ID>"));
+    assert!(screen.contains("[ Sign in with Linear (Browser) ]"));
+    assert!(screen.contains("linear login --oauth"));
     assert!(screen.contains("export LINEAR_API_KEY=lin_api_..."));
     assert!(
         !screen.contains("Launch Offline Demo"),
@@ -90,14 +91,56 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
     press_key(&mut state, KeyCode::Char('u'), KeyModifiers::CONTROL);
     assert!(state.onboarding_api_key.is_empty());
 
-    // Pressing Enter with empty input sets an inline error and never launches demo mode.
+    // Pressing Enter with empty input starts the browser sign-in and never launches demo mode.
     press_key(&mut state, KeyCode::Enter, KeyModifiers::NONE);
     assert!(!state.demo_mode);
-    assert!(!state.onboarding_submitting);
-    assert!(state.onboarding_error.is_some());
-    assert!(state.take_effects().is_empty());
+    assert!(state.onboarding_browser_pending);
+    assert!(matches!(
+        state.take_effects().as_slice(),
+        [UiEffect::StartBrowserLogin]
+    ));
+    let pending_buf = draw_to_buffer(&mut state, 120, 36);
+    assert!(buffer_to_text(&pending_buf).contains("Waiting for approval in your browser..."));
 
-    // Clicking the API key settings button emits OpenUrl("https://linear.app/settings/api").
+    // Esc cancels the wait instead of quitting, so the user can retry or paste an API key.
+    press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(!state.should_quit);
+    assert!(!state.onboarding_submitting);
+    assert!(!state.onboarding_browser_pending);
+
+    // Clicking the browser button starts it again; a failure shows inline and re-enables input.
+    let browser_rect = state
+        .hitmap
+        .find_rect(|t| *t == HitTarget::Button(ButtonId::SignInWithBrowser))
+        .expect("SignInWithBrowser button hit target");
+    let _ = handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: browser_rect.x + 1,
+            row: browser_rect.y,
+            modifiers: KeyModifiers::NONE,
+        },
+        None,
+    );
+    assert!(matches!(
+        state.take_effects().as_slice(),
+        [UiEffect::StartBrowserLogin]
+    ));
+    let mut no_service: Option<Arc<LinearService>> = None;
+    apply_async_result(
+        &mut state,
+        &mut no_service,
+        AsyncResult::LoginCompleted(Err("Authorization was denied.".to_string())),
+    );
+    assert!(!state.onboarding_submitting);
+    assert!(!state.onboarding_browser_pending);
+    assert_eq!(
+        state.onboarding_error.as_deref(),
+        Some("Authorization was denied.")
+    );
+
+    // Clicking the API key settings button emits OpenUrl("https://linear.app/settings/account/security").
     let settings_rect = state
         .hitmap
         .find_rect(|t| *t == HitTarget::Button(ButtonId::OpenApiKeySettings))
@@ -113,9 +156,9 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
         None,
     );
     let effects = state.take_effects();
-    assert!(effects
-        .iter()
-        .any(|e| matches!(e, UiEffect::OpenUrl(u) if u == "https://linear.app/settings/api")));
+    assert!(effects.iter().any(
+        |e| matches!(e, UiEffect::OpenUrl(u) if u == "https://linear.app/settings/account/security")
+    ));
 }
 
 #[test]
@@ -229,10 +272,9 @@ fn onboarding_keyboard_shortcuts_respect_empty_vs_typing_state() {
 
     // Ctrl+O opens settings URL even when empty.
     press_key(&mut state, KeyCode::Char('o'), KeyModifiers::CONTROL);
-    assert!(state
-        .take_effects()
-        .iter()
-        .any(|e| matches!(e, UiEffect::OpenUrl(u) if u == "https://linear.app/settings/api")));
+    assert!(state.take_effects().iter().any(
+        |e| matches!(e, UiEffect::OpenUrl(u) if u == "https://linear.app/settings/account/security")
+    ));
 
     // `?` opens Help when empty; Esc closes it.
     press_key(&mut state, KeyCode::Char('?'), KeyModifiers::NONE);
