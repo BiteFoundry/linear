@@ -3,12 +3,10 @@
 //! and config theme persistence.
 
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 
 use bitefoundry_auth::open_browser_if_allowed;
-use bitefoundry_runtime::tls::client_builder;
 use bitefoundry_theme::TerminalColorTier;
 use bitefoundry_tui_chrome::{
     edit_text_in_external_editor, lines_to_ansi_string, print_lines_with_pager,
@@ -17,21 +15,20 @@ use bitefoundry_tui_chrome::{
 use ratatui::text::Line;
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::{
-    auth::{
-        oauth::{start_pkce_oauth_login, NO_BROWSER_ENV},
-        LinearAuthManager, LinearCredentials,
+use super::{
+    login::{spawn_api_key_login, spawn_browser_login},
+    spawn::{
+        spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_sync, spawn_update_issue,
     },
+};
+use crate::{
+    auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
-    linear::LinearClient,
     models::{LinearComment, LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
     ui::{detail_view::build_detail_stream, state::UiEffect, TuiState},
 };
-
-/// How long the onboarding screen waits for the user to approve access in the browser.
-const BROWSER_LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// Snapshot returned when a background workspace sync finishes.
 pub struct SyncSnapshot {
@@ -369,263 +366,4 @@ fn handle_print_issue(state: &mut TuiState, term: &mut TerminalHandles<'_>, _iss
     let _ = run_with_suspended_tui(term.terminal, term.guard, Some(term.event_reader), || {
         print_lines_with_pager(&lines, tier, true)
     });
-}
-
-fn spawn_sync(
-    state: &mut TuiState,
-    service: Option<&Arc<LinearService>>,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let Some(svc) = service.cloned() else {
-        state.syncing = false;
-        return;
-    };
-    let task_id = "sync-workspace".to_string();
-    state.tasks.start(&task_id, "Sync workspace");
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = async {
-            let _ = svc.sync_now().await?;
-            let viewer = svc.whoami().await.ok();
-            let storage = svc.storage();
-            let meta = WorkspaceMetadata {
-                teams: storage.list_teams()?,
-                workflow_states: storage.list_workflow_states(None)?,
-                cycles: storage.list_cycles(None)?,
-                projects: storage.list_projects()?,
-                labels: storage.list_labels(None)?,
-                users: storage.list_users()?,
-            };
-            let issues = storage.list_issues_filtered(&crate::models::IssueFilter {
-                limit: 500,
-                ..Default::default()
-            })?;
-            let mut comments = std::collections::HashMap::new();
-            for iss in &issues {
-                if let Some(det) = storage.get_issue_detail(&iss.id)? {
-                    if !det.comments.is_empty() {
-                        comments.insert(iss.id.clone(), det.comments);
-                    }
-                }
-            }
-            Ok::<_, anyhow::Error>(Box::new(SyncSnapshot {
-                viewer,
-                meta,
-                issues,
-                comments,
-                rate_limit: svc.rate_limit_status(),
-            }))
-        }
-        .await
-        .map_err(|e| format!("{e:#}"));
-        let _ = tx.send(AsyncResult::SyncCompleted {
-            task_id,
-            result: res,
-        });
-    });
-}
-
-fn spawn_create_issue(
-    state: &mut TuiState,
-    service: Option<&Arc<LinearService>>,
-    req: crate::service::CreateIssueRequest,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let Some(svc) = service.cloned() else {
-        return;
-    };
-    let task_id = format!("create:{}", req.title);
-    state.tasks.start(&task_id, format!("Create {}", req.title));
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = svc.create_issue(&req).await.map_err(|e| format!("{e:#}"));
-        let _ = tx.send(AsyncResult::IssueCreated {
-            task_id,
-            result: res,
-        });
-    });
-}
-
-fn spawn_update_issue(
-    state: &mut TuiState,
-    service: Option<&Arc<LinearService>>,
-    issue_id: String,
-    identifier: String,
-    prev_snapshot: Box<LinearIssue>,
-    patch: UpdateIssueRequest,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let Some(svc) = service.cloned() else {
-        return;
-    };
-    let task_id = format!("update:{issue_id}");
-    state.tasks.start(&task_id, format!("Update {identifier}"));
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = svc
-            .update_issue(&issue_id, &patch)
-            .await
-            .map_err(|e| format!("{e:#}"));
-        let _ = tx.send(AsyncResult::IssueUpdated {
-            task_id,
-            prev_snapshot,
-            result: res,
-        });
-    });
-}
-
-fn spawn_add_comment(
-    state: &mut TuiState,
-    service: Option<&Arc<LinearService>>,
-    issue_id: String,
-    identifier: String,
-    body: String,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let Some(svc) = service.cloned() else {
-        return;
-    };
-    let task_id = format!("comment:{issue_id}");
-    state.tasks.start(&task_id, format!("Comment {identifier}"));
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = svc
-            .add_comment(&issue_id, &body)
-            .await
-            .map_err(|e| format!("{e:#}"));
-        let _ = tx.send(AsyncResult::CommentAdded {
-            task_id,
-            issue_id,
-            identifier,
-            result: res,
-        });
-    });
-}
-
-fn spawn_archive_issue(
-    state: &mut TuiState,
-    service: Option<&Arc<LinearService>>,
-    issue_id: String,
-    identifier: String,
-    prev_snapshot: Box<LinearIssue>,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let Some(svc) = service.cloned() else {
-        return;
-    };
-    let task_id = format!("archive:{issue_id}");
-    state.tasks.start(&task_id, format!("Archive {identifier}"));
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = svc
-            .archive_issue(&issue_id)
-            .await
-            .map(|_| ())
-            .map_err(|e| format!("{e:#}"));
-        let _ = tx.send(AsyncResult::IssueArchived {
-            task_id,
-            identifier,
-            prev_snapshot,
-            result: res,
-        });
-    });
-}
-
-fn spawn_api_key_login(
-    api_key: String,
-    cfg: AppConfig,
-    cfg_dir: PathBuf,
-    config_dir_override: Option<PathBuf>,
-    tx: &UnboundedSender<AsyncResult>,
-) {
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
-        let verify_auth = auth.clone().with_api_key_override(Some(api_key.clone()));
-        let creds = LinearCredentials::personal_api_key(api_key);
-        let res = complete_login(
-            &cfg,
-            config_dir_override.as_deref(),
-            &auth,
-            verify_auth,
-            creds,
-        )
-        .await
-        .map_err(|e| sanitize_login_error(&e));
-        let _ = tx.send(AsyncResult::LoginCompleted(res));
-    });
-}
-
-/// Runs the one-click browser (OAuth PKCE) sign-in; the returned handle cancels the wait.
-fn spawn_browser_login(
-    cfg: AppConfig,
-    cfg_dir: PathBuf,
-    config_dir_override: Option<PathBuf>,
-    tx: &UnboundedSender<AsyncResult>,
-) -> tokio::task::AbortHandle {
-    let tx = tx.clone();
-    tokio::spawn(async move {
-        let res = async {
-            let http = client_builder(&cfg.tls_extra_ca_config())?
-                .timeout(Duration::from_secs(30))
-                .build()?;
-            let pending = start_pkce_oauth_login(&cfg.resolved_oauth_client_id(), None).await?;
-            if !open_browser_if_allowed(&pending.authorize_url, Some(NO_BROWSER_ENV)) {
-                anyhow::bail!(
-                    "Could not open a browser here. Run `linear login --oauth` in your shell, or paste an API key."
-                );
-            }
-            let creds = pending.finish(&http, BROWSER_LOGIN_TIMEOUT).await?;
-
-            // The verification request reads the OAuth token back from the store.
-            let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
-            auth.save_credentials(&creds)?;
-            let done = complete_login(
-                &cfg,
-                config_dir_override.as_deref(),
-                &auth,
-                auth.clone(),
-                creds,
-            )
-            .await;
-            if done.is_err() {
-                let _ = auth.clear_credentials();
-            }
-            done
-        }
-        .await
-        .map_err(|e| sanitize_login_error(&e));
-        let _ = tx.send(AsyncResult::LoginCompleted(res));
-    })
-    .abort_handle()
-}
-
-/// Verifies `creds` with Linear's `viewer` query, stores them with the viewer identity, and
-/// opens the live service.
-async fn complete_login(
-    cfg: &AppConfig,
-    config_dir_override: Option<&Path>,
-    auth: &LinearAuthManager,
-    verify_auth: LinearAuthManager,
-    mut creds: LinearCredentials,
-) -> anyhow::Result<(Arc<LinearService>, ViewerContext)> {
-    let viewer = LinearClient::new(cfg, verify_auth)?
-        .viewer_and_org()
-        .await?;
-    creds.viewer_id = Some(viewer.viewer.id.clone());
-    creds.viewer_email = viewer.viewer.email.clone();
-    creds.org_name = Some(viewer.organization.name.clone());
-    auth.save_credentials(&creds)?;
-
-    let live_svc = Arc::new(LinearService::live(cfg.clone(), config_dir_override)?);
-    Ok((live_svc, viewer))
-}
-
-fn sanitize_login_error(err: &anyhow::Error) -> String {
-    let msg = format!("{err:#}");
-    if msg.contains("lin_api_") {
-        "Authentication failed. Check your Linear Personal API Key and try again.".to_string()
-    } else {
-        msg
-    }
 }
