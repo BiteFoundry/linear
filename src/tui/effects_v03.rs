@@ -2,17 +2,20 @@ use std::sync::Arc;
 
 use tokio::{sync::mpsc::UnboundedSender, task::AbortHandle};
 
+use super::effects::AsyncResult;
 use crate::{
     config::AppConfig,
-    service::LinearService,
+    models::{LinearIssue, LinearLabel, ProjectDetail},
+    service::{ArchiveOutcome, LinearService},
     sync::{
         now_rfc3339,
         realtime::{self, RealtimeUpdate},
     },
-    ui::TuiState,
+    ui::{
+        state::{OverlayState, PickerKind},
+        TuiState,
+    },
 };
-
-use super::effects::AsyncResult;
 
 pub(super) fn start_realtime(
     service: Option<&Arc<LinearService>>,
@@ -86,5 +89,110 @@ pub(super) fn apply_realtime(
             state.clamp_selections();
         }
         RealtimeUpdate::WorkspaceReloaded => state.load_from_storage(service, state.viewer.clone()),
+    }
+}
+
+pub struct IssueOperationFinished {
+    pub(super) task_id: String,
+    pub(super) issue_id: String,
+    pub(super) labels: Option<Vec<LinearLabel>>,
+    pub(super) label_revision: Option<u64>,
+    pub(super) cached_issue: Option<LinearIssue>,
+    pub(super) result: Result<IssueOperationResult, String>,
+}
+
+pub(super) enum IssueOperationResult {
+    Updated(Box<LinearIssue>, &'static str),
+    Deleted(ArchiveOutcome),
+    Reminder(String),
+    Milestones(Box<ProjectDetail>),
+}
+
+pub(super) fn apply_issue_operation(state: &mut TuiState, finished: IssueOperationFinished) {
+    if let Some(revision) = finished.label_revision {
+        apply_label_result(state, finished, revision);
+        return;
+    }
+    if let Some(labels) = finished.labels {
+        state.labels = labels;
+    }
+    let result = match finished.result {
+        Ok(result) => {
+            state.tasks.finish(&finished.task_id);
+            result
+        }
+        Err(err) => {
+            state.tasks.fail(&finished.task_id, err.clone());
+            state.toast_error(err);
+            return;
+        }
+    };
+    match result {
+        IssueOperationResult::Updated(issue, message) => {
+            state.toast_info(format!("{message} {}", issue.identifier));
+            state.upsert_issue_in_memory(*issue);
+        }
+        IssueOperationResult::Deleted(issue) => {
+            if let Some(row) = state.issues.iter_mut().find(|row| row.id == issue.id) {
+                row.archived = true;
+            }
+            state.marked.remove(&issue.id);
+            state.detail_cache.clear();
+            state.clamp_selections();
+            state.toast_info(format!("Deleted {}", issue.identifier));
+        }
+        IssueOperationResult::Reminder(at) => state.toast_info(format!("Reminder set for {at}")),
+        IssueOperationResult::Milestones(project) => {
+            let milestones = project.milestones.clone();
+            state.apply_project_detail(*project);
+            if matches!(&state.overlay, OverlayState::ListPicker { kind: PickerKind::Milestone, issue_id, .. } if *issue_id == finished.issue_id)
+            {
+                if let Some(issue) = state
+                    .issues
+                    .iter()
+                    .find(|i| i.id == finished.issue_id)
+                    .cloned()
+                {
+                    state.set_milestone_picker(&issue, milestones);
+                }
+            }
+        }
+    }
+}
+
+fn apply_label_result(state: &mut TuiState, finished: IssueOperationFinished, revision: u64) {
+    let latest = state
+        .label_tasks
+        .get(&finished.issue_id)
+        .is_some_and(|(current, _)| *current == revision);
+    let issue = match finished.result {
+        Ok(IssueOperationResult::Updated(issue, _)) => {
+            if latest {
+                state.tasks.finish(&finished.task_id);
+            }
+            Some(*issue)
+        }
+        Err(err) => {
+            if latest {
+                state.tasks.fail(&finished.task_id, err.clone());
+            }
+            state.toast_error(err);
+            finished.cached_issue
+        }
+        _ => unreachable!("label operation result"),
+    };
+    if latest {
+        state.label_tasks.remove(&finished.issue_id);
+        if let Some(issue) = issue {
+            if let Some(row) = state.issues.iter_mut().find(|row| row.id == issue.id) {
+                row.label_ids.clone_from(&issue.label_ids);
+                row.label_names.clone_from(&issue.label_names);
+            }
+            if let OverlayState::LabelPicker(picker) = &mut state.overlay {
+                picker.sync_checks(&issue);
+            }
+            state.detail_cache.clear();
+            state.clamp_selections();
+        }
     }
 }

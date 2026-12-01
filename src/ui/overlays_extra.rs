@@ -356,7 +356,7 @@ pub fn render_comment_modal(
     );
 }
 
-/// Renders the one-line prompt for a due date, estimate, sub-issue title, or relation.
+/// Renders a one-line issue prompt.
 pub fn render_prompt_modal(
     buf: &mut Buffer,
     area: Rect,
@@ -372,14 +372,22 @@ pub fn render_prompt_modal(
 
     let (title, hint) = match modal.kind {
         PromptKind::DueDate => ("Due date".to_string(), "YYYY-MM-DD, or empty to clear"),
-        PromptKind::Estimate => ("Estimate".to_string(), "Points, e.g. 3"),
+        PromptKind::Reminder => (
+            "Schedule reminder".to_string(),
+            "YYYY-MM-DD HH:MM or ISO 8601",
+        ),
+        PromptKind::RestoreIssue => ("Restore issue".to_string(), "Issue identifier or ID"),
         PromptKind::SubIssue => ("New sub-issue".to_string(), "Title of the sub-issue"),
         PromptKind::Relate(kind) => (kind.label().to_string(), "Issue identifier, e.g. ENG-12"),
     };
     let p = &state.palette;
     let block = Block::default()
         .title(Span::styled(
-            format!(" {title} · {} ", modal.identifier),
+            if modal.identifier.is_empty() {
+                format!(" {title} ")
+            } else {
+                format!(" {title} · {} ", modal.identifier)
+            },
             p.primary_bold(),
         ))
         .borders(Borders::ALL)

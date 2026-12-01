@@ -3,6 +3,7 @@
 mod filters;
 mod inbox;
 mod issue_detail;
+mod issue_ops;
 mod knowledge;
 mod projects;
 mod saved_views;

@@ -8,6 +8,7 @@ pub mod format;
 pub mod format_extra;
 pub mod inbox;
 pub mod issue_extras;
+mod issue_ops;
 pub mod issues;
 pub mod knowledge;
 pub mod projects;

@@ -161,7 +161,14 @@ fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<Det
         ascii_icons: ascii,
     };
     Some(cached_stream(state, key, |state| {
-        build_detail_stream(&detail, usize::from(width), &state.palette, ascii)
+        let estimate = state.issue_estimate_label(&detail.issue);
+        build_detail_stream(
+            &detail,
+            usize::from(width),
+            &state.palette,
+            ascii,
+            estimate.as_deref(),
+        )
     }))
 }
 
@@ -186,6 +193,7 @@ pub fn build_detail_stream(
     width: usize,
     palette: &LinearPalette,
     ascii: bool,
+    estimate: Option<&str>,
 ) -> DetailStream {
     let mut builder = SegmentedLineStreamBuilder::new();
     let issue = &detail.issue;
@@ -240,13 +248,22 @@ pub fn build_detail_stream(
             .join("  ");
         header_lines.push(meta_line("Labels", &joined, palette.brand_pill(), palette));
     }
-    if let Some(est) = issue.estimate {
+    if let Some(estimate) = estimate {
+        header_lines.push(meta_line("Estimate", estimate, palette.muted(), palette));
+    }
+    if let Some(milestone) = &issue.project_milestone_name {
         header_lines.push(meta_line(
-            "Estimate",
-            &format!("{est} pts"),
-            palette.muted(),
+            "Milestone",
+            milestone,
+            palette.primary(),
             palette,
         ));
+    }
+    if !issue.subscriber_names.is_empty() {
+        header_lines.push(Line::from(vec![
+            Span::styled("Subscribers: ", palette.muted()),
+            Span::styled(issue.subscriber_names.join(", "), palette.primary()),
+        ]));
     }
     if let Some(ref due) = issue.due_date {
         header_lines.push(meta_line("Due", due, palette.primary(), palette));

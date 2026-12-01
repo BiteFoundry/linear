@@ -12,6 +12,7 @@ pub mod input;
 mod login;
 pub mod runner;
 mod spawn;
+mod spawn_v03;
 
 use std::path::PathBuf;
 use std::sync::Arc;

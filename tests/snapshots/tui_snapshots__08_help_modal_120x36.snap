@@ -28,9 +28,9 @@ expression: buffer_to_text(&buf)
 │             │ +               React to issue               g v             Switch cycle                │            ││
 │             │ Space           Select issue (Esc clears)    g b             Switch to Kanban Board      │            ││
 │             │ Ctrl+A          Select all issues in view    g l             Switch to Issue List        │elay cursor…││
-│             │                                              g g             Jump to top                 │            ││
-│             │ General                                                                                  │]           ││
-│             │ Ctrl+K          Open Command Palette         Yank (y)                                    │keys withou…││
+│             │ w               Toggle issue subscription    g g             Jump to top                 │            ││
+│             │ Shift+X         Delete issue                                                             │]           ││
+│             │ Shift+N         Remind me about issue        Yank (y)                                    │keys withou…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

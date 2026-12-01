@@ -111,22 +111,14 @@ impl TuiState {
                 let ids = self.projects.iter().map(|p| p.id.clone()).collect();
                 (format!("Project · {label}"), items, ids, pre)
             }
-            PickerKind::Label => {
-                let items = self
-                    .labels
-                    .iter()
-                    .map(|l| {
-                        let has = issue.label_ids.contains(&l.id);
-                        ListModalItem::new(&l.name, &l.color).with_checked(has)
-                    })
-                    .collect();
-                let ids = self.labels.iter().map(|l| l.id.clone()).collect();
-                (format!("Labels · {label}"), items, ids, 0)
-            }
             PickerKind::Snooze => snooze_picker_options(),
             // The inspector pickers are built by `state_detail.rs`, the view-option pickers
             // by `filter_bar.rs`, the cycle switcher by `state_knowledge.rs`.
-            PickerKind::ProjectHealth
+            PickerKind::Estimate
+            | PickerKind::Reminder
+            | PickerKind::Milestone
+            | PickerKind::MoveTeam
+            | PickerKind::ProjectHealth
             | PickerKind::CycleView
             | PickerKind::Filter
             | PickerKind::FilterValue(_)

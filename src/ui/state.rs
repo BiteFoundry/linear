@@ -154,7 +154,10 @@ pub enum PickerKind {
     Assignee,
     Cycle,
     Project,
-    Label,
+    Estimate,
+    Reminder,
+    Milestone,
+    MoveTeam,
     /// Inbox snooze length; the picker's `issue_id` carries the notification id.
     Snooze,
     /// Health to report with a project status update; `issue_id` carries the project id.
@@ -262,8 +265,8 @@ impl CommentModal {
 pub enum PromptKind {
     /// `YYYY-MM-DD`, or empty to clear the due date.
     DueDate,
-    /// Estimate in points.
-    Estimate,
+    Reminder,
+    RestoreIssue,
     /// Title of a new sub-issue.
     SubIssue,
     /// Identifier of the issue to relate to, read from the open issue's side.
@@ -342,9 +345,15 @@ pub enum OverlayState {
         state: ListModalState,
         option_ids: Vec<String>,
     },
+    LabelPicker(super::action::overlays_v03::LabelPicker),
     CreateIssue(CreateIssueModal),
     CommentComposer(CommentModal),
     Prompt(PromptModal),
+    ConfirmDeleteIssue {
+        issue_id: String,
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
     ConfirmDeleteComment {
         issue_id: String,
         comment_id: String,
@@ -412,6 +421,7 @@ pub enum InboxWrite {
 pub enum UiEffect {
     SyncWorkspace,
     SearchRemote(std::sync::Arc<str>),
+    IssueOperation(String, super::action::overlays_v03::IssueOperation),
     CreateIssue(CreateIssueRequest),
     UpdateIssue {
         issue_id: String,
@@ -580,6 +590,7 @@ pub struct TuiState {
     pub leader: Option<LeaderState>,
     pub overlay: OverlayState,
     pub pending_effects: Vec<UiEffect>,
+    pub(crate) label_tasks: HashMap<String, (u64, tokio::task::JoinHandle<()>)>,
     pub should_quit: bool,
 
     // Mouse, layout & Day-1 drag-and-drop
