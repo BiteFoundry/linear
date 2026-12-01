@@ -9,10 +9,7 @@ use super::{
 };
 use crate::models::{LinearInitiative, ProjectHealth};
 
-const QUERY_INITIATIVES: &str = r#"
-query Initiatives {
-  initiatives(first: 50) {
-    nodes {
+pub(super) const INITIATIVE_FIELDS: &str = r#"
       id
       name
       description
@@ -22,9 +19,6 @@ query Initiatives {
       url
       owner { name displayName }
       projects(first: 50) { nodes { id } }
-    }
-  }
-}
 "#;
 
 #[derive(Debug, Deserialize)]
@@ -34,7 +28,7 @@ struct WireId {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WireInitiative {
+pub(super) struct WireInitiative {
     id: String,
     name: String,
     #[serde(default)]
@@ -58,25 +52,29 @@ struct InitiativesData {
     initiatives: NodeConnection<WireInitiative>,
 }
 
+impl From<WireInitiative> for LinearInitiative {
+    fn from(raw: WireInitiative) -> Self {
+        Self {
+            id: raw.id,
+            name: raw.name,
+            description: raw.description.filter(|d| !d.trim().is_empty()),
+            status: raw.status.to_ascii_lowercase(),
+            health: raw.health.as_deref().and_then(ProjectHealth::parse),
+            target_date: raw.target_date,
+            owner_name: raw.owner.and_then(WireProjectLead::into_name),
+            url: raw.url,
+            project_ids: raw.projects.nodes.into_iter().map(|p| p.id).collect(),
+        }
+    }
+}
+
 impl LinearClient {
     /// Lists the workspace's initiatives with the IDs of their projects.
     pub async fn list_initiatives(&self) -> Result<Vec<LinearInitiative>> {
-        let data: InitiativesData = self.execute_graphql(QUERY_INITIATIVES, None).await?;
-        Ok(data
-            .initiatives
-            .nodes
-            .into_iter()
-            .map(|raw| LinearInitiative {
-                id: raw.id,
-                name: raw.name,
-                description: raw.description.filter(|d| !d.trim().is_empty()),
-                status: raw.status.to_ascii_lowercase(),
-                health: raw.health.as_deref().and_then(ProjectHealth::parse),
-                target_date: raw.target_date,
-                owner_name: raw.owner.and_then(WireProjectLead::into_name),
-                url: raw.url,
-                project_ids: raw.projects.nodes.into_iter().map(|p| p.id).collect(),
-            })
-            .collect())
+        let query = format!(
+            "query Initiatives {{ initiatives(first: 50) {{ nodes {{ {INITIATIVE_FIELDS} }} }} }}"
+        );
+        let data: InitiativesData = self.execute_graphql(&query, None).await?;
+        Ok(data.initiatives.nodes.into_iter().map(Into::into).collect())
     }
 }

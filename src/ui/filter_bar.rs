@@ -355,6 +355,7 @@ impl TuiState {
             })
             .collect();
         items.push(ListModalItem::new("Reset", "filters, sort, grouping"));
+        items.push(ListModalItem::new("Filter with natural language...", ""));
         self.open_view_picker(PickerKind::Filter, "Filter issues", items, 0);
     }
 
@@ -406,7 +407,8 @@ impl TuiState {
         match kind {
             PickerKind::Filter => match FilterDim::ALL.get(idx) {
                 Some(&dim) => self.open_filter_values(dim),
-                None => self.reset_view_options(),
+                None if idx == FilterDim::ALL.len() => self.reset_view_options(),
+                None => self.open_filter_prompt(),
             },
             PickerKind::FilterValue(dim) => {
                 if let Some((value, _)) = self.filter_options(dim).get(idx) {

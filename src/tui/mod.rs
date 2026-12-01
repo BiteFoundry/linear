@@ -8,11 +8,13 @@
 
 pub mod effects;
 mod effects_v03;
+mod effects_v04;
 pub mod input;
 mod login;
 pub mod runner;
 mod spawn;
 mod spawn_v03;
+mod spawn_v04;
 
 use std::path::PathBuf;
 use std::sync::Arc;

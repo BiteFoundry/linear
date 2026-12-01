@@ -116,7 +116,7 @@ impl Storage {
     ) -> Result<Vec<DocumentSearchHit>> {
         let query = raw_query.trim();
         Ok(self
-            .find_documents(query, limit)?
+            .find_documents(query, limit, false)?
             .into_iter()
             .map(|mut document| {
                 let content = document.content.take().unwrap_or_default();
@@ -132,13 +132,14 @@ impl Storage {
         &self,
         raw_query: &str,
         limit: usize,
+        include_archived: bool,
     ) -> Result<Vec<LinearDocument>> {
         let query = raw_query.trim();
         if query.is_empty() {
             return Ok(Vec::new());
         }
         let mut clauses = Vec::new();
-        let mut vals: Vec<SqlValue> = Vec::new();
+        let mut vals = vec![SqlValue::from(include_archived)];
         for token in query.split_whitespace() {
             clauses.push(r"(title LIKE ? ESCAPE '\' OR content LIKE ? ESCAPE '\')");
             let pattern = format!("%{}%", escape_like(token));
@@ -149,7 +150,7 @@ impl Storage {
         vals.push(SqlValue::Integer(limit.clamp(1, 200) as i64));
         let sql = format!(
             r"SELECT {DOCUMENT_COLS}, content FROM documents
-              WHERE archived = 0 AND {}
+              WHERE (archived = 0 OR ?) AND {}
               ORDER BY (title LIKE ? ESCAPE '\') DESC, updated_at DESC, title ASC
               LIMIT ?",
             clauses.join(" AND ")

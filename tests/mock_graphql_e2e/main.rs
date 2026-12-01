@@ -12,6 +12,7 @@ mod knowledge;
 mod projects;
 mod projects_docs_v03;
 mod search;
+mod search_batch_v04;
 mod support;
 mod triage_inbox;
 mod v04_reads;

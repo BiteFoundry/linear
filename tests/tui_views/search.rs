@@ -2,13 +2,14 @@ use std::{sync::Arc, time::Instant};
 
 use bitefoundry_tui_chrome::FramePacer;
 use linear_cli::{
+    linear::SemanticSearchHit,
     service::search::RemoteSearchResults,
     tui::{
         effects::{apply_async_result, AsyncResult},
         runner::compute_loop_deadline,
     },
     ui::{
-        state::{FocusPane, TuiState, UiEffect},
+        state::{FocusPane, RankedSearch, TuiState, UiEffect},
         state_catalog::Catalog,
     },
 };
@@ -84,6 +85,9 @@ fn toggling_modes_preserves_input_and_opens_each_kind_of_server_result() {
     let text = buffer_to_text(&draw(&mut state, 120, 24));
     assert!(text.contains("[Server] rollout"));
     press(&mut state, KeyCode::Tab);
+    let text = buffer_to_text(&draw(&mut state, 120, 24));
+    assert!(text.contains("[Semantic] rollout"));
+    press(&mut state, KeyCode::Tab);
     assert_eq!(state.search_query, "rollout");
     press(&mut state, KeyCode::Enter);
     assert!(state.take_effects().is_empty());
@@ -124,6 +128,7 @@ fn switching_modes_ignores_the_previous_response_for_the_same_query() {
     let old_term = submit(&mut state);
     press(&mut state, KeyCode::Tab);
     press(&mut state, KeyCode::Tab);
+    press(&mut state, KeyCode::Tab);
     let new_term = submit(&mut state);
 
     finish(&mut state, old_term);
@@ -132,4 +137,114 @@ fn switching_modes_ignores_the_previous_response_for_the_same_query() {
     finish(&mut state, new_term);
     let text = buffer_to_text(&draw(&mut state, 120, 24));
     assert!(text.contains("ENG-90 [archived]  Archived rollout"));
+}
+
+fn semantic_results() -> TuiState {
+    let mut state = demo_state();
+    type_keys(&mut state, "/rollout");
+    press(&mut state, KeyCode::Tab);
+    let stale = submit(&mut state);
+    press(&mut state, KeyCode::Tab);
+    press(&mut state, KeyCode::Enter);
+    let effects = state.take_effects();
+    let [UiEffect::SearchRanked {
+        term,
+        kind: RankedSearch::Semantic,
+    }] = effects.as_slice()
+    else {
+        panic!("expected semantic search");
+    };
+    assert_eq!(&**term, "rollout");
+    finish(&mut state, stale);
+    assert!(buffer_to_text(&draw(&mut state, 120, 24)).contains("Searching Linear"));
+
+    let RemoteSearchResults {
+        mut issues,
+        mut projects,
+        mut documents,
+    } = results(&state);
+    let mut initiative = state.initiatives[0].clone();
+    initiative.id = "remote-initiative".into();
+    initiative.name = "Rollout initiative".into();
+    let hits = vec![
+        SemanticSearchHit::Document(documents.remove(0)),
+        SemanticSearchHit::Issue(Box::new(issues.remove(0))),
+        SemanticSearchHit::Initiative(initiative),
+        SemanticSearchHit::Project(projects.remove(0)),
+    ];
+    apply_async_result(
+        &mut state,
+        &mut None,
+        AsyncResult::RankedSearchLoaded(Arc::clone(term), Ok(hits)),
+    );
+    state
+}
+
+#[test]
+fn snapshot_semantic_rank_and_open_each_kind() {
+    let mut state = semantic_results();
+    insta::assert_snapshot!(
+        "semantic_search_120x24",
+        buffer_to_text(&draw(&mut state, 120, 24))
+    );
+    for row in 0..4 {
+        let mut state = semantic_results();
+        for _ in 0..row {
+            press(&mut state, KeyCode::Down);
+        }
+        press(&mut state, KeyCode::Enter);
+        assert_eq!(state.focus, FocusPane::Detail);
+        assert!(!state.search_active);
+        match row {
+            0 => assert_eq!(state.selected_document().unwrap().id, "remote-document"),
+            1 => assert_eq!(state.selected_issue().unwrap().id, "remote-issue"),
+            2 => assert_eq!(state.selected_initiative().unwrap().id, "remote-initiative"),
+            _ => assert_eq!(state.selected_project().unwrap().id, "remote-project"),
+        }
+    }
+}
+
+#[test]
+fn natural_language_picker_uses_team_scope_and_leaves_local_filters_in_place() {
+    use linear_cli::ui::{filter_bar::FilterDim, state::NavItem};
+
+    let mut state = demo_state();
+    state.jump_to_nav(|nav| matches!(nav, NavItem::Team { key, .. } if key == "ENG"));
+    let NavItem::Team { id, .. } = state.active_nav() else {
+        panic!("expected team");
+    };
+    let team = id.clone();
+    state.toggle_filter(FilterDim::Priority, "2");
+    press(&mut state, KeyCode::Char('f'));
+    assert!(buffer_to_text(&draw(&mut state, 120, 24)).contains("Filter with natural language..."));
+    for _ in 0..5 {
+        press(&mut state, KeyCode::Down);
+    }
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "urgent issues");
+    press(&mut state, KeyCode::Enter);
+    let effects = state.take_effects();
+    let [UiEffect::SearchRanked {
+        term,
+        kind: RankedSearch::Filter {
+            team_id,
+            project_id,
+        },
+    }] = effects.as_slice()
+    else {
+        panic!("expected filter prompt");
+    };
+    assert_eq!(&**term, "urgent issues");
+    assert_eq!(team_id.as_ref(), Some(&team));
+    assert!(project_id.is_none());
+    let issue = results(&state).issues.remove(0);
+    apply_async_result(
+        &mut state,
+        &mut None,
+        AsyncResult::RankedSearchLoaded(Arc::clone(term), Ok(vec![issue.into()])),
+    );
+    let screen = buffer_to_text(&draw(&mut state, 120, 24));
+    assert!(screen.contains("[Filter] urgent issues"));
+    assert!(screen.contains("ENG-90"));
+    assert_eq!(state.view.values(FilterDim::Priority), ["2"]);
 }

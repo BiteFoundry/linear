@@ -63,6 +63,7 @@ pub enum AsyncResult {
         term: Arc<str>,
         result: Result<RemoteSearchResults, String>,
     },
+    RankedSearchLoaded(Arc<str>, super::effects_v04::RankedResult),
     Realtime(RealtimeUpdate),
     IssueHistoryLoaded(
         String,
@@ -242,6 +243,10 @@ pub fn dispatch_effects(
                 spawn_remote_search(service, term, async_tx);
                 mutated = true;
             }
+            UiEffect::SearchRanked { term, kind } => {
+                super::spawn_v04::spawn_ranked_search(service, term, kind, async_tx);
+                mutated = true;
+            }
             UiEffect::InboxWrite(write) => {
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
@@ -281,8 +286,9 @@ pub fn apply_async_result(
 ) {
     match msg {
         AsyncResult::RemoteSearchLoaded { term, result } => {
-            state.complete_server_search(term, result);
+            super::effects_v04::apply_remote_search(state, term, result);
         }
+        AsyncResult::RankedSearchLoaded(term, result) => state.complete_search(term, result),
         AsyncResult::IssueHistoryLoaded(id, result) => state.complete_issue_history(id, result),
         AsyncResult::CurrentBranchLoaded { quiet, result } => match result {
             Ok(issue) => state.open_found_issue(*issue),

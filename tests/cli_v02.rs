@@ -86,6 +86,40 @@ fn remote_search_reports_all_kinds_and_supports_a_scope() {
 }
 
 #[test]
+fn semantic_and_prompt_search_run_in_demo() {
+    let result = ok_json(&[
+        "search",
+        "sync",
+        "--semantic",
+        "--types",
+        "project,document",
+        "--include-archived",
+        "--limit",
+        "2",
+        "--json",
+    ]);
+    assert_eq!(result["count"], 2);
+    assert_eq!(result["hits"][0]["type"], "project");
+    assert_eq!(result["hits"][1]["type"], "document");
+    let filtered = ok_json(&[
+        "search",
+        "--filter-prompt",
+        "urgent completed issues",
+        "--team",
+        "ENG",
+        "--project",
+        "Offline SQLite Sync",
+        "--limit",
+        "1",
+        "--json",
+    ]);
+    assert_eq!(filtered["count"], 1);
+    assert_eq!(filtered["issues"][0]["identifier"], "ENG-1");
+    let output = run(&["search", "sync", "--semantic", "--filter-prompt", "urgent"]);
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
 fn inbox_lists_and_changes_notifications() {
     let all = ok_json(&["inbox", "-j"]);
     assert_eq!(all["count"], json!(8));

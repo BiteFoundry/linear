@@ -30,6 +30,7 @@ use crate::{
     },
 };
 
+pub use super::state_search::RankedSearch;
 pub use super::state_types::{
     CommentModal, CommentTarget, ContextAction, CreateField, CreateIssueModal, DetailRequest,
     InboxWrite, IssueExtras, OverlayState, PickerKind, PromptKind, PromptModal, UiEffect,

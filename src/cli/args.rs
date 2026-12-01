@@ -11,7 +11,7 @@ pub use super::args_extra::{
     InboxListArgs, InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction,
     ViewsAction,
 };
-use crate::{config::DEFAULT_HTTP_PORT, service::search::SearchScope};
+use crate::{config::DEFAULT_HTTP_PORT, linear::SemanticSearchType, service::search::SearchScope};
 
 /// Fast Linear terminal client & AI agent toolkit (CLI, TUI, HTTP API, MCP).
 #[derive(Debug, Parser)]
@@ -64,9 +64,13 @@ pub enum Command {
     /// Search cached issues or search the workspace on Linear's servers.
     Search {
         /// Search query (identifier like ENG-12, title, description, comment, or label).
-        query: String,
-        /// Restrict local results to a team key (e.g. ENG).
-        #[arg(long, conflicts_with = "remote")]
+        #[arg(
+            required_unless_present = "filter_prompt",
+            conflicts_with = "filter_prompt"
+        )]
+        query: Option<String>,
+        /// Restrict local or prompt search by team key (e.g. ENG) or ID.
+        #[arg(long, conflicts_with_all = ["remote", "semantic"])]
         team: Option<String>,
         /// Search Linear for issues, projects, and documents.
         #[arg(long)]
@@ -74,9 +78,24 @@ pub enum Command {
         /// Restrict server search to one kind of result.
         #[arg(long, value_enum, default_value = "all", requires = "remote")]
         scope: SearchScope,
-        /// Maximum number of matches per kind.
-        #[arg(long, default_value_t = 25)]
-        limit: usize,
+        /// Rank issues, projects, initiatives, and documents together.
+        #[arg(long, conflicts_with_all = ["remote", "filter_prompt"])]
+        semantic: bool,
+        /// Comma-separated kinds to include in semantic search.
+        #[arg(long, value_enum, value_delimiter = ',', requires = "semantic")]
+        types: Vec<SemanticSearchType>,
+        /// Include archived semantic matches.
+        #[arg(long, requires = "semantic")]
+        include_archived: bool,
+        /// Describe the issues to match with a one-shot Linear filter.
+        #[arg(long, conflicts_with = "remote")]
+        filter_prompt: Option<String>,
+        /// Scope a filter prompt to a project name or ID.
+        #[arg(long, requires = "filter_prompt")]
+        project: Option<String>,
+        /// Result limit (20 for semantic search, 25 otherwise).
+        #[arg(long)]
+        limit: Option<usize>,
     },
     /// List available issue templates.
     Templates {
@@ -193,6 +212,12 @@ pub enum IssuesAction {
     },
     /// Create a new Linear issue.
     Create(IssueCreateArgs),
+    /// Create 1–50 issues atomically from an ordered JSON array of IssueCreateInput objects.
+    BatchCreate {
+        /// JSON file containing the issues, or - to read stdin.
+        #[arg(long, value_name = "FILE")]
+        from_json: PathBuf,
+    },
     /// Update fields on an existing Linear issue.
     Update(IssueUpdateArgs),
     /// Place an issue immediately before or after another issue in manual order.

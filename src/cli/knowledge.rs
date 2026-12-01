@@ -124,16 +124,18 @@ fn read_body(body: &DocumentBodyArgs) -> Result<Option<String>> {
     let Some(path) = &body.content_file else {
         return Ok(body.content.clone());
     };
+    read_text_file(path).map(Some)
+}
+
+pub(super) fn read_text_file(path: &std::path::Path) -> Result<String> {
     if path.as_os_str() == "-" {
         let mut text = String::new();
         std::io::stdin()
             .read_to_string(&mut text)
-            .context("failed to read document content from stdin")?;
-        return Ok(Some(text));
+            .context("failed to read stdin")?;
+        return Ok(text);
     }
-    std::fs::read_to_string(path)
-        .map(Some)
-        .with_context(|| format!("failed to read {}", path.display()))
+    std::fs::read_to_string(path).with_context(|| format!("failed to read {}", path.display()))
 }
 
 /// Dispatches `linear initiatives [subcommand]`; no subcommand lists the initiatives.
