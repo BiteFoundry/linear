@@ -69,4 +69,6 @@ pub struct CustomView {
     pub model_name: String,
     pub team_id: Option<String>,
     pub owner_name: Option<String>,
+    #[serde(default)]
+    pub filter_data: Option<serde_json::Value>,
 }

@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ Projects (3)  [Enter: open · u: post update]         │ Offline SQLite Sync                   │
 │ ▤ Inbox              3│▸● Offline SQLite Sync     ██████░░  72%  In Progress │ ───────────────────────────────────── │
 │ ◎ My Issues          5│ ● Kanban Board & Drag-Dr… █████░░░  58%  In Progress │ Status    In Progress                 │
-│ ◈ Triage             2│ ● AI Agent MCP Suite      ███░░░░░  35%  Planned     │ Health    On track                    │
+│ ◈ Triage             1│ ● AI Agent MCP Suite      ███░░░░░  35%  Planned     │ Health    On track                    │
 │ ⟳ Active Cycle      15│                                                      │ Progress  ███████░░░  72%             │
 │ ☰  All Issues       20│                                                      │ Lead      Alex Kim                    │
-│─ SAVED VIEWS ─────────│                                                      │ Start     2026-11-02                  │
-│ ◇ Bugs               2│                                                      │ Target    2026-12-15                  │
-│ ◇ My issues          5│                                                      │ Issues    10 (4 done)                 │
-│ ◇ Urgent             4│                                                      │ ───────────────────────────────────── │
-│─ WORKSPACE ───────────│                                                      │ 2-lane GraphQL delta sync and trigram │
-│┃▣ Projects           3│                                                      │ FTS5 search.                          │
-│ ▣ Documents          3│                                                      │                                       │
-│ ▣ Initiatives        2│                                                      │ Milestones (3)                        │
-│─ TEAMS ───────────────│                                                      │  ✓ Delta sync         2026-11-25 100% │
-│ ■ ENG · Backend & … 14│                                                      │  ◐ FTS5 search        2026-12-05  60% │
-│ ■ DES · Design Syst… 6│                                                      │  ◐ Offline writes     2026-12-15  20% │
-│─ PROJECTS ────────────│                                                      │                                       │
-│ ◆ Offline SQLite S… 10│                                                      │ Updates (2)  [u: post]                │
-│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
-│ ◆ AI Agent MCP Suite 4│                                                      │ On track · Alex Kim · 2026-11-28      │
-│                       │                                                      │   Delta sync shipped. Trigram search  │
-│                       │                                                      │   is in review; offline writes start  │
-│                       │                                                      │   next week.                          │
+│─ FAVORITES ───────────│                                                      │ Start     2026-11-02                  │
+│ ★ Bugs                │                                                      │ Target    2026-12-15                  │
+│ ★ Kanban Polish       │                                                      │ Issues    10 (4 done)                 │
+│─ SAVED VIEWS ─────────│                                                      │ ───────────────────────────────────── │
+│ ◇ Bugs               2│                                                      │ 2-lane GraphQL delta sync and trigram │
+│ ◇ My issues          5│                                                      │ FTS5 search.                          │
+│ ◇ Urgent             4│                                                      │                                       │
+│─ WORKSPACE ───────────│                                                      │ Milestones (3)                        │
+│┃▣ Projects           3│                                                      │  ✓ Delta sync         2026-11-25 100% │
+│ ▣ Documents          3│                                                      │  ◐ FTS5 search        2026-12-05  60% │
+│ ▣ Initiatives        2│                                                      │  ◐ Offline writes     2026-12-15  20% │
+│─ TEAMS ───────────────│                                                      │                                       │
+│ ■ ENG · Backend & … 14│                                                      │ Updates (2)  [u: post]                │
+│ ■ DES · Design Syst… 6│                                                      │                                       │
+│─ PROJECTS ────────────│                                                      │ On track · Alex Kim · 2026-11-28      │
+│ ◆ Offline SQLite S… 10│                                                      │   Delta sync shipped. Trigram search  │
+│ ◆ Kanban Board & Dr… 6│                                                      │   is in review; offline writes start  │
+│ ◆ AI Agent MCP Suite 4│                                                      │   next week.                          │
 │                       │                                                      │                                       │
 │                       │                                                      │ At risk · Alex Kim · 2026-11-14       │
 │                       │                                                      │   Cursor paging loses issues updated  │

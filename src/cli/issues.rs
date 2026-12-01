@@ -148,6 +148,8 @@ async fn cmd_list(service: &LinearService, args: IssueListArgs, out: OutputOptio
         project: args.project,
         label: None,
         mine: args.mine,
+        created_by_me: args.created_by_me,
+        subscribed: args.subscribed,
         triage: args.triage,
         include_archived: false,
         limit: args.limit,

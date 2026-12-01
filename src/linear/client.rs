@@ -24,7 +24,7 @@ use super::{
         MUTATION_ISSUE_ARCHIVE,
     },
     queries::{
-        build_issue_detail_query, build_list_issues_query, QUERY_VIEWER_AND_ORG,
+        build_issue_detail_query, build_list_issues_query, ISSUE_FIELDS, QUERY_VIEWER_AND_ORG,
         QUERY_WORKSPACE_METADATA,
     },
     types::{
@@ -140,7 +140,11 @@ impl LinearClient {
             }),
         };
 
-        let data: IssuesPageData = self.execute_graphql(&query, Some(variables)).await?;
+        self.fetch_issue_page(&query, variables).await
+    }
+
+    async fn fetch_issue_page(&self, query: &str, variables: Value) -> Result<IssuePage> {
+        let data: IssuesPageData = self.execute_graphql(query, Some(variables)).await?;
         let page_info = data.issues.page_info.unwrap_or(PageInfo {
             has_next_page: false,
             end_cursor: None,
@@ -154,7 +158,44 @@ impl LinearClient {
         Ok(IssuePage { issues, page_info })
     }
 
-    /// Fetches a single issue by UUID or identifier (`ENG-123`) including comments and sub-issues.
+    pub async fn list_filtered_issues(
+        &self,
+        filter: Value,
+        archived: bool,
+        limit: usize,
+    ) -> Result<Vec<LinearIssue>> {
+        let query = format!(
+            r#"
+query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $after: String) {{
+  issues(filter: $filter, includeArchived: $archived, first: $first, after: $after, orderBy: updatedAt) {{
+    nodes {{ {ISSUE_FIELDS} {subscribers} }}
+    pageInfo {{ hasNextPage endCursor }}
+  }}
+}}
+"#,
+            subscribers = super::queries::SUBSCRIBER_FIELDS
+        );
+        let limit = limit.clamp(1, 500);
+        let mut issues = Vec::new();
+        let mut after = None;
+        while issues.len() < limit {
+            let variables = json!({
+                "filter": filter, "archived": archived, "first": (limit - issues.len()).min(100), "after": after,
+            });
+            let page = self.fetch_issue_page(&query, variables).await?;
+            issues.extend(page.issues);
+            after = page
+                .page_info
+                .end_cursor
+                .filter(|_| page.page_info.has_next_page);
+            if after.is_none() {
+                break;
+            }
+        }
+        issues.truncate(limit);
+        Ok(issues)
+    }
+
     pub async fn get_issue_detail(&self, id_or_identifier: &str) -> Result<IssueDetail> {
         let key = id_or_identifier.trim();
         if key.is_empty() {

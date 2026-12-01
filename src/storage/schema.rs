@@ -17,6 +17,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (7, migrate_v7),
     (8, migrate_v8),
     (9, migrate_v9),
+    (10, migrate_v10),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -381,6 +382,21 @@ fn migrate_v9(tx: &Transaction<'_>) -> Result<()> {
     .context("Failed to migrate Linear cache to v9")
 }
 
+fn migrate_v10(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE cycles ADD COLUMN scope_history_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE cycles ADD COLUMN completed_scope_history_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE custom_views ADD COLUMN filter_data_json TEXT;
+         CREATE TABLE favorites (
+           id TEXT PRIMARY KEY, fav_type TEXT NOT NULL, sort_order REAL NOT NULL DEFAULT 0.0,
+           label TEXT NOT NULL, issue_id TEXT, project_id TEXT, custom_view_id TEXT,
+           document_id TEXT, cycle_id TEXT, team_id TEXT, url TEXT
+         );
+         DELETE FROM sync_cursors WHERE key IN ('knowledge_synced_at', 'issues_updated_at');",
+    )
+    .context("Failed to migrate Linear cache to v10")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,7 +412,7 @@ mod tests {
              VALUES ('inbox_synced_at', 'old', ''), ('knowledge_synced_at', 'keep', '');",
         )
         .unwrap();
-        migrate_and_ensure_fts(&mut conn).unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..8]).unwrap();
         let (title, kind): (String, Option<String>) = conn
             .query_row(
                 "SELECT issue_title, subject_kind FROM notifications WHERE id = 'old'",
@@ -411,6 +427,44 @@ mod tests {
                 .unwrap(),
             "knowledge_synced_at"
         );
+    }
+
+    #[test]
+    fn v10_keeps_existing_cycle_and_view_rows() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..9]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO cycles (id, number, name, team_id) VALUES ('cycle-1', 1, 'Kept', 'team-1');
+             INSERT INTO custom_views (id, name, model_name) VALUES ('view-1', 'Kept', 'Issue');
+             INSERT INTO sync_cursors (key, value, updated_at)
+             VALUES ('issues_updated_at', 'old', ''), ('knowledge_synced_at', 'old', '');",
+        )
+        .unwrap();
+        migrate_and_ensure_fts(&mut conn).unwrap();
+        let cycle: (String, String) = conn
+            .query_row(
+                "SELECT scope_history_json, completed_scope_history_json FROM cycles WHERE id = 'cycle-1'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(cycle, ("[]".into(), "[]".into()));
+        let view: (String, Option<String>) = conn
+            .query_row(
+                "SELECT name, filter_data_json FROM custom_views WHERE id = 'view-1'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(view, ("Kept".into(), None));
+        let favorites: u32 = conn
+            .query_row("SELECT count(*) FROM favorites", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(favorites, 0);
+        let cursors: u32 = conn
+            .query_row("SELECT count(*) FROM sync_cursors", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(cursors, 0);
     }
 
     #[test]
@@ -517,7 +571,7 @@ mod tests {
         )
         .expect("seed v1 rows");
 
-        migrate_and_ensure_fts(&mut conn).expect("v8");
+        migrate_and_ensure_fts(&mut conn).expect("latest schema");
 
         let (title, due_date, sort_order): (String, Option<String>, f64) = conn
             .query_row(

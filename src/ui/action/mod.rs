@@ -48,7 +48,13 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::OpenProjectPicker => state.open_property_picker(PickerKind::Project),
         LinearActionId::OpenLabelPicker => state.open_label_picker(),
         LinearActionId::SubscribeIssue => state.toggle_issue_subscription(),
-        LinearActionId::DeleteIssue => state.open_delete_issue_confirm(),
+        LinearActionId::DeleteIssue => {
+            if !state.confirm_delete_view() {
+                state.open_delete_issue_confirm();
+            }
+        }
+        LinearActionId::ToggleFavorite => state.toggle_favorite(),
+        LinearActionId::SaveView => state.open_save_view(),
         LinearActionId::RestoreIssue => state.open_restore_issue_prompt(),
         LinearActionId::RemindIssue => state.open_issue_reminder(),
         LinearActionId::SetMilestone => state.open_milestone_picker(),
@@ -139,8 +145,8 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::InboxArchive => state.archive_selected_notification(),
         LinearActionId::PostProjectUpdate => state.open_project_update(),
         LinearActionId::SwitchCycle => state.open_cycle_switcher(),
-        LinearActionId::PrevCycle => state.step_cycle(-1),
-        LinearActionId::NextCycle => state.step_cycle(1),
+        LinearActionId::PrevCycle => state.step_issue_view(-1),
+        LinearActionId::NextCycle => state.step_issue_view(1),
         LinearActionId::GoInbox
         | LinearActionId::GoMyIssues
         | LinearActionId::GoTriage
@@ -175,7 +181,7 @@ fn go_to(state: &mut TuiState, action: LinearActionId) {
         _ => {
             match state.focus {
                 FocusPane::Nav => {
-                    state.selected_nav = 0;
+                    state.select_nav_row(0);
                     state.nav_scroll = 0;
                 }
                 FocusPane::Main => {

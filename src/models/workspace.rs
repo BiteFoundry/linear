@@ -170,6 +170,10 @@ pub struct LinearCycle {
     pub progress: f64,
     pub is_active: bool,
     pub team_id: String,
+    #[serde(default)]
+    pub scope_history: Vec<f64>,
+    #[serde(default)]
+    pub completed_scope_history: Vec<f64>,
 }
 
 impl LinearCycle {

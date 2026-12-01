@@ -169,7 +169,7 @@ pub async fn delta_sync_issues(
             }
         }
 
-        issues_upserted += storage.upsert_issues_batch(&page.issues)?;
+        issues_upserted += storage.upsert_issues(&page.issues, true)?;
 
         if !page.page_info.has_next_page {
             break;

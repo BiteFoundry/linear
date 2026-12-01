@@ -317,7 +317,9 @@ fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
         }
         KeyCode::Enter => {
             if state.focus == FocusPane::Nav {
-                state.focus = FocusPane::Main;
+                if !state.activate_favorite() {
+                    state.focus = FocusPane::Main;
+                }
             } else if state.focus == FocusPane::Main {
                 state.open_selected_issue();
             }
@@ -382,6 +384,8 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         ' ' => Id::ToggleMark,
         'f' => Id::OpenFilter,
         'F' => Id::ResetView,
+        '*' => Id::ToggleFavorite,
+        'V' => Id::SaveView,
         'o' => Id::OpenSort,
         'O' => Id::OpenGroup,
         '[' => Id::PrevCycle,
@@ -410,12 +414,7 @@ fn move_vertical(state: &mut TuiState, delta: isize) {
                 let next =
                     (state.selected_nav as isize + delta).clamp(0, (len - 1) as isize) as usize;
                 if next != state.selected_nav {
-                    state.selected_nav = next;
-                    state.selected_issue_idx = 0;
-                    state.list_scroll = 0;
-                    state.board_row = 0;
-                    state.detail_scroll = 0;
-                    state.clamp_selections();
+                    state.select_nav_row(next);
                 }
             }
         }
@@ -483,11 +482,7 @@ fn move_horizontal(state: &mut TuiState, delta: isize) {
 
 fn jump_bottom(state: &mut TuiState) {
     match state.focus {
-        FocusPane::Nav => {
-            state.selected_nav = state.nav_items.len().saturating_sub(1);
-            state.selected_issue_idx = 0;
-            state.clamp_selections();
-        }
+        FocusPane::Nav => state.select_nav_row(state.nav_items.len() - 1),
         FocusPane::Main => match state.view_mode {
             ViewMode::List => {
                 let len = state.visible_issues().len();

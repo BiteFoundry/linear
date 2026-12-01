@@ -13,6 +13,7 @@
 pub mod action;
 pub mod board_view;
 pub mod catalog_view;
+pub mod chart;
 pub mod detail_extras;
 pub mod detail_view;
 pub mod docs_view;
@@ -32,6 +33,7 @@ pub mod state;
 pub mod state_catalog;
 pub mod state_detail;
 pub(crate) mod state_detail_v03;
+pub mod state_favorites;
 pub mod state_inbox;
 pub mod state_knowledge;
 pub mod state_load;

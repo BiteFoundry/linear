@@ -4,6 +4,7 @@ pub mod account;
 pub mod args;
 pub mod args_extra;
 pub mod dispatch;
+mod favorites;
 pub mod format;
 pub mod format_extra;
 pub mod inbox;

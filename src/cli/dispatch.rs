@@ -5,6 +5,7 @@ use anyhow::Result;
 use super::{
     account,
     args::{Cli, Command},
+    favorites,
     format::OutputOptions,
     inbox, issues, knowledge, projects, workspace,
 };
@@ -127,6 +128,10 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
         Command::Initiatives { action } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             knowledge::handle_initiatives(&service, action, out).await
+        }
+        Command::Favorites { action } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            favorites::handle_favorites(&service, action, out).await
         }
         Command::Views { action } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;

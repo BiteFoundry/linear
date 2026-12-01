@@ -55,6 +55,8 @@ impl TuiState {
             comments_by_issue: HashMap::new(),
             extras_by_issue: HashMap::new(),
             saved_views: Default::default(),
+            favorites: Vec::new(),
+            my_issues_tab: 0,
             project_extras: HashMap::new(),
             documents: Vec::new(),
             initiatives: Vec::new(),
@@ -217,6 +219,7 @@ impl TuiState {
         self.comments_by_issue = details.comments;
         self.extras_by_issue = details.extras;
         self.saved_views = details.views;
+        self.favorites = details.favorites;
         self.project_extras = details.projects;
         self.documents = details.documents;
         self.initiatives = details.initiatives;

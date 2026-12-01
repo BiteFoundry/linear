@@ -54,6 +54,7 @@ pub enum PickerKind {
     Group,
     /// The cycles the Left Rail's cycle entry can show; `issue_id` is unused.
     CycleView,
+    SaveView,
 }
 
 /// Active input field inside the `c` Create Issue modal.
@@ -149,6 +150,7 @@ pub enum PromptKind {
     RestoreIssue,
     AttachFile,
     AttachUrl,
+    ViewName,
     /// Title of a new sub-issue.
     SubIssue,
     /// Identifier of the issue to relate to, read from the open issue's side.
@@ -237,6 +239,11 @@ pub enum OverlayState {
     CreateIssue(CreateIssueModal),
     CommentComposer(CommentModal),
     Prompt(PromptModal),
+    ConfirmDeleteView {
+        view_id: String,
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
     ConfirmDeleteIssue {
         issue_id: String,
         spec: ConfirmSpec,
@@ -358,6 +365,7 @@ pub enum UiEffect {
         request: ProjectRequest,
     },
     /// Ask Linear which issues a saved view lists now.
+    ManageView(super::state_favorites::ViewAction),
     LoadView {
         view_id: String,
     },

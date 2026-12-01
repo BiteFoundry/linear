@@ -1,0 +1,29 @@
+---
+source: tests/tui_views/views_favorites.rs
+expression: "buffer_to_text(&draw(&mut state, 100, 25))"
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ──────────││ All Issues (1)  [1:List 2:Board]            │ ◐ ENG-2  [ENG]                ││
+│ ▤ Inbox         3││ Status: In Progress · Priority: Urgent  [F:…│ Implement Relay cursor        ││
+│ ◎ My Issues     5││▸▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ incremental delta sync via    ││
+│ ◈ Triage        1││                                             │ updatedAt                     ││
+│ ⟳ Active Cycle 15││                                             │ ──────────────────────────────││
+│┃☰  All Issues  20││                                             │ Status    In Progress         ││
+│─ FAVORITES ──────││                                             │ Priority  ▲ Urgent            ││
+│ ★ Bugs           ││                                             │ Assignee  Alex Kim            ││
+│ ★ Kanban Polish  │╭ Save view ───────────────────────────────────────────────╮cle 14 — Offline E││
+│─ SAVED VIEWS ────││ Name of the saved view                                   │fline SQLite Sync ││
+│ ◇ Bugs          2││                                                          │eature  #perf     ││
+│ ◇ My issues     5││ ▏                                                        │pts               ││
+│ ◇ Urgent        4││                                                          │────────────────── │
+│─ WORKSPACE ──────││ Enter Save · Esc Cancel                                  │_updated_at in     │
+│ ▣ Projects      3│╰──────────────────────────────────────────────────────────╯ so background     │
+│ ▣ Documents     3││                                             │ sync only pulls changed issues │
+│ ▣ Initiatives   2││                                             │ and preserves API quota.       │
+│─ TEAMS ──────────││                                             │                                │
+│ ■ ENG · Backe… 14││                                             │ Sub-issues (2)                 │
+│ ■ DES · Design… 6││                                             │  ◐ ENG-3 Add trigram FTS…      │
+│─ PROJECTS ─────── │                                             │  ● ENG-4 Parse X-RateLim…      │
+│ ◆ Offline SQL… 10 │                                             │                                │
+│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

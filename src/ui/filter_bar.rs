@@ -176,6 +176,31 @@ impl ViewOptions {
     }
 
     #[must_use]
+    pub fn filter_data(&self) -> serde_json::Value {
+        use serde_json::{json, Value};
+
+        let state = match self.values(FilterDim::Status) {
+            [] => Value::Null,
+            status => json!({"type": {"in": status}}),
+        };
+        let priorities = self
+            .values(FilterDim::Priority)
+            .iter()
+            .filter_map(|value| value.parse().ok())
+            .collect::<Vec<_>>();
+        let mut ids = self.values(FilterDim::Assignee).to_vec();
+        let total = ids.len();
+        ids.retain(|id| id != UNASSIGNED);
+        crate::service::views::issue_view_filter(
+            state,
+            &priorities,
+            &ids,
+            ids.len() != total,
+            self.values(FilterDim::Label),
+        )
+    }
+
+    #[must_use]
     pub fn is_filtering(&self) -> bool {
         self.filters.iter().any(|values| !values.is_empty())
     }

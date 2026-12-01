@@ -166,12 +166,24 @@ impl TuiState {
 
     /// `g v`: lists every cycle, by team and newest first, to show in the cycle entry.
     pub fn open_cycle_switcher(&mut self) {
+        if !self.team_feature_enabled(|team| team.cycles_enabled) {
+            self.toast_info("Cycles are disabled for this team selection");
+            return;
+        }
         if self.cycles.is_empty() {
             self.toast_warn("No cycles in this workspace");
             return;
         }
         let team_pos = |c: &LinearCycle| self.teams.iter().position(|t| t.id == c.team_id);
-        let mut cycles: Vec<&LinearCycle> = self.cycles.iter().collect();
+        let mut cycles: Vec<&LinearCycle> = self
+            .cycles
+            .iter()
+            .filter(|cycle| {
+                self.teams
+                    .iter()
+                    .any(|t| t.id == cycle.team_id && t.cycles_enabled)
+            })
+            .collect();
         cycles.sort_by_key(|c| (team_pos(c), std::cmp::Reverse(c.number)));
 
         let mut items = vec![ListModalItem::new("Active cycles", "every team")];

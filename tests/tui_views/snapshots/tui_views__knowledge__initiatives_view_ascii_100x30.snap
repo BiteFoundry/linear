@@ -6,15 +6,18 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────│ Initiatives (2)                             │ Agent-ready workspace          │
 │ I Inbox          3│>- Agent-ready workspace 1 project   Planned │ ------------------------------ │
 │ @ My Issues      5│ + Offline-first termin… 2 projects  Active  │ Status    Planned              │
-│ ! Triage         2│                                             │ Health    Not reported         │
+│ ! Triage         1│                                             │ Health    Not reported         │
 │ * Active Cycle  15│                                             │ Owner     Jordan Lee           │
 │ # All Issues    20│                                             │ Target    2027-03-31           │
-│─ SAVED VIEWS ─────│                                             │ ------------------------------ │
-│ V Bugs           2│                                             │ Let coding agents read and     │
-│ V My issues      5│                                             │ update issues safely.          │
+│─ FAVORITES ───────│                                             │ ------------------------------ │
+│ * Bugs            │                                             │ Let coding agents read and     │
+│ * Kanban Polish   │                                             │ update issues safely.          │
+│─ SAVED VIEWS ─────│                                             │                                │
+│ V Bugs           2│                                             │ Projects (1)                   │
+│ V My issues      5│                                             │  + AI Agent MCP… ###-----  35% │
 │ V Urgent         4│                                             │                                │
-│─ WORKSPACE ───────│                                             │ Projects (1)                   │
-│ W Projects       3│                                             │  + AI Agent MCP… ###-----  35% │
+│─ WORKSPACE ───────│                                             │                                │
+│ W Projects       3│                                             │                                │
 │ W Documents      3│                                             │                                │
 │>W Initiatives    2│                                             │                                │
 │─ TEAMS ───────────│                                             │                                │
@@ -24,9 +27,6 @@ expression: buffer_to_text(&buf)
 │ P Offline SQLi… 10│                                             │                                │
 │ P Kanban Board … 6│                                             │                                │
 │ P AI Agent MCP … 4│                                             │                                │
-│                   │                                             │                                │
-│                   │                                             │                                │
-│                   │                                             │                                │
 │                   │                                             │                                │
 │                   │                                             │                                │
 │                   │                                             │                                │

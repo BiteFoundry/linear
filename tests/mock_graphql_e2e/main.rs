@@ -13,3 +13,4 @@ mod projects;
 mod search;
 mod support;
 mod triage_inbox;
+mod views_favorites;

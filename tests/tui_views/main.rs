@@ -12,3 +12,4 @@ mod search;
 mod selection;
 mod support;
 mod triage;
+mod views_favorites;

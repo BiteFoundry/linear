@@ -218,3 +218,26 @@ pub(super) const CANCELED_STATE: (&str, &str, crate::models::WorkflowStateType, 
     "#E5484D",
     6.0,
 );
+
+pub(super) fn seed_membership(index: usize, issue: &mut crate::models::LinearIssue) {
+    if index % 3 == 1 {
+        issue.creator_id = Some("usr-jordan".into());
+        issue.creator_name = Some("Jordan Lee".into());
+    }
+    if index % 3 == 2 {
+        issue.subscriber_ids.push("usr-alex".into());
+        issue.subscriber_names.push("Alex Kim".into());
+    }
+}
+
+pub(super) fn favorites() -> Vec<crate::models::Favorite> {
+    use crate::models::{Favorite, FavoriteKind};
+    [
+        (FavoriteKind::View, "view-bugs", "Bugs"),
+        (FavoriteKind::Project, "proj-kanban", "Kanban Polish"),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (kind, id, label))| Favorite::demo(kind, id.into(), label.into(), i as f64))
+    .collect()
+}

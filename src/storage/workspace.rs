@@ -78,8 +78,9 @@ impl Storage {
 
         {
             let mut stmt = tx.prepare_cached(
-                "INSERT INTO cycles (id, number, name, starts_at, ends_at, progress, is_active, team_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                "INSERT INTO cycles (id, number, name, starts_at, ends_at, progress, is_active, team_id,
+                    scope_history_json, completed_scope_history_json)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT(id) DO UPDATE SET
                    number = excluded.number,
                    name = excluded.name,
@@ -87,7 +88,9 @@ impl Storage {
                    ends_at = excluded.ends_at,
                    progress = excluded.progress,
                    is_active = excluded.is_active,
-                   team_id = excluded.team_id",
+                   team_id = excluded.team_id,
+                   scope_history_json = excluded.scope_history_json,
+                   completed_scope_history_json = excluded.completed_scope_history_json",
             )?;
             for c in &meta.cycles {
                 stmt.execute(params![
@@ -98,7 +101,9 @@ impl Storage {
                     c.ends_at,
                     c.progress,
                     i32::from(c.is_active),
-                    c.team_id
+                    c.team_id,
+                    serde_json::to_string(&c.scope_history)?,
+                    serde_json::to_string(&c.completed_scope_history)?
                 ])?;
             }
         }
@@ -207,7 +212,8 @@ impl Storage {
         let mut out = Vec::new();
         if let Some(tid) = team_id {
             let mut stmt = conn.prepare_cached(
-                "SELECT id, number, name, starts_at, ends_at, progress, is_active, team_id
+                "SELECT id, number, name, starts_at, ends_at, progress, is_active, team_id,
+                        scope_history_json, completed_scope_history_json
                  FROM cycles WHERE team_id = ?1 ORDER BY number DESC",
             )?;
             let rows = stmt.query_map([tid], map_cycle)?;
@@ -216,7 +222,8 @@ impl Storage {
             }
         } else {
             let mut stmt = conn.prepare_cached(
-                "SELECT id, number, name, starts_at, ends_at, progress, is_active, team_id
+                "SELECT id, number, name, starts_at, ends_at, progress, is_active, team_id,
+                        scope_history_json, completed_scope_history_json
                  FROM cycles ORDER BY is_active DESC, number DESC",
             )?;
             let rows = stmt.query_map([], map_cycle)?;
@@ -327,6 +334,9 @@ fn map_cycle(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearCycle> {
         progress: row.get(5)?,
         is_active: row.get::<_, i32>(6)? != 0,
         team_id: row.get(7)?,
+        scope_history: serde_json::from_str(row.get_ref(8)?.as_str()?).unwrap_or_default(),
+        completed_scope_history: serde_json::from_str(row.get_ref(9)?.as_str()?)
+            .unwrap_or_default(),
     })
 }
 

@@ -30,7 +30,7 @@ impl Storage {
         self.upsert_issues(issues, false)
     }
 
-    pub(super) fn upsert_issues(&self, issues: &[LinearIssue], subscribers: bool) -> Result<usize> {
+    pub(crate) fn upsert_issues(&self, issues: &[LinearIssue], subscribers: bool) -> Result<usize> {
         if issues.is_empty() {
             return Ok(0);
         }
@@ -238,6 +238,16 @@ impl Storage {
         if let Some(ref assignee_id) = filter.assignee_id {
             clauses.push("assignee_id = ?".to_string());
             values.push(SqlValue::Text(assignee_id.clone()));
+        }
+        if let Some(id) = &filter.creator_id {
+            clauses.push("creator_id = ?".to_string());
+            values.push(SqlValue::Text(id.clone()));
+        }
+        if let Some(id) = &filter.subscriber_id {
+            clauses.push(
+                "EXISTS (SELECT 1 FROM json_each(subscriber_ids_json) WHERE value = ?)".to_string(),
+            );
+            values.push(SqlValue::Text(id.clone()));
         }
         if let Some(priority) = filter.priority {
             clauses.push("priority = ?".to_string());

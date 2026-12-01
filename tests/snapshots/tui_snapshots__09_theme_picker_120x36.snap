@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ SAVED VIEWS ─────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
-│ ◇ Bugs               2│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
-│ ◇ My issues          5│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
-│ ◇ Urgent             4│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
-│─ WORKSPACE ───────────│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
-│ ▣ Projects           3│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
-│ ▣ Documents          3│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
-│ ▣ Initiatives        2│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
-│─ TEAMS ───────────────│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ■ ENG · Backend & … 14│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
-│ ■ DES · Design Syst… 6│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
-│─ PROJECTS ────────────│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ◆ Offline SQLite S… 10│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ◆ Kanban Board & Dr… 6│ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ◆ AI Agent MCP Suite 4│ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
-│                       │  │  Rosé Pine                ██ ██ ██ ██ ██ [Dark]                │OAuth 2.0.               ││
-│                       │  │  Editorial Dark           ░░ ██ ██ ██ ██ [Dark]                │                         ││
-│                       │  │  Editorial Light          ░░ ██ ██ ██ ██ [Light]               │)                        ││
+│─ FAVORITES ───────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
+│ ★ Bugs                │ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
+│ ★ Kanban Polish       │ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
+│─ SAVED VIEWS ─────────│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
+│ ◇ Bugs               2│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
+│ ◇ My issues          5│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
+│ ◇ Urgent             4│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
+│─ WORKSPACE ───────────│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ▣ Projects           3│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ▣ Documents          3│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
+│ ▣ Initiatives        2│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
+│─ TEAMS ───────────────│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ■ ENG · Backend & … 14│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ■ DES · Design Syst… 6│ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
+│─ PROJECTS ────────────│ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
+│ ◆ Offline SQLite S… 10│  │  Rosé Pine                ██ ██ ██ ██ ██ [Dark]                │OAuth 2.0.               ││
+│ ◆ Kanban Board & Dr… 6│  │  Editorial Dark           ░░ ██ ██ ██ ██ [Dark]                │                         ││
+│ ◆ AI Agent MCP Suite 4│  │  Editorial Light          ░░ ██ ██ ██ ██ [Light]               │)                        ││
 │                       │  │                                                                │2 Implement Relay cursor…││
 │                       │  │                                                                │                         ││
 │                       │  │ ↑/↓ Live Preview · Enter Save · / Filter · Esc Revert          │(2)  [A: open]           ││

@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
-│ ◇ Bugs               2╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine  ││
-│ ◇ My issues          5│ > Type a Linear command or shortcut…                                 │ne SQLite Sync        ││
-│ ◇ Urgent             4│                                                                      │rity  #bug            ││
-│─ WORKSPACE ───────────│ Create new issue                                                   c │                      ││
-│ ▣ Projects           3│ Change issue status                                                s │: 1                   ││
-│ ▣ Documents          3│ Set issue priority (0..4)                                          p │──────────────────────││
-│ ▣ Initiatives        2│ Open Command Palette                                          Ctrl+K │                      ││
-│─ TEAMS ───────────────│ Search issues locally (FTS5 / CJK)                                 / │                      ││
-│ ■ ENG · Backend & … 14│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
-│ ■ DES · Design Syst… 6│ Switch to Issue List view                                          1 │                      ││
-│─ PROJECTS ────────────│ Switch to Kanban Board view                                        2 │                      ││
-│ ◆ Offline SQLite S… 10│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
-│ ◆ Kanban Board & Dr… 6│ Open Theme Picker (16+ presets)                                    t │                      ││
-│ ◆ AI Agent MCP Suite 4│ Assign issue                                                       a │r lin_api_ and Bearer ││
-│                       │ Toggle issue labels                                                l │th 2.0.               ││
-│                       │ Move issue to Cycle                                          Shift+C │                      ││
-│                       │ Move issue to Project                                        Shift+P │                      ││
+│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
+│ ★ Bugs                ╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine  ││
+│ ★ Kanban Polish       │ > Type a Linear command or shortcut…                                 │ne SQLite Sync        ││
+│─ SAVED VIEWS ─────────│                                                                      │rity  #bug            ││
+│ ◇ Bugs               2│ Create new issue                                                   c │                      ││
+│ ◇ My issues          5│ Change issue status                                                s │: 1                   ││
+│ ◇ Urgent             4│ Set issue priority (0..4)                                          p │──────────────────────││
+│─ WORKSPACE ───────────│ Open Command Palette                                          Ctrl+K │                      ││
+│ ▣ Projects           3│ Search issues locally (FTS5 / CJK)                                 / │                      ││
+│ ▣ Documents          3│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
+│ ▣ Initiatives        2│ Switch to Issue List view                                          1 │                      ││
+│─ TEAMS ───────────────│ Switch to Kanban Board view                                        2 │                      ││
+│ ■ ENG · Backend & … 14│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
+│ ■ DES · Design Syst… 6│ Open Theme Picker (16+ presets)                                    t │                      ││
+│─ PROJECTS ────────────│ Assign issue                                                       a │r lin_api_ and Bearer ││
+│ ◆ Offline SQLite S… 10│ Toggle issue labels                                                l │th 2.0.               ││
+│ ◆ Kanban Board & Dr… 6│ Move issue to Cycle                                          Shift+C │                      ││
+│ ◆ AI Agent MCP Suite 4│ Move issue to Project                                        Shift+P │                      ││
 │                       │ Add comment to issue                                               m │mplement Relay cursor…││
 │                       │ Archive issue (Shift+Y confirm)                                    x │                      ││
 │                       ╰──────────────────────────────────────────────────────────────────────╯  [A: open]           ││

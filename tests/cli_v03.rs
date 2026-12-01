@@ -213,3 +213,126 @@ fn inbox_cli_reads_archives_and_restores() {
     let restored = run(&["inbox", "unarchive", "ntf-archived"], true);
     assert_eq!(restored["notification"]["id"], "ntf-archived");
 }
+
+#[test]
+fn personal_issue_filters_and_cycle_histories_in_demo() {
+    let assigned = run(&["issues", "list", "--mine"], true);
+    let created = run(&["issues", "list", "--created-by-me"], true);
+    let subscribed = run(&["issues", "list", "--subscribed"], true);
+    assert_ne!(assigned["count"], created["count"]);
+    let created = created["issues"].as_array().unwrap();
+    assert!(!created.is_empty() && created.iter().all(|i| i["creator_id"] == "usr-alex"));
+    let subscribed = subscribed["issues"].as_array().unwrap();
+    assert!(
+        !subscribed.is_empty()
+            && subscribed
+                .iter()
+                .all(|i| i["subscriber_ids"] == json!(["usr-alex"]))
+    );
+
+    let teams = run(&["teams"], true);
+    let design = teams["teams"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|team| team["key"] == "DES")
+        .unwrap();
+    assert_eq!(design["triage_enabled"], false);
+
+    let cycles = run(&["cycles", "--team", "ENG"], true);
+    let cycle = &cycles["cycles"][0];
+    assert_eq!(cycle["scope_history"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        cycle["completed_scope_history"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap(),
+        13.0
+    );
+}
+
+#[test]
+fn favorite_and_saved_view_cli_commands_in_demo() {
+    let favorites = run(&["favorites"], true);
+    assert!(favorites["count"].as_u64().unwrap() >= 2);
+    assert_eq!(favorites, run(&["favorites", "list"], true));
+    for (flag, target, field, id) in [
+        ("--issue", "ENG-1", "issue_id", "iss-eng-1"),
+        ("--project", "proj-kanban", "project_id", "proj-kanban"),
+        ("--view", "Bugs", "custom_view_id", "view-bugs"),
+        (
+            "--document",
+            "doc-sync-design",
+            "document_id",
+            "doc-sync-design",
+        ),
+    ] {
+        let result = run(&["favorites", "add", flag, target], true);
+        assert_eq!(result["favorite"][field], id);
+    }
+    assert_eq!(
+        run(&["favorites", "remove", "fav-view-bugs"], true)["ok"],
+        true
+    );
+
+    let created = run(
+        &[
+            "views",
+            "create",
+            "--name",
+            "Urgent work",
+            "--team",
+            "ENG",
+            "--state",
+            "started",
+            "--priority",
+            "1,2",
+            "--assignee",
+            "none",
+            "--label",
+            "bug",
+            "--shared",
+        ],
+        true,
+    );
+    let view = &created["view"];
+    assert_eq!(view["team_id"], "team-eng");
+    assert_eq!(view["shared"], true);
+    assert_eq!(view["filter_data"]["priority"], json!({"in":[1,2]}));
+    assert_eq!(view["filter_data"]["assignee"], json!({"null":true}));
+    assert_eq!(
+        view["filter_data"]["labels"],
+        json!({"some":{"id":{"in":["lbl-bug"]}}})
+    );
+
+    let updated = run(
+        &[
+            "views",
+            "update",
+            "Bugs",
+            "--name",
+            "Important bugs",
+            "--priority",
+            "1",
+        ],
+        true,
+    );
+    assert_eq!(updated["view"]["name"], "Important bugs");
+    assert_eq!(
+        updated["view"]["filter_data"]["priority"],
+        json!({"in":[1]})
+    );
+    assert_eq!(
+        updated["view"]["filter_data"]["labels"],
+        view["filter_data"]["labels"]
+    );
+    assert_eq!(
+        run(&["views", "delete", "Urgent"], false)["error"]["code"],
+        "invalid_argument"
+    );
+    assert_eq!(
+        run(&["views", "delete", "Urgent", "--confirm"], true)["ok"],
+        true
+    );
+}

@@ -101,6 +101,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         area.width,
         area.height.saturating_sub(1),
     );
+    super::state_favorites::render_view_header(buf, &mut body, state, is_ascii);
     if body.height > 1 && render_filter_bar(buf, Rect { height: 1, ..body }, state) {
         body.y = body.y.saturating_add(1);
         body.height -= 1;

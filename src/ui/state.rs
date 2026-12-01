@@ -86,6 +86,10 @@ pub enum NavItem {
         id: String,
         name: String,
     },
+    Favorite {
+        id: String,
+        name: String,
+    },
     Team {
         id: String,
         key: String,
@@ -107,7 +111,9 @@ impl NavItem {
             Self::AllIssues => "All Issues".to_string(),
             Self::Catalog(catalog) => catalog.title().to_string(),
             Self::Team { key, name, .. } => format!("{key} · {name}"),
-            Self::SavedView { name, .. } | Self::Project { name, .. } => name.clone(),
+            Self::SavedView { name, .. }
+            | Self::Project { name, .. }
+            | Self::Favorite { name, .. } => name.clone(),
         }
     }
 }
@@ -207,6 +213,8 @@ pub struct TuiState {
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
     pub extras_by_issue: HashMap<String, IssueExtras>,
     pub saved_views: SavedViews,
+    pub favorites: Vec<crate::models::Favorite>,
+    pub my_issues_tab: usize,
     pub project_extras: HashMap<String, ProjectExtras>,
     /// Cached documents with their content, most recently updated first.
     pub documents: Vec<LinearDocument>,

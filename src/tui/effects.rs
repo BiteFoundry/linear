@@ -35,7 +35,7 @@ use crate::{
     tui::runner::TuiTerminal,
     ui::{
         detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails,
-        state_knowledge::DocumentRequest, TuiState,
+        state_favorites::ViewChange, state_knowledge::DocumentRequest, TuiState,
     },
 };
 
@@ -131,6 +131,7 @@ pub enum AsyncResult {
         view_id: String,
         result: Result<Vec<LinearIssue>, String>,
     },
+    ViewChanged(Result<Box<ViewChange>, String>),
     LoginCompleted(Result<(Arc<LinearService>, ViewerContext), String>),
 }
 
@@ -269,6 +270,9 @@ pub fn dispatch_effects(
                 }
                 mutated = true;
             }
+            UiEffect::ManageView(action) => {
+                super::spawn_v03::spawn_view_action(service, action, async_tx);
+            }
             UiEffect::LoadView { view_id } => {
                 spawn_view_issues(state, service, view_id, async_tx);
                 mutated = true;
@@ -366,6 +370,10 @@ pub fn apply_async_result(
                 state.tasks.fail(&task_id, err.clone());
                 state.toast_error(format!("Document update failed: {err}"));
             }
+        },
+        AsyncResult::ViewChanged(result) => match result {
+            Ok(change) => state.apply_view_change(*change),
+            Err(message) => state.toast_error(message),
         },
         AsyncResult::ViewLoaded {
             task_id,
