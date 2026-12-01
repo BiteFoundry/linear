@@ -6,8 +6,11 @@ use rusqlite::{
     TransactionBehavior,
 };
 
-use super::Storage;
+use super::{issue_extras::list_extras_conn, Storage};
 use crate::models::{IssueDetail, IssueFilter, LinearComment, LinearIssue, WorkflowStateType};
+
+pub(super) const COMMENT_SELECT_COLS: &str =
+    "id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at";
 
 pub(crate) const ISSUE_SELECT_COLS: &str = "
     id, identifier, title, description, priority, estimate,
@@ -128,34 +131,7 @@ impl Storage {
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .context("Failed to start comment upsert transaction")?;
-
-        {
-            let mut stmt = tx.prepare_cached(
-                "INSERT INTO issue_comments (id, issue_id, body, user_id, user_name, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT(id) DO UPDATE SET
-                   body = excluded.body,
-                   user_id = excluded.user_id,
-                   user_name = excluded.user_name,
-                   updated_at = excluded.updated_at",
-            )?;
-            for c in comments {
-                stmt.execute(params![
-                    c.id,
-                    issue_id,
-                    c.body,
-                    c.user_id,
-                    c.user_name,
-                    c.created_at,
-                    c.updated_at,
-                ])?;
-            }
-        }
-
-        if let Some(issue) = get_issue_by_id_conn(&tx, issue_id)? {
-            refresh_issue_fts(&tx, &issue)?;
-        }
-
+        upsert_comments_conn(&tx, issue_id, comments)?;
         tx.commit()
             .context("Failed to commit comment upsert transaction")?;
         Ok(())
@@ -193,10 +169,14 @@ impl Storage {
         let sub_issues = stmt
             .query_map([&issue.id], map_issue_row)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
+        let (relations, attachments, reactions) = list_extras_conn(&conn, &issue.id)?;
         Ok(Some(IssueDetail {
             issue,
             comments,
             sub_issues,
+            relations,
+            attachments,
+            reactions,
         }))
     }
 
@@ -328,33 +308,79 @@ pub(crate) fn map_issue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearI
     })
 }
 
-fn get_issue_by_id_conn(conn: &Connection, issue_id: &str) -> Result<Option<LinearIssue>> {
+/// Upserts comments and refreshes the issue's FTS row, inside the caller's transaction.
+pub(super) fn upsert_comments_conn(
+    conn: &Connection,
+    issue_id: &str,
+    comments: &[LinearComment],
+) -> Result<()> {
+    {
+        let mut stmt = conn.prepare_cached(
+            "INSERT INTO issue_comments
+                (id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(id) DO UPDATE SET
+               body = excluded.body,
+               user_id = excluded.user_id,
+               user_name = excluded.user_name,
+               updated_at = excluded.updated_at,
+               parent_id = excluded.parent_id,
+               edited_at = excluded.edited_at",
+        )?;
+        for c in comments {
+            stmt.execute(params![
+                c.id,
+                issue_id,
+                c.body,
+                c.user_id,
+                c.user_name,
+                c.created_at,
+                c.updated_at,
+                c.parent_id,
+                c.edited_at,
+            ])?;
+        }
+    }
+    if let Some(issue) = get_issue_by_id_conn(conn, issue_id)? {
+        refresh_issue_fts(conn, &issue)?;
+    }
+    Ok(())
+}
+
+pub(super) fn get_issue_by_id_conn(
+    conn: &Connection,
+    issue_id: &str,
+) -> Result<Option<LinearIssue>> {
     let sql = format!("SELECT {ISSUE_SELECT_COLS} FROM issues WHERE id = ?1 LIMIT 1");
     Ok(conn.query_row(&sql, [issue_id], map_issue_row).optional()?)
 }
 
 fn list_comments_conn(conn: &Connection, issue_id: &str) -> Result<Vec<LinearComment>> {
-    let mut stmt = conn.prepare_cached(
-        "SELECT id, issue_id, body, user_id, user_name, created_at, updated_at
-         FROM issue_comments WHERE issue_id = ?1 ORDER BY created_at ASC",
-    )?;
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT {COMMENT_SELECT_COLS}
+         FROM issue_comments WHERE issue_id = ?1 ORDER BY created_at ASC"
+    ))?;
     let rows = stmt
-        .query_map([issue_id], |row| {
-            Ok(LinearComment {
-                id: row.get(0)?,
-                issue_id: row.get(1)?,
-                body: row.get(2)?,
-                user_id: row.get(3)?,
-                user_name: row.get(4)?,
-                created_at: row.get(5)?,
-                updated_at: row.get(6)?,
-            })
-        })?
+        .query_map([issue_id], map_comment_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows)
 }
 
-fn refresh_issue_fts(conn: &Connection, issue: &LinearIssue) -> Result<()> {
+pub(super) fn map_comment_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearComment> {
+    Ok(LinearComment {
+        id: row.get(0)?,
+        issue_id: row.get(1)?,
+        body: row.get(2)?,
+        user_id: row.get(3)?,
+        user_name: row.get(4)?,
+        created_at: row.get(5)?,
+        updated_at: row.get(6)?,
+        parent_id: row.get(7)?,
+        edited_at: row.get(8)?,
+    })
+}
+
+pub(super) fn refresh_issue_fts(conn: &Connection, issue: &LinearIssue) -> Result<()> {
     let comments_text: String = conn
         .query_row(
             "SELECT COALESCE(group_concat(body, ' '), '') FROM issue_comments WHERE issue_id = ?1",

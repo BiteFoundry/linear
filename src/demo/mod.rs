@@ -8,7 +8,9 @@
 //! - 6 labels and 4 users
 //! - 20 realistic issues (with sub-issues, Markdown descriptions, comments, priorities, and labels)
 //! - 5 inbox notifications (3 unread)
+//! - 2 issue relations, 2 attachments, and 3 reactions
 
+mod extras;
 mod inbox;
 
 use anyhow::Result;
@@ -72,6 +74,7 @@ pub fn seed_demo_storage(storage: &Storage) -> Result<()> {
     for (issue_id, comments) in demo_comments() {
         storage.upsert_comments(issue_id, &comments)?;
     }
+    extras::seed_demo_issue_extras(storage)?;
     storage.replace_notifications(&demo_notifications())?;
     storage.set_sync_cursor(
         crate::sync::ISSUES_UPDATED_AT_CURSOR_KEY,
@@ -519,6 +522,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                 user_name: Some("Alex Kim".into()),
                 created_at: "2026-11-28T14:15:00Z".into(),
                 updated_at: "2026-11-28T14:15:00Z".into(),
+                parent_id: None,
+                edited_at: None,
             }],
         ),
         (
@@ -532,6 +537,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                     user_name: Some("Jordan Lee".into()),
                     created_at: "2026-11-29T10:00:00Z".into(),
                     updated_at: "2026-11-29T10:00:00Z".into(),
+                    parent_id: None,
+                    edited_at: None,
                 },
                 LinearComment {
                     id: "cmt-3".into(),
@@ -541,6 +548,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                     user_name: Some("Alex Kim".into()),
                     created_at: "2026-11-30T08:30:00Z".into(),
                     updated_at: "2026-11-30T08:30:00Z".into(),
+                    parent_id: None,
+                    edited_at: None,
                 },
             ],
         ),
@@ -554,6 +563,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                 user_name: Some("Minji Park".into()),
                 created_at: "2026-11-30T09:15:00Z".into(),
                 updated_at: "2026-11-30T09:15:00Z".into(),
+                parent_id: None,
+                edited_at: None,
             }],
         ),
     ]

@@ -371,6 +371,9 @@ impl TuiState {
             issue,
             comments,
             sub_issues,
+            relations: Vec::new(),
+            attachments: Vec::new(),
+            reactions: Vec::new(),
         })
     }
 

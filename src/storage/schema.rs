@@ -7,7 +7,12 @@ use rusqlite::{Connection, Transaction};
 /// Name of the FTS5 virtual table indexing Linear issues.
 pub const ISSUES_FTS_TABLE: &str = "issues_fts";
 
-const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1), (2, migrate_v2), (3, migrate_v3)];
+const MIGRATIONS: &[(i64, MigrationFn)] = &[
+    (1, migrate_v1),
+    (2, migrate_v2),
+    (3, migrate_v3),
+    (4, migrate_v4),
+];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
 pub fn migrate_and_ensure_fts(conn: &mut Connection) -> Result<FtsTokenizer> {
@@ -188,12 +193,55 @@ fn migrate_v3(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+fn migrate_v4(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        r#"
+        ALTER TABLE issue_comments ADD COLUMN parent_id TEXT;
+        ALTER TABLE issue_comments ADD COLUMN edited_at TEXT;
+
+        -- One row per side of a relation, so each issue reads it from its own point of view.
+        CREATE TABLE issue_relations (
+            id               TEXT NOT NULL,
+            issue_id         TEXT NOT NULL,
+            kind             TEXT NOT NULL,
+            other_issue_id   TEXT NOT NULL,
+            other_identifier TEXT NOT NULL,
+            other_title      TEXT NOT NULL,
+            PRIMARY KEY (issue_id, id)
+        );
+
+        CREATE TABLE issue_attachments (
+            id          TEXT PRIMARY KEY,
+            issue_id    TEXT NOT NULL,
+            title       TEXT NOT NULL,
+            subtitle    TEXT,
+            url         TEXT NOT NULL,
+            source_type TEXT,
+            created_at  TEXT NOT NULL
+        );
+        CREATE INDEX idx_issue_attachments_issue ON issue_attachments (issue_id, created_at);
+
+        CREATE TABLE issue_reactions (
+            id         TEXT PRIMARY KEY,
+            issue_id   TEXT NOT NULL,
+            comment_id TEXT,
+            emoji      TEXT NOT NULL,
+            user_id    TEXT,
+            user_name  TEXT
+        );
+        CREATE INDEX idx_issue_reactions_issue ON issue_reactions (issue_id);
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v4 schema migration")?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn v1_cache_upgrades_to_v2_keeping_issues_and_forcing_a_full_resync() {
+    fn v1_cache_upgrades_to_latest_keeping_issues_and_comments_and_forcing_a_full_resync() {
         let mut conn = Connection::open_in_memory().expect("open");
         run_migrations(&mut conn, &[(1, migrate_v1)]).expect("v1");
         conn.execute_batch(
@@ -204,6 +252,8 @@ mod tests {
                 'ENG', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
             INSERT INTO sync_cursors (key, value, updated_at)
             VALUES ('issues_updated_at', '2026-11-02T00:00:00Z', '2026-11-02T00:00:00Z');
+            INSERT INTO issue_comments (id, issue_id, body, created_at, updated_at)
+            VALUES ('cmt-1', 'iss-1', 'Kept too', '2026-11-02T00:00:00Z', '2026-11-02T00:00:00Z');
             "#,
         )
         .expect("seed v1 rows");
@@ -220,6 +270,14 @@ mod tests {
         assert_eq!(title, "Kept");
         assert_eq!(due_date, None);
         assert!(sort_order.abs() < f64::EPSILON);
+        let (body, parent_id): (String, Option<String>) = conn
+            .query_row(
+                "SELECT body, parent_id FROM issue_comments WHERE id = 'cmt-1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .expect("comment survives");
+        assert_eq!((body.as_str(), parent_id), ("Kept too", None));
         let cursors: i64 = conn
             .query_row("SELECT COUNT(*) FROM sync_cursors", [], |r| r.get(0))
             .expect("count");

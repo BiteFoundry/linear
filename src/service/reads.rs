@@ -220,13 +220,7 @@ impl LinearService {
                     return Ok(cached);
                 }
                 let detail = client.get_issue_detail(key).await?;
-                self.storage
-                    .upsert_issues_batch(std::slice::from_ref(&detail.issue))?;
-                if !detail.sub_issues.is_empty() {
-                    self.storage.upsert_issues_batch(&detail.sub_issues)?;
-                }
-                self.storage
-                    .upsert_comments(&detail.issue.id, &detail.comments)?;
+                self.storage.store_issue_detail(&detail)?;
                 Ok(detail)
             }
         }

@@ -1,6 +1,7 @@
 //! Offline SQLite WAL + FTS5 local cache backed by `bitefoundry-sqlite`.
 
 pub mod inbox;
+pub mod issue_extras;
 pub mod issues;
 pub mod schema;
 pub mod search;

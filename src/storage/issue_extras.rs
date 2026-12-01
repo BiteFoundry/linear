@@ -1,0 +1,242 @@
+//! Cache for what an opened issue carries beyond its fields: relations, attachments,
+//! reactions, and comment threads.
+
+use anyhow::{Context, Result};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+
+use super::{
+    issues::{
+        get_issue_by_id_conn, map_comment_row, refresh_issue_fts, upsert_comments_conn,
+        COMMENT_SELECT_COLS,
+    },
+    Storage,
+};
+use crate::models::{
+    IssueAttachment, IssueDetail, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
+};
+
+type IssueExtras = (Vec<IssueRelation>, Vec<IssueAttachment>, Vec<IssueReaction>);
+
+impl Storage {
+    /// Caches a freshly fetched issue detail. The issue's comments, relations, attachments,
+    /// and reactions are replaced, so whatever was deleted in Linear disappears locally too.
+    pub fn store_issue_detail(&self, detail: &IssueDetail) -> Result<()> {
+        self.upsert_issues_batch(std::slice::from_ref(&detail.issue))?;
+        self.upsert_issues_batch(&detail.sub_issues)?;
+        let issue_id = detail.issue.id.as_str();
+
+        let mut conn = self.pool.write_conn();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .context("Failed to start issue detail transaction")?;
+        tx.execute("DELETE FROM issue_comments WHERE issue_id = ?1", [issue_id])?;
+        tx.execute(
+            "DELETE FROM issue_relations WHERE issue_id = ?1",
+            [issue_id],
+        )?;
+        tx.execute(
+            "DELETE FROM issue_attachments WHERE issue_id = ?1",
+            [issue_id],
+        )?;
+        tx.execute(
+            "DELETE FROM issue_reactions WHERE issue_id = ?1",
+            [issue_id],
+        )?;
+        upsert_comments_conn(&tx, issue_id, &detail.comments)?;
+        for relation in &detail.relations {
+            insert_relation(&tx, relation)?;
+        }
+        for attachment in &detail.attachments {
+            insert_attachment(&tx, attachment)?;
+        }
+        for reaction in &detail.reactions {
+            insert_reaction(&tx, reaction)?;
+        }
+        tx.commit()
+            .context("Failed to commit issue detail transaction")?;
+        Ok(())
+    }
+
+    pub fn insert_issue_relation(&self, relation: &IssueRelation) -> Result<()> {
+        insert_relation(&self.pool.write_conn(), relation)
+    }
+
+    /// Removes a relation from both issues it connects; `false` when it was not cached.
+    pub fn delete_issue_relation(&self, id: &str) -> Result<bool> {
+        self.delete_by_id("issue_relations", id)
+    }
+
+    pub fn insert_issue_attachment(&self, attachment: &IssueAttachment) -> Result<()> {
+        insert_attachment(&self.pool.write_conn(), attachment)
+    }
+
+    pub fn delete_issue_attachment(&self, id: &str) -> Result<bool> {
+        self.delete_by_id("issue_attachments", id)
+    }
+
+    pub fn insert_issue_reaction(&self, reaction: &IssueReaction) -> Result<()> {
+        insert_reaction(&self.pool.write_conn(), reaction)
+    }
+
+    pub fn delete_issue_reaction(&self, id: &str) -> Result<bool> {
+        self.delete_by_id("issue_reactions", id)
+    }
+
+    pub fn get_comment(&self, id: &str) -> Result<Option<LinearComment>> {
+        let conn = self.pool.read_conn()?;
+        let sql = format!("SELECT {COMMENT_SELECT_COLS} FROM issue_comments WHERE id = ?1");
+        Ok(conn
+            .query_row(&sql, [id.trim()], map_comment_row)
+            .optional()?)
+    }
+
+    /// Deletes a comment with its replies and their reactions; `false` when it was not cached.
+    pub fn delete_comment(&self, id: &str) -> Result<bool> {
+        let id = id.trim();
+        let mut conn = self.pool.write_conn();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .context("Failed to start comment delete transaction")?;
+        let issue_id: Option<String> = tx
+            .query_row(
+                "SELECT issue_id FROM issue_comments WHERE id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(issue_id) = issue_id else {
+            return Ok(false);
+        };
+        tx.execute(
+            "DELETE FROM issue_reactions WHERE comment_id = ?1
+                OR comment_id IN (SELECT id FROM issue_comments WHERE parent_id = ?1)",
+            [id],
+        )?;
+        tx.execute(
+            "DELETE FROM issue_comments WHERE id = ?1 OR parent_id = ?1",
+            [id],
+        )?;
+        if let Some(issue) = get_issue_by_id_conn(&tx, &issue_id)? {
+            refresh_issue_fts(&tx, &issue)?;
+        }
+        tx.commit()
+            .context("Failed to commit comment delete transaction")?;
+        Ok(true)
+    }
+
+    fn delete_by_id(&self, table: &str, id: &str) -> Result<bool> {
+        let conn = self.pool.write_conn();
+        let changed = conn.execute(&format!("DELETE FROM {table} WHERE id = ?1"), [id.trim()])?;
+        Ok(changed > 0)
+    }
+}
+
+fn insert_relation(conn: &Connection, r: &IssueRelation) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO issue_relations
+            (id, issue_id, kind, other_issue_id, other_identifier, other_title)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            r.id,
+            r.issue_id,
+            r.kind.as_str(),
+            r.other_issue_id,
+            r.other_identifier,
+            r.other_title,
+        ],
+    )?;
+    Ok(())
+}
+
+fn insert_attachment(conn: &Connection, a: &IssueAttachment) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO issue_attachments
+            (id, issue_id, title, subtitle, url, source_type, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            a.id,
+            a.issue_id,
+            a.title,
+            a.subtitle,
+            a.url,
+            a.source_type,
+            a.created_at,
+        ],
+    )?;
+    Ok(())
+}
+
+fn insert_reaction(conn: &Connection, r: &IssueReaction) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO issue_reactions
+            (id, issue_id, comment_id, emoji, user_id, user_name)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            r.id,
+            r.issue_id,
+            r.comment_id,
+            r.emoji,
+            r.user_id,
+            r.user_name,
+        ],
+    )?;
+    Ok(())
+}
+
+/// Loads an issue's cached relations, attachments, and reactions.
+pub(super) fn list_extras_conn(conn: &Connection, issue_id: &str) -> Result<IssueExtras> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, issue_id, kind, other_issue_id, other_identifier, other_title
+         FROM issue_relations WHERE issue_id = ?1 ORDER BY kind, other_identifier",
+    )?;
+    let relations = stmt
+        .query_map([issue_id], |row| {
+            let kind: String = row.get(2)?;
+            Ok(IssueRelation {
+                id: row.get(0)?,
+                issue_id: row.get(1)?,
+                kind: IssueRelationKind::parse(&kind).unwrap_or(IssueRelationKind::Related),
+                other_issue_id: row.get(3)?,
+                other_identifier: row.get(4)?,
+                other_title: row.get(5)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, issue_id, title, subtitle, url, source_type, created_at
+         FROM issue_attachments WHERE issue_id = ?1 ORDER BY created_at, id",
+    )?;
+    let attachments = stmt
+        .query_map([issue_id], |row| {
+            Ok(IssueAttachment {
+                id: row.get(0)?,
+                issue_id: row.get(1)?,
+                title: row.get(2)?,
+                subtitle: row.get(3)?,
+                url: row.get(4)?,
+                source_type: row.get(5)?,
+                created_at: row.get(6)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, issue_id, comment_id, emoji, user_id, user_name
+         FROM issue_reactions WHERE issue_id = ?1 ORDER BY rowid",
+    )?;
+    let reactions = stmt
+        .query_map([issue_id], |row| {
+            Ok(IssueReaction {
+                id: row.get(0)?,
+                issue_id: row.get(1)?,
+                comment_id: row.get(2)?,
+                emoji: row.get(3)?,
+                user_id: row.get(4)?,
+                user_name: row.get(5)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    Ok((relations, attachments, reactions))
+}
