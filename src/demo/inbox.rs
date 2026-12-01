@@ -101,7 +101,7 @@ const DEMO_NOTIFICATIONS: &[DemoNotificationSpec] = &[
     },
 ];
 
-/// Builds the five demo inbox notifications (three unread), newest first.
+/// Builds the demo inbox notifications (three unread), newest first.
 pub fn demo_notifications() -> Vec<LinearNotification> {
     DEMO_NOTIFICATIONS
         .iter()
@@ -122,5 +122,47 @@ pub fn demo_notifications() -> Vec<LinearNotification> {
             project_name: s.project.map(|(_, name)| name.into()),
             ..Default::default()
         })
+        .chain(
+            [
+                (
+                    "ntf-6",
+                    "documentMention",
+                    "Doc",
+                    "doc-sync-design",
+                    "Delta sync design",
+                    "https://linear.app/bitefoundry-demo/document/doc-sync-design",
+                ),
+                (
+                    "ntf-7",
+                    "initiativeNewComment",
+                    "Init",
+                    "init-offline",
+                    "Offline-first terminal",
+                    "https://linear.app/bitefoundry-demo/initiative/init-offline",
+                ),
+                (
+                    "ntf-8",
+                    "pullRequestMention",
+                    "PR",
+                    "pr-demo-17",
+                    "Support offline sync",
+                    "https://github.com/BiteFoundry/linear/pull/17",
+                ),
+            ]
+            .map(
+                |(id, event, kind, subject, title, url)| LinearNotification {
+                    id: id.into(),
+                    notification_type: event.into(),
+                    created_at: "2026-11-27T09:30:00Z".into(),
+                    updated_at: "2026-11-27T09:30:00Z".into(),
+                    read_at: Some("2026-11-27T09:30:00Z".into()),
+                    subject_kind: Some(kind.into()),
+                    subject_id: Some(subject.into()),
+                    subject_title: Some(title.into()),
+                    subject_url: Some(url.into()),
+                    ..Default::default()
+                },
+            ),
+        )
         .collect()
 }

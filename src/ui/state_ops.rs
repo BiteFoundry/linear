@@ -83,6 +83,23 @@ impl TuiState {
             .unwrap_or(&NavItem::AllIssues)
     }
 
+    pub(crate) fn next_triage_wake(&self, now: std::time::Instant) -> Option<std::time::Instant> {
+        if !matches!(self.active_nav(), NavItem::Triage) {
+            return None;
+        }
+        let utc = chrono::Utc::now();
+        self.issues
+            .iter()
+            .filter(|i| !i.archived && i.state_type == WorkflowStateType::Triage)
+            .filter_map(|i| {
+                chrono::DateTime::parse_from_rfc3339(i.snoozed_until_at.as_deref()?).ok()
+            })
+            .filter_map(|at| (at.with_timezone(&chrono::Utc) - utc).to_std().ok())
+            .filter(|delay| !delay.is_zero())
+            .min()
+            .and_then(|delay| now.checked_add(delay))
+    }
+
     fn matches_nav(&self, issue: &LinearIssue, nav: &NavItem) -> bool {
         match nav {
             NavItem::Inbox | NavItem::Catalog(_) => false,
@@ -90,7 +107,14 @@ impl TuiState {
                 .viewer
                 .as_ref()
                 .is_some_and(|v| issue.assignee_id.as_deref() == Some(v.viewer.id.as_str())),
-            NavItem::Triage => issue.state_type == WorkflowStateType::Triage,
+            NavItem::Triage => {
+                issue.state_type == WorkflowStateType::Triage
+                    && issue
+                        .snoozed_until_at
+                        .as_deref()
+                        .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+                        .is_none_or(|at| at <= chrono::Utc::now())
+            }
             NavItem::ActiveCycle => {
                 let Some(cid) = issue.cycle_id.as_deref() else {
                     return false;
@@ -180,7 +204,12 @@ impl TuiState {
     #[must_use]
     pub fn selected_issue(&self) -> Option<LinearIssue> {
         if self.inbox_active() {
-            let issue_id = self.selected_notification()?.issue_id.as_deref()?;
+            let notification = self.selected_notification()?;
+            let issue_id = notification.issue_id.as_deref().or_else(|| {
+                (notification.subject_kind() == "Issue")
+                    .then_some(notification.subject_id.as_deref())
+                    .flatten()
+            })?;
             return self.issues.iter().find(|i| i.id == issue_id).cloned();
         }
         if self.active_catalog().is_some() {

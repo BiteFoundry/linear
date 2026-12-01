@@ -192,7 +192,7 @@ async fn inbox_mirrors_notifications_and_writes_read_snooze_and_archive() {
 async fn demo_inbox_supports_read_and_archive_offline() {
     let service = LinearService::demo().expect("demo service");
     let inbox = service.list_inbox(false).await.expect("inbox");
-    assert_eq!(inbox.len(), 5);
+    assert_eq!(inbox.len(), 8);
     assert_eq!(service.unread_inbox_count().expect("unread"), 3);
     // Every demo notification about an issue points at a real demo issue.
     for n in &inbox {
@@ -212,5 +212,12 @@ async fn demo_inbox_supports_read_and_archive_offline() {
         .await
         .expect("archive");
     assert_eq!(service.unread_inbox_count().expect("unread"), 1);
-    assert_eq!(service.list_inbox(false).await.expect("inbox").len(), 4);
+    assert_eq!(service.list_inbox(false).await.expect("inbox").len(), 7);
+
+    service.mark_all_notifications_read().await.unwrap();
+    assert_eq!(service.unread_inbox_count().unwrap(), 0);
+    let archived = service.archive_all_notifications().await.unwrap().unwrap();
+    assert!(service.list_inbox(true).await.unwrap().is_empty());
+    let restored = service.unarchive_notification(&archived).await.unwrap();
+    assert_eq!(service.list_inbox(true).await.unwrap(), [restored]);
 }

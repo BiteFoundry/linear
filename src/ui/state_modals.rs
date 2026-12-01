@@ -128,6 +128,8 @@ impl TuiState {
             | PickerKind::Attachment
             | PickerKind::Comment
             | PickerKind::CommentAction
+            | PickerKind::TriageDuplicate
+            | PickerKind::TriageSnooze
             | PickerKind::Reaction => (String::new(), Vec::new(), Vec::new(), 0),
         }
     }

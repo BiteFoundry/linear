@@ -43,11 +43,10 @@ pub fn print_notifications(notifications: &[LinearNotification]) {
     }
     for n in notifications {
         let marker = if n.is_unread() { "*" } else { " " };
-        let subject = match (&n.issue_identifier, &n.issue_title, &n.project_name) {
-            (Some(key), Some(title), _) => format!("{key} {title}"),
-            (Some(key), None, _) => key.clone(),
-            (None, _, Some(project)) => project.clone(),
-            _ => String::new(),
+        let title = n.subject_title().unwrap_or("");
+        let subject = match &n.issue_identifier {
+            Some(key) => format!("{key} {title}"),
+            None => title.to_string(),
         };
         let actor = n.actor_name.as_deref().unwrap_or("Linear");
         println!(

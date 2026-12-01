@@ -115,3 +115,39 @@ fn label_cli_and_issue_move_and_milestone() {
     let cleared = run(&["issues", "update", "ENG-1", "--estimate", "none"], true);
     assert!(cleared["issue"]["estimate"].is_null());
 }
+
+#[test]
+fn triage_cli_accepts_declines_links_and_snoozes() {
+    for (verb, state) in [("accept", "backlog"), ("decline", "canceled")] {
+        let result = run(&["issues", "triage", verb, "ENG-10"], true);
+        assert_eq!(result["issue"]["state_type"], state);
+    }
+    let duplicate = run(
+        &["issues", "triage", "duplicate", "ENG-10", "--of", "ENG-1"],
+        true,
+    );
+    assert_eq!(duplicate["issue"]["state_type"], "canceled");
+
+    for duration in ["3h", "1d", "2w"] {
+        let snoozed = run(
+            &["issues", "triage", "snooze", "ENG-10", "--for", duration],
+            true,
+        );
+        assert_eq!(snoozed["issue"]["state_type"], "triage");
+        let timestamp = snoozed["issue"]["snoozed_until_at"].as_str().unwrap();
+        assert!(chrono::DateTime::parse_from_rfc3339(timestamp).unwrap() > chrono::Utc::now());
+    }
+}
+
+#[test]
+fn inbox_cli_reads_archives_and_restores() {
+    assert_eq!(run(&["inbox", "read-all"], true)["ok"], true);
+    let refused = run(&["inbox", "archive-all"], false);
+    assert_eq!(refused["error"]["code"], "invalid_argument");
+    assert_eq!(
+        run(&["inbox", "archive-all", "--confirm"], true)["ok"],
+        true
+    );
+    let restored = run(&["inbox", "unarchive", "ntf-archived"], true);
+    assert_eq!(restored["notification"]["id"], "ntf-archived");
+}

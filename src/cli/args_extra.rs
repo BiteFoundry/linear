@@ -16,6 +16,15 @@ pub struct InboxCmd {
 /// Inbox subcommands under `linear inbox`; without one, the inbox is listed.
 #[derive(Debug, Subcommand)]
 pub enum InboxAction {
+    /// Mark all inbox notifications read.
+    ReadAll,
+    /// Archive all inbox notifications (requires --confirm).
+    ArchiveAll {
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Restore an archived notification.
+    Unarchive { id: String },
     /// List notifications, newest first.
     List(InboxListArgs),
     /// Mark a notification read.

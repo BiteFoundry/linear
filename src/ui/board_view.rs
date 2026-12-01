@@ -43,7 +43,9 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         .flat_map(|c| &c.issues)
         .filter(|i| state.is_marked(&i.id))
         .count();
-    let hint = if marked > 0 {
+    let hint = if focused && matches!(state.active_nav(), crate::ui::state::NavItem::Triage) {
+        crate::ui::action::context_keys::TRIAGE_HINT.to_string()
+    } else if marked > 0 {
         format!(" · {marked} selected  [Esc: clear]")
     } else {
         "  [Left/Right cols · j/k cards · drag card -> column/sidebar]".to_string()

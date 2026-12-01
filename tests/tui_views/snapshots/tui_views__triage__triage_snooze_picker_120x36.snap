@@ -1,0 +1,40 @@
+---
+source: tests/tui_views/triage.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ Triage (2)  [a:Accept d:Decline u:Duplicate h:Snooze]│ ◈ ENG-10  [ENG]                       │
+│ ▤ Inbox              3│▸▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Investigate occasional timeout when   │
+│ ◎ My Issues          5│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ paginating >500 archived issues       │
+│┃◈ Triage             2│                                                      │ ───────────────────────────────────── │
+│ ⟳ Active Cycle      15│                                                      │ Status    Triage                      │
+│ ☰  All Issues       20│                                                      │ Priority  ▲ Urgent                    │
+│─ SAVED VIEWS ─────────│                                                      │ Assignee  Unassigned                  │
+│ ◇ Bugs               2│                                                      │ Project   Offline SQLite Sync         │
+│ ◇ My issues          5│                                                      │ Labels    #bug  #perf                 │
+│ ◇ Urgent             4│                                                      │ ───────────────────────────────────── │
+│─ WORKSPACE ───────────│                                                      │ Triage report: initial sync on large  │
+│ ▣ Projects           3│                                                      │ workspaces hits 30s timeout if first: │
+│ ▣ Documents          3│                                                      │ 250 includes deeply nested comments.  │
+│ ▣ Initiatives      ╭─ Snooze triage issue ──────────────────────────────────────────────────────╮                    │
+│─ TEAMS ────────────│ 1. 1 hour                                                                  │add · M: more]      │
+│ ■ ENG · Backend & …│ 2. 4 hours                                                                 │                    │
+│ ■ DES · Design Syst│ 3. Tomorrow 09:00                                                          │                    │
+│─ PROJECTS ─────────│ 4. Next Monday 09:00                                                       │                    │
+│ ◆ Offline SQLite S…│                                                                            │                    │
+│ ◆ Kanban Board & Dr│ [Enter] Select   [Esc] Close                                               │                    │
+│ ◆ AI Agent MCP Suit╰────────────────────────────────────────────────────────────────────────────╯                    │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

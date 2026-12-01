@@ -32,7 +32,7 @@ pub fn render_inbox_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let total = rows.len();
 
     let header = format!(
-        " Inbox ({total})  {} unread",
+        " Inbox ({total})  {} unread  [R:Read all E:Archive all u:Undo]",
         state.unread_notification_count()
     );
     buf.set_stringn(
@@ -134,23 +134,19 @@ fn render_notification_row(
         (true, true) => "*",
         (true, false) => "●",
     };
-    let subject =
-        notification
-            .issue_identifier
-            .as_deref()
-            .unwrap_or(if notification.project_id.is_some() {
-                "Project"
-            } else {
-                "-"
-            });
-    let left = format!("{marker}{dot} {subject:<8} ");
+    let badge = format!("[{}]", notification.subject_kind());
+    let left = format!("{marker}{dot} {badge} ");
     let left_w = left.width().min(w);
     buf.set_stringn(row_rect.x, row_rect.y, &left, w, base);
     if unread && !selected {
         buf.set_stringn(row_rect.x + 1, row_rect.y, dot, 1, state.palette.accent());
     }
 
-    let meta = notification_meta(notification, w - left_w);
+    let avail = w - left_w;
+    let meta = truncate_width(
+        &notification_meta(notification, avail),
+        avail.saturating_sub(16),
+    );
     let meta_w = meta.width();
     let title_budget = (w - left_w).saturating_sub(if meta_w > 0 { meta_w + 2 } else { 0 });
     if title_budget > 0 {
@@ -183,11 +179,13 @@ fn render_notification_row(
 
 /// What the notification is about: the issue title, the project name, or the event itself.
 fn notification_title(notification: &LinearNotification) -> String {
-    notification
-        .issue_title
-        .as_deref()
-        .or(notification.project_name.as_deref())
-        .map_or_else(|| notification.kind_label(), str::to_string)
+    let title = notification
+        .subject_title()
+        .map_or_else(|| notification.kind_label(), str::to_owned);
+    match &notification.issue_identifier {
+        Some(identifier) => format!("{identifier} {title}"),
+        None => title,
+    }
 }
 
 /// Right-aligned `event · actor  MM-DD`. The event is kept longest as `avail` shrinks.

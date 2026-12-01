@@ -66,6 +66,7 @@ pub async fn handle_issues(
     out: OutputOptions,
 ) -> Result<()> {
     match action {
+        IssuesAction::Triage { action } => super::triage::handle_triage(service, action, out).await,
         IssuesAction::List(args) => cmd_list(service, args, out).await,
         IssuesAction::Get { id_or_key, refresh } => {
             cmd_get(service, &id_or_key, refresh, out).await

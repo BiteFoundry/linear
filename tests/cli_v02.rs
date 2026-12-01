@@ -88,7 +88,7 @@ fn remote_search_reports_all_kinds_and_supports_a_scope() {
 #[test]
 fn inbox_lists_and_changes_notifications() {
     let all = ok_json(&["inbox", "-j"]);
-    assert_eq!(all["count"], json!(5));
+    assert_eq!(all["count"], json!(8));
     assert_eq!(all["unread"], json!(3));
 
     // The list flags work with and without the `list` subcommand, and `-j` in any position.

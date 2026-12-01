@@ -21,6 +21,25 @@ pub async fn handle_inbox(
     out: OutputOptions,
 ) -> Result<()> {
     match cmd.action.unwrap_or(InboxAction::List(cmd.list)) {
+        InboxAction::ReadAll => {
+            service.mark_all_notifications_read().await?;
+            report_all("Marked all notifications read", out)
+        }
+        InboxAction::ArchiveAll { confirm } => {
+            if !confirm {
+                return Err(CodedError::invalid_argument(
+                    "Pass --confirm to archive all notifications",
+                )
+                .into());
+            }
+            service.archive_all_notifications().await?;
+            report_all("Archived all notifications", out)
+        }
+        InboxAction::Unarchive { id } => report(
+            &service.unarchive_notification(&id).await?,
+            "Restored notification",
+            out,
+        ),
         InboxAction::List(args) => cmd_list(service, &args, out).await,
         InboxAction::Read { id } => {
             let n = service.set_notification_read(&id, true).await?;
@@ -31,7 +50,7 @@ pub async fn handle_inbox(
             report(&n, "Marked unread", out)
         }
         InboxAction::Snooze { id, duration } => {
-            let until = Utc::now() + parse_snooze(&duration)?;
+            let until = snooze_until(&duration)?;
             let n = service.snooze_notification(&id, Some(until)).await?;
             report(&n, "Snoozed", out)
         }
@@ -77,6 +96,23 @@ async fn cmd_list(service: &LinearService, args: &InboxListArgs, out: OutputOpti
         print_notifications(&notifications);
         Ok(())
     }
+}
+
+fn report_all(verb: &str, out: OutputOptions) -> Result<()> {
+    if out.json {
+        print_json(&json!({ "ok": true }))
+    } else {
+        println!("{verb}");
+        Ok(())
+    }
+}
+
+pub(super) fn snooze_until(duration: &str) -> Result<chrono::DateTime<Utc>> {
+    Utc::now()
+        .checked_add_signed(parse_snooze(duration)?)
+        .ok_or_else(|| {
+            CodedError::invalid_argument("snooze time is outside the supported date range").into()
+        })
 }
 
 fn report(n: &LinearNotification, verb: &str, out: OutputOptions) -> Result<()> {
