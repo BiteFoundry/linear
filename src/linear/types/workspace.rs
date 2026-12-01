@@ -77,6 +77,7 @@ pub(crate) struct WorkspaceMetadataData {
     pub cycles: NodeConnection<WireCycle>,
     #[serde(default)]
     pub projects: NodeConnection<WireProject>,
+    pub project_labels: Option<NodeConnection<crate::models::ProjectLabel>>,
     #[serde(default)]
     pub issue_labels: NodeConnection<WireLabel>,
     #[serde(default)]
@@ -178,6 +179,8 @@ pub(crate) struct WireProjectLead {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WireProject {
+    pub archived_at: Option<String>,
+    pub trashed: Option<bool>,
     pub id: String,
     pub name: String,
     #[serde(default)]
@@ -222,6 +225,7 @@ impl From<WireProject> for LinearProject {
             id: p.id,
             name: p.name,
             state,
+            archived: p.archived_at.is_some() || p.trashed.unwrap_or(false),
             progress: p.progress,
             target_date: p.target_date,
             lead_name: p.lead.and_then(WireProjectLead::into_name),
@@ -300,6 +304,7 @@ impl From<WorkspaceMetadataData> for WorkspaceMetadata {
                 .into_iter()
                 .map(LinearCycle::from)
                 .collect(),
+            project_labels: raw.project_labels.map(|labels| labels.nodes),
             projects: raw
                 .projects
                 .nodes

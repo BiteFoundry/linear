@@ -113,6 +113,7 @@ pub fn demo_workspace_metadata() -> WorkspaceMetadata {
         workflow_states: demo_workflow_states(),
         cycles: demo_cycles(),
         projects: projects::demo_projects(),
+        project_labels: Some(v03::project_labels()),
         labels: demo_labels(),
         users: demo_users(),
         templates: Some(v03::templates()),

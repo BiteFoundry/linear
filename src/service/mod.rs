@@ -13,6 +13,7 @@ pub mod issue_extras;
 pub mod issue_ops;
 pub mod issue_stage3;
 pub mod projects;
+mod projects_extra;
 pub mod reads;
 pub mod resolve;
 pub mod search;

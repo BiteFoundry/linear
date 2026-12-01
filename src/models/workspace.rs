@@ -194,6 +194,8 @@ impl LinearCycle {
 /// Workspace project entity.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LinearProject {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
     pub id: String,
     pub name: String,
     /// Status category: `backlog`, `planned`, `started`, `paused`, `completed`, or `canceled`.
@@ -242,6 +244,8 @@ pub struct WorkspaceMetadata {
     pub workflow_states: Vec<WorkflowState>,
     pub cycles: Vec<LinearCycle>,
     pub projects: Vec<LinearProject>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_labels: Option<Vec<super::ProjectLabel>>,
     pub labels: Vec<LinearLabel>,
     pub users: Vec<LinearUser>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

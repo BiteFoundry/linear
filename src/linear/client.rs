@@ -114,8 +114,20 @@ impl LinearClient {
 
     /// Fetches all workspace metadata (teams, workflow states, cycles, projects, labels, users).
     pub async fn fetch_workspace_metadata(&self) -> Result<WorkspaceMetadata> {
-        let data: WorkspaceMetadataData =
+        let mut data: WorkspaceMetadataData =
             self.execute_graphql(QUERY_WORKSPACE_METADATA, None).await?;
+        if let Some(labels) = &mut data.project_labels {
+            if let Some(cursor) = labels
+                .page_info
+                .take()
+                .filter(|p| p.has_next_page)
+                .and_then(|p| p.end_cursor)
+            {
+                labels.nodes = self
+                    .more_project_labels(std::mem::take(&mut labels.nodes), Some(cursor))
+                    .await?;
+            }
+        }
         Ok(data.into())
     }
 

@@ -1,0 +1,40 @@
+---
+source: tests/tui_views/projects.rs
+expression: screen
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ Projects (3)  [c:new e:edit X:delete M:milestones U:…│ Offline SQLite Sync                  ││
+│ ▤ Inbox              3│▸● Offline SQLite Sync     ██████░░  72%  In Progress │ ─────────────────────────────────────││
+│ ◎ My Issues          5│ ● Kanban Board & Drag-Dr… █████░░░  58%  In Progress │  Scope  ▅▆▆█                         ││
+│ ◈ Triage             1│ ● AI Agent MCP Suite      ███░░░░░  35%  Planned     │  Done   ▁▃▅▆                         ││
+│ ⟳ Active Cycle      15│                                                      │ ████████████░░░░  72%                ││
+│ ☰  All Issues       20│                                                      │ Status    In Progress                ││
+│─ FAVORITES ───────────│                                                      │ Health    On track                   ││
+│ ★ Bugs                │                                                      │ Lead      Alex Kim                   ││
+│ ★ Kanban Polish       │                                                      │ Start     2026-11-02                 ││
+│─ SAVED VIEWS ─────────│                                                      │ Target    2026-12-15                 ││
+│ ◇ Bugs               2│                                                      │ Issues    10 (4 done)                ││
+│ ◇ My issues          5│                                                      │ ─────────────────────────────────────││
+│ ◇ Urgent             4│                                                      │ 2-lane GraphQL delta sync and trigram││
+│─ WORKSPACE ───────────│                                                      │ FTS5 search.                         ││
+│┃▣ Projects           3│             ╭─ Delete project Offline SQLite Sync? ───╮Overview                             ││
+│ ▣ Documents          3│             │                                         │                                     ││
+│ ▣ Initiatives        2│             │ Move this project to trash.             │Keep the workspace usable offline    ││
+│─ TEAMS ───────────────│             │─────────────────────────────────────────│with a local SQLite cache.           ││
+│ ■ ENG · Backend & … 14│             │ [Enter/y] Confirm   [Esc/n] Cancel      │Members: Alex Kim                    ││
+│ ■ DES · Design Syst… 6│             ╰─────────────────────────────────────────╯Labels: [Platform]                   ││
+│─ PROJECTS ────────────│                                                      │                                      ││
+│ ◆ Offline SQLite S… 10│                                                      │ Links: [Enter]                       ││
+│ ◆ Kanban Board & Dr… 6│                                                      │ Sync design                          ││
+│ ◆ AI Agent MCP Suite 4│                                                      │                                      ││
+│                       │                                                      │ Milestones (3)                       ││
+│                       │                                                      │  ✓ Delta sync         2026-11-25 100%││
+│                       │                                                      │  ◐ FTS5 search        2026-12-05  60%││
+│                       │                                                      │  ◐ Offline writes     2026-12-15  20% │
+│                       │                                                      │                                       │
+│                       │                                                      │ Updates (2)  [u: post]                │
+│                       │                                                      │                                       │
+│                       │                                                      │ On track · Alex Kim · 2026-11-28      │
+│                       │                                                      │   Delta sync shipped. Trigram search  │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -154,6 +154,7 @@ pub(super) fn seed_demo_project_details(storage: &Storage) -> Result<()> {
                 url: None,
             });
         storage.store_project_detail(&ProjectDetail {
+            overview: super::v03::project_overview(seed.id),
             project: project(seed),
             milestones: milestones.collect(),
             updates: updates.collect(),
@@ -164,6 +165,7 @@ pub(super) fn seed_demo_project_details(storage: &Storage) -> Result<()> {
 
 fn project(seed: &ProjectSeed) -> LinearProject {
     LinearProject {
+        archived: false,
         id: seed.id.into(),
         name: seed.name.into(),
         state: seed.status.0.into(),

@@ -18,6 +18,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (8, migrate_v8),
     (9, migrate_v9),
     (10, migrate_v10),
+    (11, migrate_v11),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -382,6 +383,27 @@ fn migrate_v9(tx: &Transaction<'_>) -> Result<()> {
     .context("Failed to migrate Linear cache to v9")
 }
 
+fn migrate_v11(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE projects ADD COLUMN content TEXT;
+         ALTER TABLE projects ADD COLUMN members_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN external_links_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN label_ids_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN label_names_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN scope_history_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN completed_scope_history_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE projects ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+         ALTER TABLE documents ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+         CREATE TABLE project_labels (
+             id TEXT PRIMARY KEY,
+             name TEXT NOT NULL,
+             color TEXT NOT NULL,
+             is_group INTEGER NOT NULL DEFAULT 0
+         );",
+    )?;
+    Ok(())
+}
+
 fn migrate_v10(tx: &Transaction<'_>) -> Result<()> {
     tx.execute_batch(
         "ALTER TABLE cycles ADD COLUMN scope_history_json TEXT NOT NULL DEFAULT '[]';
@@ -426,6 +448,45 @@ mod tests {
                 .get::<_, String>(0))
                 .unwrap(),
             "knowledge_synced_at"
+        );
+    }
+
+    #[test]
+    fn v11_preserves_cached_projects_and_documents() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..10]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO projects (id, name, state) VALUES ('proj-1', 'Kept', 'started');
+             INSERT INTO documents (id, title, slug_id, url, created_at, updated_at)
+             VALUES ('doc-1', 'Kept doc', 'doc-1', '', '', '');",
+        )
+        .unwrap();
+        migrate_and_ensure_fts(&mut conn).unwrap();
+        let overview = conn.query_row(
+            "SELECT name, content, members_json, external_links_json, label_ids_json, label_names_json,
+                    scope_history_json, completed_scope_history_json, archived FROM projects",
+            [],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?,
+                (2..8).map(|idx| row.get::<_, String>(idx)).collect::<rusqlite::Result<Vec<_>>>()?,
+                row.get::<_, bool>(8)?)),
+        ).unwrap();
+        assert_eq!(
+            overview,
+            ("Kept".into(), None, vec!["[]".to_string(); 6], false)
+        );
+        let archived = conn
+            .query_row(
+                "SELECT archived FROM documents WHERE id = 'doc-1'",
+                [],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap();
+        assert!(!archived);
+        assert_eq!(
+            conn.query_row("SELECT COUNT(*) FROM project_labels", [], |row| row
+                .get::<_, u32>(0))
+                .unwrap(),
+            0
         );
     }
 

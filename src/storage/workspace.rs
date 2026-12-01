@@ -108,6 +108,10 @@ impl Storage {
             }
         }
 
+        if let Some(labels) = &meta.project_labels {
+            super::projects::replace_project_labels(&tx, labels)?;
+        }
+
         for p in &meta.projects {
             upsert_project_conn(&tx, p)?;
         }

@@ -7,6 +7,8 @@ use super::{project::ProjectHealth, workspace::LinearProject};
 /// A Markdown document attached to a project or an initiative.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinearDocument {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
     pub id: String,
     pub title: String,
     /// Markdown body. Lists and search hits leave it out; reading one document fills it in.

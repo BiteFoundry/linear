@@ -5,6 +5,7 @@ pub mod drag_drop;
 pub mod keyboard;
 pub mod mouse;
 pub mod overlays;
+pub(crate) mod overlays_projects;
 pub mod overlays_v03;
 
 use bitefoundry_tui_mouse::encode_osc52_auto;
@@ -144,6 +145,12 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::InboxSnooze => state.open_snooze_picker(),
         LinearActionId::InboxArchive => state.archive_selected_notification(),
         LinearActionId::PostProjectUpdate => state.open_project_update(),
+        LinearActionId::RestoreProject => {
+            state.open_catalog_restore(crate::ui::state_catalog::Catalog::Projects)
+        }
+        LinearActionId::RestoreDocument => {
+            state.open_catalog_restore(crate::ui::state_catalog::Catalog::Documents)
+        }
         LinearActionId::SwitchCycle => state.open_cycle_switcher(),
         LinearActionId::PrevCycle => state.step_issue_view(-1),
         LinearActionId::NextCycle => state.step_issue_view(1),

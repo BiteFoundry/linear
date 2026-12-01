@@ -126,7 +126,7 @@ pub fn resolve_project(storage: &Storage, spec: &str) -> Result<LinearProject> {
 
 /// Picks the entry matching `needle` by ID, then by exact name, then by a name fragment only
 /// one entry contains (case-insensitive).
-fn pick_by_name<T: Clone>(
+pub(super) fn pick_by_name<T: Clone>(
     items: &[T],
     needle: &str,
     id: impl Fn(&T) -> &str,
@@ -137,6 +137,9 @@ fn pick_by_name<T: Clone>(
         .find(|item| id(item) == needle || name(item).eq_ignore_ascii_case(needle))
     {
         return Some(found.clone());
+    }
+    if needle.is_empty() {
+        return None;
     }
     let lower = needle.to_lowercase();
     let mut matches = items

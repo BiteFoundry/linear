@@ -227,6 +227,55 @@ async fn perform_view_action(svc: &LinearService, action: ViewAction) -> Result<
     })
 }
 
+pub(super) async fn perform_project_request(
+    svc: &LinearService,
+    project: &str,
+    request: crate::ui::state_catalog::ProjectRequest,
+) -> Result<crate::models::ProjectDetail> {
+    use crate::{models::ProjectDetail, ui::state_catalog::ProjectRequest::*};
+    match request {
+        Refresh | Pick(_) => return svc.refresh_project(project).await,
+        Create(req) => {
+            let created = svc.create_project(&req).await?;
+            return svc.get_project(&created.id).await;
+        }
+        Update(req) => {
+            svc.update_project(project, &req).await?;
+        }
+        Delete => {
+            return Ok(ProjectDetail {
+                project: svc.delete_project(project).await?,
+                milestones: Vec::new(),
+                updates: Vec::new(),
+                overview: Default::default(),
+            })
+        }
+        Restore => {
+            let restored = svc.unarchive_project(project).await?;
+            return svc.get_project(&restored.id).await;
+        }
+        Milestone {
+            id: Some(id),
+            input,
+        } => {
+            svc.update_milestone(&id, input).await?;
+        }
+        Milestone { id: None, input } => {
+            svc.create_milestone(project, input).await?;
+        }
+        DeleteMilestone(id) => svc.delete_milestone(&id).await?,
+        EditUpdate { id, body, health } => {
+            svc.edit_project_update(&id, &body, health).await?;
+        }
+        ArchiveUpdate(id) => svc.archive_project_update(&id).await?,
+        Label { id, add } => svc.set_project_label(project, &id, add).await?,
+        PostUpdate { body, health } => {
+            svc.post_project_update(project, &body, health).await?;
+        }
+    }
+    svc.get_project(project).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

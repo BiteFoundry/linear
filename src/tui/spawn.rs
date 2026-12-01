@@ -61,6 +61,7 @@ pub(super) fn spawn_sync(
                 workflow_states: storage.list_workflow_states(None)?,
                 cycles: storage.list_cycles(None)?,
                 projects: storage.list_projects()?,
+                project_labels: Some(storage.list_project_labels()?),
                 labels: storage.list_labels(None)?,
                 users: storage.list_users()?,
                 templates: Some(storage.list_templates()?),
@@ -105,21 +106,19 @@ pub(super) fn spawn_project_request(
     let task_id = format!("project:{project_id}");
     state.tasks.start(&task_id, "Update project");
     let done = request.done_message();
+    let picker = if let ProjectRequest::Pick(kind) = request {
+        Some(kind)
+    } else {
+        None
+    };
     let tx = tx.clone();
     tokio::spawn(async move {
-        let result = async {
-            match request {
-                ProjectRequest::Refresh => return svc.refresh_project(&project_id).await,
-                ProjectRequest::PostUpdate { body, health } => {
-                    svc.post_project_update(&project_id, &body, health).await?;
-                }
-            }
-            svc.get_project(&project_id).await
-        }
-        .await
-        .map(Box::new)
-        .map_err(|e| format!("{e:#}"));
+        let result = super::spawn_v03::perform_project_request(&svc, &project_id, request)
+            .await
+            .map(Box::new)
+            .map_err(|e| format!("{e:#}"));
         let _ = tx.send(AsyncResult::ProjectLoaded {
+            picker,
             task_id,
             done,
             result,
@@ -145,6 +144,9 @@ pub(super) fn spawn_document_request(
     tokio::spawn(async move {
         let result = match request {
             DocumentRequest::Refresh => svc.refresh_document(&document_id).await,
+            DocumentRequest::Create(req) => svc.create_document(&req).await,
+            DocumentRequest::Delete => svc.delete_document(&document_id).await,
+            DocumentRequest::Restore => svc.unarchive_document(&document_id).await,
             DocumentRequest::SetContent(content) => {
                 let req = UpdateDocumentRequest {
                     title: None,

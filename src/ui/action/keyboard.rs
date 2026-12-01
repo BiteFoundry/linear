@@ -91,6 +91,9 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     if state.focus == FocusPane::Main && handle_context_key(state, key.code) {
         return true;
     }
+    if state.focus != FocusPane::Nav && state.catalog_shortcut(key.code) {
+        return true;
+    }
     if state.focus == FocusPane::Main
         && state.active_catalog().is_some()
         && handle_catalog_key(state, key.code)
@@ -98,6 +101,10 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
         return true;
     }
 
+    if state.focus == FocusPane::Detail && key.code == KeyCode::Enter && state.open_project_links()
+    {
+        return true;
+    }
     handle_plain_key(state, key.code)
 }
 

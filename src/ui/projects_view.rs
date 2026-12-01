@@ -14,6 +14,7 @@ use crate::{
     models::{LinearProject, ProjectHealth, WorkflowStateType},
     ui::{
         catalog_view::CatalogRow,
+        chart::scope_progress_lines,
         detail_view::render_rich_blocks,
         state::{DetailCacheKey, DetailSegment, DetailStream, TuiState},
         state_catalog::ProjectExtras,
@@ -155,6 +156,19 @@ pub fn build_project_stream(
         .map(|line| Line::styled(line, palette.primary_bold()))
         .collect();
     lines.push(Line::styled(rule.clone(), palette.rule()));
+    let overview = &extras.overview;
+    let has_history =
+        !overview.scope_history.is_empty() || !overview.completed_scope_history.is_empty();
+    if has_history {
+        lines.extend(scope_progress_lines(
+            &overview.scope_history,
+            &overview.completed_scope_history,
+            project.progress,
+            width,
+            palette,
+            ascii,
+        ));
+    }
     let status = project.status_name.as_deref().unwrap_or(&project.state);
     lines.push(meta("Status", plain(status.to_string())));
     let health = project.health.map_or("Not reported", ProjectHealth::label);
@@ -162,8 +176,10 @@ pub fn build_project_stream(
         "Health",
         Span::styled(health, health_style(project.health, palette)),
     ));
-    let bar = progress_bar(project.progress, 10, ascii);
-    lines.push(meta("Progress", Span::styled(bar, palette.accent())));
+    if !has_history {
+        let bar = progress_bar(project.progress, 10, ascii);
+        lines.push(meta("Progress", Span::styled(bar, palette.accent())));
+    }
     if let Some(lead) = &project.lead_name {
         lines.push(meta("Lead", plain(lead.clone())));
     }
@@ -177,11 +193,62 @@ pub fn build_project_stream(
     lines.push(meta("Issues", plain(format!("{total} ({done} done)"))));
     lines.push(Line::styled(rule, palette.rule()));
 
-    if let Some(description) = project.description.as_deref().map(str::trim) {
-        let blocks = parse_markdown_to_blocks(description);
+    for markdown in [project.description.as_deref(), overview.content.as_deref()]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        let blocks = parse_markdown_to_blocks(markdown);
         render_rich_blocks(&blocks, width, palette, ascii, &mut lines);
     }
 
+    for (label, values) in [
+        (
+            "Members:",
+            overview
+                .members
+                .iter()
+                .map(|m| m.display_name.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        (
+            "Labels:",
+            overview
+                .label_names
+                .iter()
+                .map(|name| format!("[{name}]"))
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
+    ] {
+        if !values.is_empty() {
+            lines.extend(
+                wrap_plain_text(&format!("{label} {values}"), width)
+                    .into_iter()
+                    .map(|line| Line::styled(line, palette.primary())),
+            );
+        }
+    }
+
+    let mut builder = SegmentedLineStreamBuilder::new();
+    builder.push_segment(DetailSegment::Text, Arc::from(lines));
+    if !overview.external_links.is_empty() {
+        let mut links = vec![
+            Line::default(),
+            Line::styled("Links: [Enter]", palette.sub_accent()),
+        ];
+        links.extend(
+            overview
+                .external_links
+                .iter()
+                .map(|link| Line::styled(truncate_width(&link.label, width), palette.link())),
+        );
+        builder.push_segment(DetailSegment::ProjectLinks, Arc::from(links));
+    }
+
+    let mut lines = Vec::new();
     if extras.milestones.is_empty() && extras.updates.is_empty() {
         lines.push(Line::default());
         lines.push(Line::styled(
@@ -196,7 +263,6 @@ pub fn build_project_stream(
     push_milestones(&mut lines, extras, width, palette, ascii);
     push_updates(&mut lines, extras, width, palette, ascii);
 
-    let mut builder = SegmentedLineStreamBuilder::new();
     builder.push_segment(DetailSegment::Text, Arc::from(lines));
     builder.build()
 }

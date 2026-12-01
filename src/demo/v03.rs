@@ -65,6 +65,49 @@ pub(crate) fn remind(storage: &Storage, issue: &LinearIssue, at: &str, seq: u64)
     })
 }
 
+pub(crate) fn project_labels() -> Vec<crate::models::ProjectLabel> {
+    [
+        ("pl-platform", "Platform", "#5E6AD2"),
+        ("pl-launch", "Launch", "#26B5CE"),
+    ]
+    .into_iter()
+    .map(|(id, name, color)| crate::models::ProjectLabel {
+        id: id.into(),
+        name: name.into(),
+        color: color.into(),
+        is_group: false,
+    })
+    .collect()
+}
+
+pub(crate) fn project_overview(id: &str) -> crate::models::ProjectOverview {
+    use crate::models::{ProjectLink, ProjectMember, ProjectOverview};
+
+    if id != "proj-sqlite" {
+        return ProjectOverview::default();
+    }
+    let user = demo_viewer_context().viewer;
+    ProjectOverview {
+        content: Some(
+            "## Overview\nKeep the workspace usable offline with a local SQLite cache.".into(),
+        ),
+        members: vec![ProjectMember {
+            id: user.id,
+            name: user.name,
+            display_name: user.display_name,
+        }],
+        external_links: vec![ProjectLink {
+            id: "pl-link-spec".into(),
+            label: "Sync design".into(),
+            url: "https://github.com/BiteFoundry/linear".into(),
+        }],
+        label_ids: vec!["pl-platform".into()],
+        label_names: vec!["Platform".into()],
+        scope_history: vec![4.0, 6.0, 6.0, 8.0],
+        completed_scope_history: vec![0.0, 2.0, 4.0, 6.0],
+    }
+}
+
 pub(crate) fn templates() -> Vec<IssueTemplate> {
     vec![IssueTemplate {
         id: "tpl-bug".into(),

@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// High-level project creation input accepting team keys, user names, and status names.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CreateProjectRequest {
     pub name: String,
     pub description: Option<String>,
@@ -28,7 +28,7 @@ pub struct CreateProjectRequest {
 }
 
 /// High-level project update input; unset fields are left alone.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UpdateProjectRequest {
     pub name: Option<String>,
     pub description: Option<String>,
@@ -71,6 +71,7 @@ impl LinearService {
             .get_project_detail(&project.id)?
             .unwrap_or(ProjectDetail {
                 project,
+                overview: Default::default(),
                 milestones: Vec::new(),
                 updates: Vec::new(),
             }))
@@ -125,6 +126,7 @@ impl LinearService {
                     name: name.to_string(),
                     state: "backlog".to_string(),
                     progress: 0.0,
+                    archived: false,
                     target_date: None,
                     lead_name: None,
                     description: None,

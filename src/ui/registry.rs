@@ -66,6 +66,8 @@ pub enum LinearActionId {
     InboxArchive,
     // Projects
     PostProjectUpdate,
+    RestoreProject,
+    RestoreDocument,
     // `g` Go leader chords
     GoInbox,
     GoCurrentBranch,
@@ -212,6 +214,8 @@ const ACTIONS: &[Action] = &[
     scoped(action(Id::InboxSnooze, &["h"], "Snooze notification", "Inbox", 34), MAIN),
     scoped(action(Id::InboxArchive, &["e"], "Archive notification", "Inbox", 35), MAIN),
     action(Id::PostProjectUpdate, &["u"], "Post project status update", "Projects", 36),
+    action(Id::RestoreProject, &[], "Restore project", "Projects", 78),
+    action(Id::RestoreDocument, &[], "Restore document", "General", 78),
     // `g` Go leader chords
     chord(Id::GoInbox, &["g", "i"], "Go to Inbox", "Go (g)", 39),
     chord(Id::GoCurrentBranch, &["g", "."], "Go to current branch issue", "Go (g)", 50),

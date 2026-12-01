@@ -87,11 +87,10 @@ async fn apply_event(
         RealtimeEvent::Document(raw) => {
             let removed = raw.is_removed();
             let document = LinearDocument::from(*raw);
+            storage.upsert_documents(std::slice::from_ref(&document))?;
             if removed {
-                storage.delete_document(&document.id)?;
                 RealtimeUpdate::DocumentRemoved(document.id)
             } else {
-                storage.upsert_documents(std::slice::from_ref(&document))?;
                 RealtimeUpdate::DocumentUpserted(Box::new(document))
             }
         }

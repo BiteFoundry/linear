@@ -345,6 +345,10 @@ pub fn render_comment_modal(
             format!(" Edit comment on {} ", modal.identifier),
             "Enter/Ctrl+S Save · Esc Cancel",
         ),
+        CommentTarget::EditProjectUpdate { .. } => (
+            format!(" Edit update on {} ", modal.identifier),
+            "Enter/Ctrl+S Save · Esc Cancel",
+        ),
         CommentTarget::ProjectUpdate(_) => (
             format!(" Update on {} ", modal.identifier),
             "Enter/Ctrl+S Post Update · Esc Cancel",
@@ -469,6 +473,13 @@ pub fn render_prompt_modal(
             "YYYY-MM-DD HH:MM or ISO 8601",
         ),
         PromptKind::ViewName => ("Save view".to_string(), "Name of the saved view"),
+        PromptKind::RestoreCatalog(catalog) => (
+            format!(
+                "Restore {}",
+                catalog.title().trim_end_matches('s').to_lowercase()
+            ),
+            "Name or ID",
+        ),
         PromptKind::RestoreIssue => ("Restore issue".to_string(), "Issue identifier or ID"),
         PromptKind::AttachFile => ("Attach file from disk".to_string(), "Local file path"),
         PromptKind::AttachUrl => ("Link URL".to_string(), "https://example.com"),

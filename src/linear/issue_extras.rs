@@ -317,7 +317,12 @@ impl LinearClient {
         Ok(())
     }
 
-    async fn mutation_payload(&self, query: &str, variables: Value, field: &str) -> Result<Value> {
+    pub(super) async fn mutation_payload(
+        &self,
+        query: &str,
+        variables: Value,
+        field: &str,
+    ) -> Result<Value> {
         let mut data: Value = self.execute_graphql(query, Some(variables)).await?;
         let payload = data[field].take();
         if payload["success"].as_bool() != Some(true) {

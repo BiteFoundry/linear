@@ -1,0 +1,40 @@
+---
+source: tests/tui_views/knowledge.rs
+expression: screen
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────────│ Documents (3)  [c:new e:edit X:delete]               │ Delta sync design                     │
+│ ▤ Inbox              3│▸≡ Delta sync design   2026-11-28  Offline SQLite Sy… │ ───────────────────────────────────── │
+│ ◎ My Issues          5│ ≡ Kanban drag-and-dr… 2026-11-26  Kanban Board & Dr… │ Project   Offline SQLite Sync         │
+│ ◈ Triage             1│ ≡ 팀  온 보 딩  가 이 드     2026-11-20  Offline-first ter… │ Author    Alex Kim                    │
+│ ⟳ Active Cycle      15│                                                      │ Updated   2026-11-28                  │
+│ ☰  All Issues       20│                                                      │ ───────────────────────────────────── │
+│─ FAVORITES ───────────│                                                      │ Delta sync design                     │
+│ ★ Bugs                │                                                      │                                       │
+│ ★ Kanban Polish       │                                                      │ Issues are fetched with orderBy:      │
+│─ SAVED VIEWS ─────────│                                                      │ updatedAt and a stored cursor, so     │
+│ ◇ Bugs               2│                                                      │ every run after the                   │
+│ ◇ My issues          5│                                                      │ first only asks for what changed.     │
+│ ◇ Urgent             4│                                                      │                                       │
+│─ WORKSPACE ───────────│   ╭ Create document ─────────────────────────────────────────────╮                           │
+│ ▣ Projects           3│   │ Title          Launch plan                                   │                           │
+│┃▣ Documents          3│   │ Project        Kanban Board & Drag-Drop                      │r is the newest            │
+│ ▣ Initiatives        2│   │                                                              │At seen so far.            │
+│─ TEAMS ───────────────│   │                                                              │r uses gte, so the         │
+│ ■ ENG · Backend & … 14│   │ Tab Field | Left/Right Project | Enter Open editor | Esc Ca… │issue is fetched again;    │
+│ ■ DES · Design Syst… 6│   ╰──────────────────────────────────────────────────────────────╯ make that harmless.       │
+│─ PROJECTS ────────────│                                                      │                                       │
+│ ◆ Offline SQLite S… 10│                                                      │ Open questions                        │
+│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
+│ ◆ AI Agent MCP Suite 4│                                                      │ • How far back should a cold start    │
+│                       │                                                      │     page?                             │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│                       │                                                      │                                       │
+│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

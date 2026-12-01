@@ -174,6 +174,7 @@ pub enum DetailSegment {
     SubIssues,
     /// A blank line and a heading, then one line per attachment.
     Attachments,
+    ProjectLinks,
     Activity,
 }
 
@@ -216,6 +217,7 @@ pub struct TuiState {
     pub favorites: Vec<crate::models::Favorite>,
     pub my_issues_tab: usize,
     pub project_extras: HashMap<String, ProjectExtras>,
+    pub project_labels: Vec<crate::models::ProjectLabel>,
     /// Cached documents with their content, most recently updated first.
     pub documents: Vec<LinearDocument>,
     pub initiatives: Vec<LinearInitiative>,

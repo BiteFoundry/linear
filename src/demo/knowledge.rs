@@ -67,6 +67,7 @@ pub(super) fn seed_demo_knowledge(storage: &Storage) -> Result<()> {
 
 fn demo_documents() -> Vec<LinearDocument> {
     let document = |id: &str, title: &str, content: &str, updated_at: &str| LinearDocument {
+        archived: false,
         id: id.into(),
         title: title.into(),
         content: Some(content.into()),

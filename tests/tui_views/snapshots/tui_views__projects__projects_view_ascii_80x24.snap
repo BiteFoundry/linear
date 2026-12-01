@@ -3,7 +3,7 @@ source: tests/tui_views/projects.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││ Projects (3)  [Enter: open …│ Kanban Board & Drag-Drop  ││
+│─ VIEWS ──────────││ Projects (3)  [c:new e:edit…│ Kanban Board & Drag-Drop  ││
 │ I Inbox         3││ + Offline SQLite Sync       │ --------------------------││
 │ @ My Issues     5││>! Kanban Board & Drag-Drop  │ Status    In Progress     ││
 │ ! Triage        1││ + AI Agent MCP Suite        │ Health    At risk         ││

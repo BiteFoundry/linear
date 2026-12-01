@@ -10,6 +10,7 @@ mod issue_ops;
 mod issue_stage3;
 mod knowledge;
 mod projects;
+mod projects_docs_v03;
 mod search;
 mod support;
 mod triage_inbox;

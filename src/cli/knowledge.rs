@@ -28,6 +28,15 @@ pub async fn handle_documents(
         project: cmd.project,
     });
     match action {
+        DocumentsAction::Delete { document, confirm } => {
+            super::projects::require_confirm(confirm, "delete the document")?;
+            let document = service.delete_document(&document).await?;
+            report_document(&document, Some("Deleted"), out)
+        }
+        DocumentsAction::Unarchive { document } => {
+            let document = service.unarchive_document(&document).await?;
+            report_document(&document, Some("Restored"), out)
+        }
         DocumentsAction::List { project } => {
             let documents = service.list_documents(project.as_deref()).await?;
             if out.json {

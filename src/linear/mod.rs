@@ -8,6 +8,7 @@ mod issue_ops;
 mod issue_stage3;
 pub mod mutations;
 pub mod projects;
+mod projects_extra;
 pub mod queries;
 pub(crate) mod realtime;
 mod search;
