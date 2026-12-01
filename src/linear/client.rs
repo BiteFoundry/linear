@@ -18,6 +18,7 @@ use tracing::{debug, warn};
 
 use super::{
     mutations::{
+        batch_update_issue_variables, build_batch_update_issues_mutation,
         build_create_issue_mutation, build_update_issue_mutation, create_issue_variables,
         update_issue_variables, MUTATION_COMMENT_CREATE, MUTATION_ISSUE_ARCHIVE,
         MUTATION_ISSUE_UNARCHIVE,
@@ -28,8 +29,8 @@ use super::{
     },
     types::{
         CommentCreateData, GraphQlError, GraphQlRequest, GraphQlResponse, IssueArchiveData,
-        IssueDetailData, IssueMutationData, IssuePage, IssueUnarchiveData, IssuesPageData,
-        PageInfo, ViewerOrgData, WorkspaceMetadataData,
+        IssueBatchUpdateData, IssueDetailData, IssueMutationData, IssuePage, IssueUnarchiveData,
+        IssuesPageData, PageInfo, ViewerOrgData, WorkspaceMetadataData,
     },
 };
 use crate::{
@@ -199,6 +200,31 @@ impl LinearClient {
             CodedError::api_error("Linear issueUpdate omitted issue payload", None)
         })?;
         Ok(issue.into())
+    }
+
+    /// Applies one update to up to 50 issues (by UUID) in a single transaction via
+    /// `issueBatchUpdate`, returning the updated issues.
+    pub async fn batch_update_issues(
+        &self,
+        ids: &[&str],
+        input: &UpdateIssueInput,
+    ) -> Result<Vec<LinearIssue>> {
+        let query = build_batch_update_issues_mutation();
+        let variables = batch_update_issue_variables(ids, input)?;
+        let data: IssueBatchUpdateData = self.execute_graphql(&query, Some(variables)).await?;
+        if !data.issue_batch_update.success {
+            return Err(CodedError::api_error(
+                "Linear issueBatchUpdate returned success=false",
+                None,
+            )
+            .into());
+        }
+        Ok(data
+            .issue_batch_update
+            .issues
+            .into_iter()
+            .map(LinearIssue::from)
+            .collect())
     }
 
     /// Adds a Markdown comment to an issue via `commentCreate`.

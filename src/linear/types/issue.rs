@@ -336,6 +336,20 @@ pub(crate) struct IssueMutationPayload {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub(crate) struct IssueBatchUpdateData {
+    pub issue_batch_update: IssueBatchPayload,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct IssueBatchPayload {
+    pub success: bool,
+    #[serde(default)]
+    pub issues: Vec<WireIssue>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct CommentCreateData {
     pub comment_create: CommentCreatePayload,
 }

@@ -1,6 +1,7 @@
 //! End-to-end tests against a mock Linear GraphQL endpoint, the SQLite cache, and the demo
 //! workspace.
 
+mod batch;
 mod client_sync;
 mod inbox;
 mod issue_extras;
