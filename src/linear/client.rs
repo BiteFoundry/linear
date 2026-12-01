@@ -50,7 +50,7 @@ const DEFAULT_BACKOFF_BASE_MS: u64 = 2_000;
 pub struct LinearClient {
     http: reqwest::Client,
     endpoint: String,
-    auth: LinearAuthManager,
+    pub(super) auth: LinearAuthManager,
     rate_limit: Arc<RwLock<RateLimitSnapshot>>,
     backoff: Arc<Mutex<ErrorBackoffState>>,
 }

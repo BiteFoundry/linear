@@ -10,10 +10,7 @@ use super::{
 };
 use crate::models::{CodedError, LinearNotification};
 
-const QUERY_INBOX: &str = r#"
-query Inbox($first: Int!, $after: String) {
-  notifications(first: $first, after: $after) {
-    nodes {
+pub(super) const NOTIFICATION_FIELDS: &str = r#"
       id
       type
       readAt
@@ -30,13 +27,6 @@ query Inbox($first: Int!, $after: String) {
         project { id name }
         comment { id body }
       }
-    }
-    pageInfo {
-      hasNextPage
-      endCursor
-    }
-  }
-}
 "#;
 
 const MUTATION_NOTIFICATION_UPDATE: &str = r#"
@@ -69,7 +59,7 @@ struct InboxData {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WireNotification {
+pub(crate) struct WireNotification {
     id: String,
     #[serde(rename = "type", default)]
     notification_type: String,
@@ -176,7 +166,15 @@ impl LinearClient {
         first: usize,
     ) -> Result<NotificationPage> {
         let variables = json!({ "first": first.clamp(1, 100), "after": after });
-        let data: InboxData = self.execute_graphql(QUERY_INBOX, Some(variables)).await?;
+        let query = format!(
+            "query Inbox($first: Int!, $after: String) {{
+              notifications(first: $first, after: $after) {{
+                nodes {{ {NOTIFICATION_FIELDS} }}
+                pageInfo {{ hasNextPage endCursor }}
+              }}
+            }}"
+        );
+        let data: InboxData = self.execute_graphql(&query, Some(variables)).await?;
         Ok(NotificationPage {
             page_info: data.notifications.page_info.unwrap_or_default(),
             notifications: data

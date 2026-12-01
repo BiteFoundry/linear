@@ -148,6 +148,12 @@ impl TuiState {
             self.search_query.clear();
             self.jump_to_nav(|n| matches!(n, NavItem::AllIssues));
         }
+        self.select_visible_issue(issue_id);
+        self.detail_scroll = 0;
+    }
+
+    /// Moves the issue cursor within the active view without leaving its filters.
+    pub(crate) fn select_visible_issue(&mut self, issue_id: &str) {
         match self.view_mode {
             ViewMode::List => {
                 if let Some(idx) = self.visible_issues().iter().position(|i| i.id == issue_id) {
@@ -159,11 +165,11 @@ impl TuiState {
                     if let Some(row) = col.issues.iter().position(|i| i.id == issue_id) {
                         self.board_col = col_idx;
                         self.board_row = row;
+                        break;
                     }
                 }
             }
         }
-        self.detail_scroll = 0;
     }
 
     fn push_detail(&mut self, issue_id: &str, request: DetailRequest) {

@@ -19,8 +19,12 @@ use linear_cli::{
 
 fn init_tracing() {
     if std::env::var("RUST_LOG").is_ok() {
+        // Tungstenite's handshake trace includes the serialized Authorization header.
+        let handshake = "tungstenite::handshake::client=debug"
+            .parse()
+            .expect("valid tracing directive");
         let _ = tracing_subscriber::fmt()
-            .with_env_filter(EnvFilter::from_default_env())
+            .with_env_filter(EnvFilter::from_default_env().add_directive(handshake))
             .with_writer(std::io::stderr)
             .try_init();
     }
