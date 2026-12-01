@@ -1,4 +1,5 @@
-//! CLI handlers for `linear issues <list|get|create|update|move|comment|archive>`.
+//! CLI handlers for `linear issues <subcommand>`; the newer subcommands live in
+//! [`super::issue_extras`].
 
 use anyhow::Result;
 use serde_json::json;
@@ -6,6 +7,7 @@ use serde_json::json;
 use super::{
     args::{IssueCreateArgs, IssueListArgs, IssueMoveArgs, IssueUpdateArgs, IssuesAction},
     format::{print_comment, print_issue_detail, print_issues, print_json, OutputOptions},
+    issue_extras as extras,
 };
 use crate::{
     models::CodedError,
@@ -20,7 +22,33 @@ pub async fn handle_issues(
 ) -> Result<()> {
     match action {
         IssuesAction::List(args) => cmd_list(service, args, out).await,
-        IssuesAction::Get { id_or_key } => cmd_get(service, &id_or_key, out).await,
+        IssuesAction::Get { id_or_key, refresh } => {
+            cmd_get(service, &id_or_key, refresh, out).await
+        }
+        IssuesAction::Batch(args) => extras::cmd_batch(service, args, out).await,
+        IssuesAction::Unarchive { id_or_key } => {
+            extras::cmd_unarchive(service, &id_or_key, out).await
+        }
+        IssuesAction::Branch { id_or_key } => extras::cmd_branch(service, &id_or_key, out).await,
+        IssuesAction::SubIssues { id_or_key } => {
+            extras::cmd_sub_issues(service, &id_or_key, out).await
+        }
+        IssuesAction::Link {
+            id_or_key,
+            other,
+            kind,
+        } => extras::cmd_link(service, &id_or_key, &other, &kind, out).await,
+        IssuesAction::Unlink { relation_id } => {
+            extras::cmd_unlink(service, &relation_id, out).await
+        }
+        IssuesAction::Attach {
+            id_or_key,
+            url,
+            title,
+        } => extras::cmd_attach(service, &id_or_key, &url, title.as_deref(), out).await,
+        IssuesAction::React { id_or_key, emoji } => {
+            extras::cmd_react(service, &id_or_key, &emoji, out).await
+        }
         IssuesAction::Create(args) => cmd_create(service, args, out).await,
         IssuesAction::Update(args) => cmd_update(service, args, out).await,
         IssuesAction::Move(args) => cmd_move(service, args, out).await,
@@ -60,14 +88,26 @@ async fn cmd_list(service: &LinearService, args: IssueListArgs, out: OutputOptio
     Ok(())
 }
 
-async fn cmd_get(service: &LinearService, id_or_key: &str, out: OutputOptions) -> Result<()> {
-    let detail = service.get_issue(id_or_key).await?;
+async fn cmd_get(
+    service: &LinearService,
+    id_or_key: &str,
+    refresh: bool,
+    out: OutputOptions,
+) -> Result<()> {
+    let detail = if refresh {
+        service.refresh_issue(id_or_key).await?
+    } else {
+        service.get_issue(id_or_key).await?
+    };
     if out.json {
         print_json(&json!({
             "ok": true,
             "issue": detail.issue,
             "comments": detail.comments,
             "sub_issues": detail.sub_issues,
+            "relations": detail.relations,
+            "attachments": detail.attachments,
+            "reactions": detail.reactions,
         }))?;
     } else {
         print_issue_detail(&detail, out);
@@ -89,10 +129,10 @@ async fn cmd_create(
         assignee: args.assignee,
         cycle: args.cycle,
         project: args.project,
-        parent: None,
+        parent: args.parent,
         labels: args.labels,
         estimate: args.estimate,
-        due_date: None,
+        due_date: args.due,
     };
     let created = service.create_issue(&req).await?;
     if out.json {
@@ -120,9 +160,9 @@ async fn cmd_update(
         cycle: args.cycle,
         project: args.project,
         parent: args.parent,
-        labels: None,
+        labels: args.labels,
         estimate: args.estimate,
-        due_date: None,
+        due_date: args.due,
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {

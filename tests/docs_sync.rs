@@ -119,8 +119,8 @@ fn invariant_1_cli_subcommands_and_global_flags_are_documented_in_readme() {
         }
     }
     assert!(
-        subcommand_count >= 16,
-        "expected >= 16 top-level CLI subcommands, found {subcommand_count}"
+        subcommand_count >= 20,
+        "expected >= 20 top-level CLI subcommands, found {subcommand_count}"
     );
     assert!(
         missing_subcommands.is_empty(),

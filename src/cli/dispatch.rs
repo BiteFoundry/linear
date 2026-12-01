@@ -6,7 +6,7 @@ use super::{
     account,
     args::{Cli, Command},
     format::OutputOptions,
-    issues, workspace,
+    inbox, issues, knowledge, projects, workspace,
 };
 use crate::{
     config::{self, AppConfig},
@@ -98,9 +98,25 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             workspace::handle_cycles(&service, team.as_deref(), out).await
         }
-        Command::Projects => {
+        Command::Projects { action } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
-            workspace::handle_projects(&service, out).await
+            projects::handle_projects_action(&service, action, out).await
+        }
+        Command::Inbox(cmd) => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            inbox::handle_inbox(&service, cmd, out).await
+        }
+        Command::Documents(cmd) => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            knowledge::handle_documents(&service, cmd, out).await
+        }
+        Command::Initiatives { action } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            knowledge::handle_initiatives(&service, action, out).await
+        }
+        Command::Views { action } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            knowledge::handle_views(&service, action, out).await
         }
         Command::Labels { team } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;

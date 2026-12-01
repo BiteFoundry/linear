@@ -3,6 +3,7 @@
 use anyhow::Result;
 use serde::Serialize;
 
+use super::format_extra::print_issue_extras;
 use crate::{
     models::{
         priority_label, IssueDetail, IssueSearchHit, LinearComment, LinearCycle, LinearIssue,
@@ -88,6 +89,15 @@ pub fn print_issue_detail(detail: &IssueDetail, out: OutputOptions) {
         if let Some(est) = issue.estimate {
             println!("- **Estimate**: {est}");
         }
+        if let Some(ref due) = issue.due_date {
+            println!("- **Due**: {due}");
+        }
+        if let Some(ref parent) = issue.parent_identifier {
+            println!("- **Parent**: {parent}");
+        }
+        if let Some(ref branch) = issue.branch_name {
+            println!("- **Branch**: {branch}");
+        }
         if let Some(ref url) = issue.url {
             println!("- **URL**: {url}");
         }
@@ -102,6 +112,7 @@ pub fn print_issue_detail(detail: &IssueDetail, out: OutputOptions) {
                 println!("- {} [{}] {}", sub.identifier, sub.state_name, sub.title);
             }
         }
+        print_issue_extras(detail, "- ", |name, count| format!("## {name} ({count})"));
         if !detail.comments.is_empty() {
             println!("\n## Comments ({})", detail.comments.len());
             for c in &detail.comments {
@@ -130,6 +141,17 @@ pub fn print_issue_detail(detail: &IssueDetail, out: OutputOptions) {
     if !issue.label_names.is_empty() {
         println!("  labels={}", issue.label_names.join(", "));
     }
+    let extra_fields: Vec<String> = [
+        ("due", &issue.due_date),
+        ("parent", &issue.parent_identifier),
+        ("branch", &issue.branch_name),
+    ]
+    .iter()
+    .filter_map(|(name, value)| value.as_ref().map(|v| format!("{name}={v}")))
+    .collect();
+    if !extra_fields.is_empty() {
+        println!("  {}", extra_fields.join(" | "));
+    }
     if let Some(ref desc) = issue.description {
         if !desc.trim().is_empty() {
             println!("\n{desc}");
@@ -141,6 +163,7 @@ pub fn print_issue_detail(detail: &IssueDetail, out: OutputOptions) {
             println!("  {} [{}] {}", sub.identifier, sub.state_name, sub.title);
         }
     }
+    print_issue_extras(detail, "  ", |name, count| format!("{name} ({count}):"));
     if !detail.comments.is_empty() {
         println!("\nComments ({}):", detail.comments.len());
         for c in &detail.comments {
