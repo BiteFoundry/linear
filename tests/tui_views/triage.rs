@@ -25,7 +25,7 @@ async fn triage_keys_and_pickers_apply_the_selected_action() {
         let mut state = demo_state();
         let service = LinearService::demo().unwrap();
         type_keys(&mut state, "gt");
-        assert_eq!(state.visible_issues().len(), 2);
+        assert_eq!(state.visible_issues().len(), 1);
         let target = state.selected_issue().unwrap();
         type_keys(&mut state, key);
         if key == "u" || key == "h" {
@@ -73,11 +73,11 @@ fn snoozed_triage_issue_schedules_a_wakeup_and_returns_after_expiry() {
     let mut issue = state.selected_issue().unwrap();
     issue.snoozed_until_at = Some((Utc::now() + Duration::hours(1)).to_rfc3339());
     state.upsert_issue_in_memory(issue.clone());
-    assert_eq!(state.visible_issues().len(), 1);
+    assert_eq!(state.visible_issues().len(), 0);
     assert!(compute_loop_deadline(&state, false, &FramePacer::default(), Instant::now()).is_some());
 
     issue.snoozed_until_at = Some((Utc::now() - Duration::hours(1)).to_rfc3339());
     state.upsert_issue_in_memory(issue);
-    assert_eq!(state.visible_issues().len(), 2);
+    assert_eq!(state.visible_issues().len(), 1);
     assert!(compute_loop_deadline(&state, false, &FramePacer::default(), Instant::now()).is_none());
 }

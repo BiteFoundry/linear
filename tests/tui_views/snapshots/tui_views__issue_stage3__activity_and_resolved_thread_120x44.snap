@@ -6,27 +6,27 @@ expression: text
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ lin_api_ personal keys                │
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ ───────────────────────────────────── │
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ Status    Done                       ││
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Priority  ▲ Urgent                   ││
+│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Priority  ▲ Urgent                   ││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Assignee  Alex Kim                   ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
-│─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Project   Offline SQLite Sync        ││
-│ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Labels    #security  #bug            ││
-│ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Estimate  2 pts                      ││
-│ ◇ Urgent             4│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Reactions :tada: 1                   ││
-│─ WORKSPACE ───────────│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ ─────────────────────────────────────││
-│ ▣ Projects           3│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Problem                              ││
-│ ▣ Documents          3│ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│                                      ││
-│ ▣ Initiatives        2│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL … [perf] ST│ Linear rejects Bearer lin_api_...    ││
-│─ TEAMS ───────────────│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-… [infra]│ with HTTP 401.                       ││
-│ ■ ENG · Backend & … 14│ ▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│                                      ││
-│ ■ DES · Design Syst… 6│ ▲ ○ DES-2  Optimistic drag-and-drop … [design] C14 MP│ Fix                                  ││
-│─ PROJECTS ────────────│ ▪ ◐ DES-3  Create `linear-dark` and … [design] C14 ST│                                      ││
-│ ◆ Offline SQLite S… 10│ ▂ ○ DES-4  Wire Ctrl+K command palet… [design] C14 ST│ Send raw key for lin_api_ and Bearer ││
-│ ◆ Kanban Board & Dr… 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ <token> for OAuth 2.0.               ││
-│ ◆ AI Agent MCP Suite 4│ ▪ ◌ DES-6  Capture 12 deterministic inst… [design] ST│                                      ││
-│                       │                                                      │ Relations (1)                        ││
-│                       │                                                      │  Blocks ENG-2 Implement Relay cursor…││
-│                       │                                                      │                                      ││
+│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Project   Offline SQLite Sync        ││
+│ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Labels    #security  #bug            ││
+│ ★ Kanban Polish       │ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Estimate  2 pts                      ││
+│─ SAVED VIEWS ─────────│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Reactions :tada: 1                   ││
+│ ◇ Bugs               2│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ ─────────────────────────────────────││
+│ ◇ My issues          5│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Problem                              ││
+│ ◇ Urgent             4│ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│                                      ││
+│─ WORKSPACE ───────────│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL … [perf] ST│ Linear rejects Bearer lin_api_...    ││
+│ ▣ Projects           3│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-… [infra]│ with HTTP 401.                       ││
+│ ▣ Documents          3│ ▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│                                      ││
+│ ▣ Initiatives        2│ ▲ ○ DES-2  Optimistic drag-and-drop … [design] C14 MP│ Fix                                  ││
+│─ TEAMS ───────────────│ ▪ ◐ DES-3  Create `linear-dark` and … [design] C14 ST│                                      ││
+│ ■ ENG · Backend & … 14│ ▂ ○ DES-4  Wire Ctrl+K command palet… [design] C14 ST│ Send raw key for lin_api_ and Bearer ││
+│ ■ DES · Design Syst… 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ <token> for OAuth 2.0.               ││
+│─ PROJECTS ────────────│ ▪ ◌ DES-6  Capture 12 deterministic inst… [design] ST│                                      ││
+│ ◆ Offline SQLite S… 10│                                                      │ Relations (1)                        ││
+│ ◆ Kanban Board & Dr… 6│                                                      │  Blocks ENG-2 Implement Relay cursor…││
+│ ◆ AI Agent MCP Suite 4│                                                      │                                      ││
 │                       │                                                      │ Attachments (2)  [A: open]           ││
 │                       │                                                      │  ↗ #42 Send raw lin_api_ keys withou…││
 │                       │                                                      │  ↗ Linear API authentication         ││
