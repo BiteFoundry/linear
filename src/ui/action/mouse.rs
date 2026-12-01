@@ -152,6 +152,13 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
                 state.open_selected_notification();
             }
         }
+        HitTarget::CatalogRow(idx) => {
+            state.focus = FocusPane::Main;
+            state.select_catalog_row(idx);
+            if click_kind == ClickKind::Double {
+                state.open_selected_catalog_row();
+            }
+        }
         HitTarget::BoardCard { col: c, row: r } => {
             state.focus = FocusPane::Main;
             state.board_col = c;
@@ -295,6 +302,10 @@ fn handle_right_click(state: &mut TuiState, col: u16, row: u16) -> bool {
             HitTarget::InboxRow(idx) => {
                 state.focus = FocusPane::Main;
                 state.selected_notification = idx;
+            }
+            HitTarget::CatalogRow(idx) => {
+                state.focus = FocusPane::Main;
+                state.select_catalog_row(idx);
             }
             HitTarget::BoardCard { col: c, row: r } => {
                 state.focus = FocusPane::Main;
@@ -519,6 +530,8 @@ fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool 
         _ => {
             if state.inbox_active() {
                 state.move_notification_selection(delta.signum());
+            } else if state.active_catalog().is_some() {
+                state.move_catalog_selection(delta.signum());
             } else if state.view_mode == ViewMode::List {
                 let max_i = state.visible_issues().len().saturating_sub(1) as isize;
                 state.selected_issue_idx =

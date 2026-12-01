@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
 │ ◇ My issues          5│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
 │ ◇ Urgent             4│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
-│─ TEAMS ───────────────│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
-│ ■ ENG · Backend & … 14│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
-│ ■ DES · Design Syst… 6│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
-│─ PROJECTS ────────────│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ◆ Offline SQLite S… 10│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ◆ Kanban Board & Dr… 6│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
-│ ◆ AI Agent MCP Suite 4│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
-│                       │ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
-│                       │ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
+│─ WORKSPACE ───────────│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
+│ ▣ Projects           3│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
+│─ TEAMS ───────────────│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
+│ ■ ENG · Backend & … 14│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ■ DES · Design Syst… 6│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
+│─ PROJECTS ────────────│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
+│ ◆ Offline SQLite S… 10│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
+│ ◆ Kanban Board & Dr… 6│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ◆ AI Agent MCP Suite 4│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
 │                       │ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
 │                       │ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
 │                       │  │  Rosé Pine                ██ ██ ██ ██ ██ [Dark]                │OAuth 2.0.               ││

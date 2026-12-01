@@ -23,6 +23,7 @@ use crate::{
         hitmap::{HitTarget, ScrollbarId},
         inbox_view::render_notification_summary,
         list_view::{priority_glyph, state_glyph},
+        projects_view::selected_project_inspector,
         state::{DetailCacheKey, DetailSegment, DetailStream, FocusPane, TuiState},
         theme::LinearPalette,
     },
@@ -36,50 +37,28 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
     state.hitmap.push(area, HitTarget::DetailPane);
 
-    let Some(detail) = state.selected_issue_detail() else {
+    let ascii = state.icons == ASCII_ICONS;
+    let focused = state.focus == FocusPane::Detail;
+    let content_w = area.width.saturating_sub(2).max(8);
+    let Some(stream) = inspector_stream(state, content_w, ascii) else {
         state.detail_max_scroll = 0;
         if state.inbox_active() {
             render_notification_summary(buf, area, state);
             return;
         }
+        let empty = if state.issue_list_active() {
+            "Select an issue to inspect."
+        } else {
+            "Nothing selected."
+        };
         buf.set_stringn(
             area.x.saturating_add(1),
             area.y.saturating_add(1),
-            truncate_width("Select an issue to inspect.", usize::from(area.width - 1)),
+            truncate_width(empty, usize::from(area.width - 1)),
             usize::from(area.width - 1),
             state.palette.muted(),
         );
         return;
-    };
-
-    let ascii = state.icons == ASCII_ICONS;
-    let focused = state.focus == FocusPane::Detail;
-    let content_w = area.width.saturating_sub(2).max(8);
-
-    let frame_id = state.detail_cache.bump_frame();
-    let cache_key = DetailCacheKey {
-        issue_id: detail.issue.id.clone(),
-        updated_at: detail.issue.updated_at.clone(),
-        comment_count: detail.comments.len(),
-        sub_issue_count: detail.sub_issues.len(),
-        extras_count: (
-            detail.relations.len(),
-            detail.attachments.len(),
-            detail.reactions.len(),
-        ),
-        width: content_w,
-        theme_id: state.palette.resolved_id.clone(),
-        ascii_icons: ascii,
-    };
-
-    let stream = if let Some(cached) = state.detail_cache.get_cloned(&cache_key, frame_id) {
-        cached
-    } else {
-        let built = build_detail_stream(&detail, usize::from(content_w), &state.palette, ascii);
-        state
-            .detail_cache
-            .insert(cache_key, frame_id, built.clone());
-        built
     };
 
     let total_lines = stream.total_lines();
@@ -143,6 +122,47 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             .hitmap
             .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::Detail));
     }
+}
+
+/// The lines the inspector shows: the selected row of the open catalog, or else the selected
+/// issue. Built once per cache key.
+fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<DetailStream> {
+    if state.active_catalog().is_some() {
+        let (key, build) = selected_project_inspector(state, width, ascii)?;
+        return Some(cached_stream(state, key, build));
+    }
+    let detail = state.selected_issue_detail()?;
+    let key = DetailCacheKey {
+        issue_id: detail.issue.id.clone(),
+        updated_at: detail.issue.updated_at.clone(),
+        comment_count: detail.comments.len(),
+        sub_issue_count: detail.sub_issues.len(),
+        extras_count: (
+            detail.relations.len(),
+            detail.attachments.len(),
+            detail.reactions.len(),
+        ),
+        width,
+        theme_id: state.palette.resolved_id.clone(),
+        ascii_icons: ascii,
+    };
+    Some(cached_stream(state, key, |state| {
+        build_detail_stream(&detail, usize::from(width), &state.palette, ascii)
+    }))
+}
+
+fn cached_stream(
+    state: &mut TuiState,
+    key: DetailCacheKey,
+    build: impl FnOnce(&TuiState) -> DetailStream,
+) -> DetailStream {
+    let frame_id = state.detail_cache.bump_frame();
+    if let Some(cached) = state.detail_cache.get_cloned(&key, frame_id) {
+        return cached;
+    }
+    let built = build(state);
+    state.detail_cache.insert(key, frame_id, built.clone());
+    built
 }
 
 /// Builds the inspector lines for an [`IssueDetail`] (also reused by ANSI print output).

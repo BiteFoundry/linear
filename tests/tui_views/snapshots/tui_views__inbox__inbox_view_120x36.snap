@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2│                                                      │ Cycle     Cycle 14 — Offline Engine  ││
 │ ◇ My issues          5│                                                      │ Project   Offline SQLite Sync        ││
 │ ◇ Urgent             4│                                                      │ Labels    #security  #bug            ││
-│─ TEAMS ───────────────│                                                      │ Estimate  2 pts                      ││
-│ ■ ENG · Backend & … 14│                                                      │ Reactions :tada: 1                   ││
-│ ■ DES · Design Syst… 6│                                                      │ ─────────────────────────────────────││
-│─ PROJECTS ────────────│                                                      │ Problem                              ││
-│ ◆ Offline SQLite S… 10│                                                      │                                      ││
-│ ◆ Kanban Board & Dr… 6│                                                      │ Linear rejects Bearer lin_api_...    ││
-│ ◆ AI Agent MCP Suite 4│                                                      │ with HTTP 401.                       ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Fix                                  ││
+│─ WORKSPACE ───────────│                                                      │ Estimate  2 pts                      ││
+│ ▣ Projects           3│                                                      │ Reactions :tada: 1                   ││
+│─ TEAMS ───────────────│                                                      │ ─────────────────────────────────────││
+│ ■ ENG · Backend & … 14│                                                      │ Problem                              ││
+│ ■ DES · Design Syst… 6│                                                      │                                      ││
+│─ PROJECTS ────────────│                                                      │ Linear rejects Bearer lin_api_...    ││
+│ ◆ Offline SQLite S… 10│                                                      │ with HTTP 401.                       ││
+│ ◆ Kanban Board & Dr… 6│                                                      │                                      ││
+│ ◆ AI Agent MCP Suite 4│                                                      │ Fix                                  ││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Send raw key for lin_api_ and Bearer ││
 │                       │                                                      │ <token> for OAuth 2.0.               ││

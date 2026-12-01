@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
 │ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
 │ ◇ Urgent             4│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug            ││
-│─ TEAMS ───────────────│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
-│ ■ ENG · Backend & … 14│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Reactions :tada: 1                   ││
-│ ■ DES · Design Syst╭─ Status · ENG-1 ───────────────────────────────────────────────────────────╮───────────────────││
-│─ PROJECTS ─────────│ 1. Triage                                                           triage │                   ││
-│ ◆ Offline SQLite S…│ 2. Backlog                                                         backlog │                   ││
-│ ◆ Kanban Board & Dr│ 3. Todo                                                          unstarted │rer lin_api_...    ││
-│ ◆ AI Agent MCP Suit│ 4. In Progress                                                     started │                   ││
-│                    │ 5. In Review                                                       started │                   ││
-│                    │ 6. Done                                                          completed │                   ││
+│─ WORKSPACE ───────────│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
+│ ▣ Projects           3│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Reactions :tada: 1                   ││
+│─ TEAMS ────────────╭─ Status · ENG-1 ───────────────────────────────────────────────────────────╮───────────────────││
+│ ■ ENG · Backend & …│ 1. Triage                                                           triage │                   ││
+│ ■ DES · Design Syst│ 2. Backlog                                                         backlog │                   ││
+│─ PROJECTS ─────────│ 3. Todo                                                          unstarted │rer lin_api_...    ││
+│ ◆ Offline SQLite S…│ 4. In Progress                                                     started │                   ││
+│ ◆ Kanban Board & Dr│ 5. In Review                                                       started │                   ││
+│ ◆ AI Agent MCP Suit│ 6. Done                                                          completed │                   ││
 │                    │                                                                            │                   ││
 │                    │ [Enter] Select   [Esc] Close                                               │in_api_ and Bearer ││
 │                    ╰────────────────────────────────────────────────────────────────────────────╯2.0.               ││

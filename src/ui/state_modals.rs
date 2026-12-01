@@ -126,7 +126,8 @@ impl TuiState {
             PickerKind::Snooze => snooze_picker_options(),
             // The inspector pickers are built by `state_detail.rs`, the view-option pickers
             // by `filter_bar.rs`.
-            PickerKind::Filter
+            PickerKind::ProjectHealth
+            | PickerKind::Filter
             | PickerKind::FilterValue(_)
             | PickerKind::Sort
             | PickerKind::Group

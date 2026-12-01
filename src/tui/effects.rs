@@ -19,15 +19,16 @@ use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
         spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
-        spawn_inbox_write, spawn_sync, spawn_update_issue, spawn_view_issues,
+        spawn_inbox_write, spawn_project_request, spawn_sync, spawn_update_issue,
+        spawn_view_issues,
     },
 };
 use crate::{
     auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
     models::{
-        IssueDetail, LinearComment, LinearIssue, LinearNotification, RateLimitSnapshot,
-        ViewerContext, WorkspaceMetadata,
+        IssueDetail, LinearComment, LinearIssue, LinearNotification, ProjectDetail,
+        RateLimitSnapshot, ViewerContext, WorkspaceMetadata,
     },
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
@@ -85,6 +86,13 @@ pub enum AsyncResult {
     InboxWritten {
         task_id: String,
         failure: Option<(String, Vec<LinearNotification>)>,
+    },
+    /// A project request finished; on success it carries the project as the cache now holds
+    /// it and the toast to show, if any.
+    ProjectLoaded {
+        task_id: String,
+        done: Option<&'static str>,
+        result: Result<Box<ProjectDetail>, String>,
     },
     /// A saved view's issues arrived.
     ViewLoaded {
@@ -188,6 +196,13 @@ pub fn dispatch_effects(
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
             }
+            UiEffect::Project {
+                project_id,
+                request,
+            } => {
+                spawn_project_request(state, service, project_id, request, async_tx);
+                mutated = true;
+            }
             UiEffect::LoadView { view_id } => {
                 spawn_view_issues(state, service, view_id, async_tx);
                 mutated = true;
@@ -196,49 +211,8 @@ pub fn dispatch_effects(
                 spawn_detail_request(state, service, issue_id, request, async_tx);
                 mutated = true;
             }
-            UiEffect::CreateIssue(req) => {
-                spawn_create_issue(state, service, req, async_tx);
-                mutated = true;
-            }
-            UiEffect::UpdateIssue {
-                issue_id,
-                identifier,
-                prev_snapshot,
-                patch,
-                ..
-            } => {
-                spawn_update_issue(
-                    state,
-                    service,
-                    issue_id,
-                    identifier,
-                    prev_snapshot,
-                    patch,
-                    async_tx,
-                );
-                mutated = true;
-            }
-            UiEffect::AddComment {
-                issue_id,
-                identifier,
-                body,
-            } => {
-                spawn_add_comment(state, service, issue_id, identifier, body, async_tx);
-                mutated = true;
-            }
-            UiEffect::ArchiveIssue {
-                issue_id,
-                identifier,
-                prev_snapshot,
-            } => {
-                spawn_archive_issue(
-                    state,
-                    service,
-                    issue_id,
-                    identifier,
-                    prev_snapshot,
-                    async_tx,
-                );
+            effect => {
+                spawn_issue_write(state, service, effect, async_tx);
                 mutated = true;
             }
         }
@@ -256,6 +230,141 @@ pub fn apply_async_result(
         AsyncResult::SyncCompleted { task_id, result } => {
             apply_sync_result(state, &task_id, result);
         }
+        AsyncResult::IssueDetailLoaded {
+            task_id,
+            done,
+            result,
+        } => match result {
+            Ok(detail) => {
+                state.tasks.finish(&task_id);
+                state.apply_issue_detail(*detail);
+                if let Some(msg) = done {
+                    state.toast_info(msg);
+                }
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("Issue update failed: {err}"));
+            }
+        },
+        AsyncResult::InboxWritten { task_id, failure } => match failure {
+            None => state.tasks.finish(&task_id),
+            Some((err, cached)) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.set_notifications(cached);
+                state.toast_error(format!("Inbox update failed: {err}"));
+            }
+        },
+        AsyncResult::ProjectLoaded {
+            task_id,
+            done,
+            result,
+        } => match result {
+            Ok(detail) => {
+                state.tasks.finish(&task_id);
+                state.apply_project_detail(*detail);
+                if let Some(msg) = done {
+                    state.toast_info(msg);
+                }
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("Project update failed: {err}"));
+            }
+        },
+        AsyncResult::ViewLoaded {
+            task_id,
+            view_id,
+            result,
+        } => match result {
+            Ok(issues) => {
+                state.tasks.finish(&task_id);
+                state.apply_view_issues(&view_id, issues);
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("View failed to load: {err}"));
+            }
+        },
+        AsyncResult::LoginCompleted(result) => {
+            state.onboarding_submitting = false;
+            state.onboarding_browser_pending = false;
+            state.onboarding_browser_abort = None;
+            match result {
+                Ok((live_svc, viewer)) => {
+                    *service = Some(Arc::clone(&live_svc));
+                    state.onboarding_api_key.clear();
+                    state.onboarding_api_key.shrink_to_fit();
+                    state.onboarding_error = None;
+                    state.load_from_storage(&live_svc, Some(viewer));
+                    state.authenticated = true;
+                    state.syncing = true;
+                    state.push_effect(UiEffect::SyncWorkspace);
+                    state.toast_info("Signed in to Linear — syncing workspace...");
+                }
+                Err(msg) => state.onboarding_error = Some(msg),
+            }
+        }
+        other => apply_issue_write_result(state, other),
+    }
+}
+
+/// Starts the background task of an issue write: create, update, comment, or archive.
+fn spawn_issue_write(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    effect: UiEffect,
+    async_tx: &UnboundedSender<AsyncResult>,
+) {
+    match effect {
+        UiEffect::CreateIssue(req) => {
+            spawn_create_issue(state, service, req, async_tx);
+        }
+        UiEffect::UpdateIssue {
+            issue_id,
+            identifier,
+            prev_snapshot,
+            patch,
+            ..
+        } => {
+            spawn_update_issue(
+                state,
+                service,
+                issue_id,
+                identifier,
+                prev_snapshot,
+                patch,
+                async_tx,
+            );
+        }
+        UiEffect::AddComment {
+            issue_id,
+            identifier,
+            body,
+        } => {
+            spawn_add_comment(state, service, issue_id, identifier, body, async_tx);
+        }
+        UiEffect::ArchiveIssue {
+            issue_id,
+            identifier,
+            prev_snapshot,
+        } => {
+            spawn_archive_issue(
+                state,
+                service,
+                issue_id,
+                identifier,
+                prev_snapshot,
+                async_tx,
+            );
+        }
+        _ => {}
+    }
+}
+
+/// Applies the result of an issue write; a failed optimistic one is rolled back.
+fn apply_issue_write_result(state: &mut TuiState, msg: AsyncResult) {
+    match msg {
         AsyncResult::IssueCreated { task_id, result } => match result {
             Ok(issue) => {
                 let ident = issue.identifier.clone();
@@ -317,64 +426,7 @@ pub fn apply_async_result(
                 state.rollback_issue(*prev_snapshot, &err);
             }
         },
-        AsyncResult::IssueDetailLoaded {
-            task_id,
-            done,
-            result,
-        } => match result {
-            Ok(detail) => {
-                state.tasks.finish(&task_id);
-                state.apply_issue_detail(*detail);
-                if let Some(msg) = done {
-                    state.toast_info(msg);
-                }
-            }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("Issue update failed: {err}"));
-            }
-        },
-        AsyncResult::InboxWritten { task_id, failure } => match failure {
-            None => state.tasks.finish(&task_id),
-            Some((err, cached)) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.set_notifications(cached);
-                state.toast_error(format!("Inbox update failed: {err}"));
-            }
-        },
-        AsyncResult::ViewLoaded {
-            task_id,
-            view_id,
-            result,
-        } => match result {
-            Ok(issues) => {
-                state.tasks.finish(&task_id);
-                state.apply_view_issues(&view_id, issues);
-            }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("View failed to load: {err}"));
-            }
-        },
-        AsyncResult::LoginCompleted(result) => {
-            state.onboarding_submitting = false;
-            state.onboarding_browser_pending = false;
-            state.onboarding_browser_abort = None;
-            match result {
-                Ok((live_svc, viewer)) => {
-                    *service = Some(Arc::clone(&live_svc));
-                    state.onboarding_api_key.clear();
-                    state.onboarding_api_key.shrink_to_fit();
-                    state.onboarding_error = None;
-                    state.load_from_storage(&live_svc, Some(viewer));
-                    state.authenticated = true;
-                    state.syncing = true;
-                    state.push_effect(UiEffect::SyncWorkspace);
-                    state.toast_info("Signed in to Linear — syncing workspace...");
-                }
-                Err(msg) => state.onboarding_error = Some(msg),
-            }
-        }
+        _ => {}
     }
 }
 

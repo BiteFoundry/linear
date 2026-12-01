@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs  ╭ Due date · ENG-1 ────────────────────────────────────────╮        ││
 │ ◇ My iss│ YYYY-MM-DD, or empty to clear                            │ — Offli││
 │ ◇ Urgent│                                                          │SQLite S││
-│─ TEAMS ─│ 2026-12▏                                                 │y  #bug  │
-│ ■ ENG · │                                                          │         │
-│ ■ DES · │ Enter Save · Esc Cancel                                  │         │
-│─ PROJECT╰──────────────────────────────────────────────────────────╯──────── │
-│ ◆ Offline SQLi… 10│ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
-│ ◆ Kanban Board … 6│ ▂ ◐ DES-1  Design 3-pane Li…│                            │
-│ ◆ AI Agent MCP … 4│ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
-│                   │ ▪ ◐ DES-3  Create `linear-d…│ lin_api_... with HTTP 401. │
-│                   │ ▂ ○ DES-4  Wire Ctrl+K comm…│                            │
+│─ WORKSPA│ 2026-12▏                                                 │y  #bug  │
+│ ▣ Projec│                                                          │         │
+│─ TEAMS ─│ Enter Save · Esc Cancel                                  │         │
+│ ■ ENG · ╰──────────────────────────────────────────────────────────╯──────── │
+│ ■ DES · Design … 6│ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
+│─ PROJECTS ────────│ ▂ ◐ DES-1  Design 3-pane Li…│                            │
+│ ◆ Offline SQLi… 10│ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
+│ ◆ Kanban Board … 6│ ▪ ◐ DES-3  Create `linear-d…│ lin_api_... with HTTP 401. │
+│ ◆ AI Agent MCP … 4│ ▂ ○ DES-4  Wire Ctrl+K comm…│                            │
 │                   │ ▂ ◈ DES-5  Zero-CPU idle lo…│ Fix                        │
 │                   │ ▪ ◌ DES-6  Capture 12 deter…│                            │
 │ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │

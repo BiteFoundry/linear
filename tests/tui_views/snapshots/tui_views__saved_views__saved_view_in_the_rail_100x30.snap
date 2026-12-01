@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs           2│                                             │ Assignee  Alex Kim            ││
 │ ◇ My issues      5│                                             │ Cycle     Cycle 14 — Offline E││
 │┃◇ Urgent         4│                                             │ Project   Offline SQLite Sync ││
-│─ TEAMS ───────────│                                             │ Labels    #security  #bug     ││
-│ ■ ENG · Backen… 14│                                             │ Estimate  2 pts               ││
-│ ■ DES · Design … 6│                                             │ Reactions :tada: 1            ││
-│─ PROJECTS ────────│                                             │ ──────────────────────────────││
-│ ◆ Offline SQLi… 10│                                             │ Problem                       ││
-│ ◆ Kanban Board … 6│                                             │                               ││
-│ ◆ AI Agent MCP … 4│                                             │ Linear rejects Bearer         ││
-│                   │                                             │ lin_api_... with HTTP 401.    ││
-│                   │                                             │                                │
+│─ WORKSPACE ───────│                                             │ Labels    #security  #bug     ││
+│ ▣ Projects       3│                                             │ Estimate  2 pts               ││
+│─ TEAMS ───────────│                                             │ Reactions :tada: 1            ││
+│ ■ ENG · Backen… 14│                                             │ ──────────────────────────────││
+│ ■ DES · Design … 6│                                             │ Problem                       ││
+│─ PROJECTS ────────│                                             │                               ││
+│ ◆ Offline SQLi… 10│                                             │ Linear rejects Bearer         ││
+│ ◆ Kanban Board … 6│                                             │ lin_api_... with HTTP 401.    ││
+│ ◆ AI Agent MCP … 4│                                             │                                │
 │                   │                                             │ Fix                            │
 │                   │                                             │                                │
 │                   │                                             │ Send raw key for lin_api_ and  │

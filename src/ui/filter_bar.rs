@@ -307,7 +307,7 @@ impl TuiState {
         items: Vec<ListModalItem>,
         preselect: usize,
     ) {
-        if self.inbox_active() {
+        if !self.issue_list_active() {
             return;
         }
         // Each option id is the row's index into the list the picker was built from.

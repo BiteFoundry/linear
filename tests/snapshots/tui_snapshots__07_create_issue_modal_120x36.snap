@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
 │ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
 │ ◇ Urgent             4│ ╭ New Linear Issue (c) ────────────────────────────────────────────╮curity  #bug            ││
-│─ TEAMS ───────────────│ │ Team:     ENG — Backend & Core                                   │ts                      ││
-│ ■ ENG · Backend & … 14│ │ Priority: P2 (High)                                              │da: 1                   ││
-│ ■ DES · Design Syst… 6│ │                                                                  │────────────────────────││
-│─ PROJECTS ────────────│ │▸ Title:                                                          │                        ││
-│ ◆ Offline SQLite S… 10│ │  Fix Relay cursor timeout▏                                       │                        ││
-│ ◆ Kanban Board & Dr… 6│ │                                                                  │s Bearer lin_api_...    ││
-│ ◆ AI Agent MCP Suite 4│ │  Description (Markdown):                                         │.                       ││
-│                       │ │  (optional)                                                      │                        ││
-│                       │ │                                                                  │                        ││
+│─ WORKSPACE ───────────│ │ Team:     ENG — Backend & Core                                   │ts                      ││
+│ ▣ Projects           3│ │ Priority: P2 (High)                                              │da: 1                   ││
+│─ TEAMS ───────────────│ │                                                                  │────────────────────────││
+│ ■ ENG · Backend & … 14│ │▸ Title:                                                          │                        ││
+│ ■ DES · Design Syst… 6│ │  Fix Relay cursor timeout▏                                       │                        ││
+│─ PROJECTS ────────────│ │                                                                  │s Bearer lin_api_...    ││
+│ ◆ Offline SQLite S… 10│ │  Description (Markdown):                                         │.                       ││
+│ ◆ Kanban Board & Dr… 6│ │  (optional)                                                      │                        ││
+│ ◆ AI Agent MCP Suite 4│ │                                                                  │                        ││
 │                       │ │                                                                  │                        ││
 │                       │ │                                                                  │for lin_api_ and Bearer ││
 │                       │ │                                                                  │Auth 2.0.               ││

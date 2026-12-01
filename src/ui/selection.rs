@@ -29,7 +29,7 @@ impl TuiState {
     /// Marks or unmarks the issue under the cursor. `advance` then moves the cursor down,
     /// so repeated `Space` walks the list.
     pub fn toggle_mark(&mut self, advance: bool) {
-        if self.inbox_active() {
+        if !self.issue_list_active() {
             return;
         }
         let Some(issue) = self.selected_issue() else {
@@ -53,7 +53,7 @@ impl TuiState {
 
     /// Marks every issue in the view, or clears the marks when all of them are marked.
     pub fn mark_all_visible(&mut self) {
-        if self.inbox_active() {
+        if !self.issue_list_active() {
             return;
         }
         let visible = self.visible_issues();

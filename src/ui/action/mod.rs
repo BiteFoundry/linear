@@ -12,6 +12,7 @@ use crate::ui::{
     state::{
         FocusPane, NavItem, OverlayState, PickerKind, PromptKind, TuiState, UiEffect, ViewMode,
     },
+    state_catalog::Catalog,
 };
 
 pub use keyboard::handle_key_event;
@@ -132,15 +133,38 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::InboxToggleRead => state.toggle_notification_read(),
         LinearActionId::InboxSnooze => state.open_snooze_picker(),
         LinearActionId::InboxArchive => state.archive_selected_notification(),
+        LinearActionId::PostProjectUpdate => state.open_project_update(),
+        LinearActionId::GoInbox
+        | LinearActionId::GoMyIssues
+        | LinearActionId::GoTriage
+        | LinearActionId::GoActiveCycle
+        | LinearActionId::GoAllIssues
+        | LinearActionId::GoProjects
+        | LinearActionId::GoTop => go_to(state, action),
+        LinearActionId::YankIdentifier
+        | LinearActionId::YankUrl
+        | LinearActionId::YankMarkdown
+        | LinearActionId::YankTitle
+        | LinearActionId::YankBranch => yank_issue_field(state, action),
+    }
+}
+
+/// The `g` chords that move the Left Rail selection or jump to the top of a pane.
+fn go_to(state: &mut TuiState, action: LinearActionId) {
+    match action {
         LinearActionId::GoInbox => {
             state.jump_to_nav(|n| matches!(n, NavItem::Inbox));
+            state.focus = FocusPane::Main;
+        }
+        LinearActionId::GoProjects => {
+            state.jump_to_nav(|n| matches!(n, NavItem::Catalog(Catalog::Projects)));
             state.focus = FocusPane::Main;
         }
         LinearActionId::GoMyIssues => state.jump_to_nav(|n| matches!(n, NavItem::MyIssues)),
         LinearActionId::GoTriage => state.jump_to_nav(|n| matches!(n, NavItem::Triage)),
         LinearActionId::GoActiveCycle => state.jump_to_nav(|n| matches!(n, NavItem::ActiveCycle)),
         LinearActionId::GoAllIssues => state.jump_to_nav(|n| matches!(n, NavItem::AllIssues)),
-        LinearActionId::GoTop => {
+        _ => {
             match state.focus {
                 FocusPane::Nav => {
                     state.selected_nav = 0;
@@ -149,6 +173,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
                 FocusPane::Main => {
                     state.selected_issue_idx = 0;
                     state.selected_notification = 0;
+                    state.select_catalog_row(0);
                     state.list_scroll = 0;
                     state.board_row = 0;
                 }
@@ -156,11 +181,6 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
             }
             state.clamp_selections();
         }
-        LinearActionId::YankIdentifier
-        | LinearActionId::YankUrl
-        | LinearActionId::YankMarkdown
-        | LinearActionId::YankTitle
-        | LinearActionId::YankBranch => yank_issue_field(state, action),
     }
 }
 

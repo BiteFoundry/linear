@@ -8,29 +8,29 @@ expression: buffer_to_text(&buf)
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
 │ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cyc╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮            ││
-│┃☰  All Issue│ Issues                                       Reader                                      │            ││
-│─ SAVED VIEWS│ c               Create new issue             H               Open Markdown/HTML reader…  │            ││
-│ ◇ Bugs      │ s               Change issue status          v               Preview issue image attac…  │ine Engine  ││
-│ ◇ My issues │ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync        ││
+│┃☰  All Issue│ Issues                                       Inbox                                       │            ││
+│─ SAVED VIEWS│ c               Create new issue             r               Mark read / unread          │            ││
+│ ◇ Bugs      │ s               Change issue status          h               Snooze notification         │ine Engine  ││
+│ ◇ My issues │ p               Set issue priority (0..4)    e               Archive notification        │Sync        ││
 │ ◇ Urgent    │ a               Assign issue                                                             │            ││
-│─ TEAMS ─────│ l               Toggle issue labels          Inbox                                       │            ││
-│ ■ ENG · Back│ Shift+C         Move issue to Cycle          r               Mark read / unread          │            ││
-│ ■ DES · Desi│ Shift+P         Move issue to Project        h               Snooze notification         │────────────││
-│─ PROJECTS ──│ m               Add comment to issue         e               Archive notification        │            ││
-│ ◆ Offline SQ│ x               Archive issue (Shift+Y co…                                               │            ││
-│ ◆ Kanban Boa│ e               Edit description in $EDIT…   Go (g)                                      │_api_...    ││
-│ ◆ AI Agent M│ Shift+S         Create sub-issue             g i             Go to Inbox                 │            ││
-│             │ Shift+R         Edit issue relations         g m             Go to My Issues             │            ││
-│             │ Shift+D         Set due date                 g t             Go to Triage                │            ││
-│             │ Shift+E         Set estimate                 g c             Go to Active Cycle          │            ││
-│             │ Shift+M         Comment: reply/edit/react    g a             Go to All Issues            │ and Bearer ││
-│             │ Shift+A         Open issue attachment        g b             Switch to Kanban Board      │            ││
-│             │ +               React to issue               g l             Switch to Issue List        │            ││
-│             │ Space           Select issue (Esc clears)    g g             Jump to top                 │            ││
-│             │ Ctrl+A          Select all issues in view                                                │elay cursor…││
-│             │                                              Yank (y)                                    │            ││
-│             │ General                                      y i             Copy issue identifier (EN…  │]           ││
-│             │ Ctrl+K          Open Command Palette         y u             Copy issue URL              │keys withou…││
+│─ WORKSPACE ─│ l               Toggle issue labels          Projects                                    │            ││
+│ ▣ Projects  │ Shift+C         Move issue to Cycle          u               Post project status update  │            ││
+│─ TEAMS ─────│ Shift+P         Move issue to Project                                                    │────────────││
+│ ■ ENG · Back│ m               Add comment to issue         Go (g)                                      │            ││
+│ ■ DES · Desi│ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
+│─ PROJECTS ──│ e               Edit description in $EDIT…   g m             Go to My Issues             │_api_...    ││
+│ ◆ Offline SQ│ Shift+S         Create sub-issue             g t             Go to Triage                │            ││
+│ ◆ Kanban Boa│ Shift+R         Edit issue relations         g c             Go to Active Cycle          │            ││
+│ ◆ AI Agent M│ Shift+D         Set due date                 g a             Go to All Issues            │            ││
+│             │ Shift+E         Set estimate                 g p             Go to Projects              │            ││
+│             │ Shift+M         Comment: reply/edit/react    g b             Switch to Kanban Board      │ and Bearer ││
+│             │ Shift+A         Open issue attachment        g l             Switch to Issue List        │            ││
+│             │ +               React to issue               g g             Jump to top                 │            ││
+│             │ Space           Select issue (Esc clears)                                                │            ││
+│             │ Ctrl+A          Select all issues in view    Yank (y)                                    │elay cursor…││
+│             │                                              y i             Copy issue identifier (EN…  │            ││
+│             │ General                                      y u             Copy issue URL              │]           ││
+│             │ Ctrl+K          Open Command Palette         y m             Copy issue Markdown         │keys withou…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

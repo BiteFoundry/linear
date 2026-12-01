@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
 │ ◇ My issues          5││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
 │ ◇ Urgent             4││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
-│─ TEAMS ───────────────│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
-│ ■ ENG · Backend & … 14││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
-│ ■ DES · Design Syst… 6││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
-│─ PROJECTS ────────────││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
-│ ◆ Offline SQLite S… 10│  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
-│ ◆ Kanban Board & Dr… 6││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
-│ ◆ AI Agent MCP Suite 4││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
-│                       ││ loop verification││ command palette  │                   │                   │   No comments yet.               │
-│                       │  #perf            │  #design          │                   │                   │                                  │
+│─ WORKSPACE ───────────│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
+│ ▣ Projects           3││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
+│─ TEAMS ───────────────││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
+│ ■ ENG · Backend & … 14││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
+│ ■ DES · Design Syst… 6│  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
+│─ PROJECTS ────────────││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
+│ ◆ Offline SQLite S… 10││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
+│ ◆ Kanban Board & Dr… 6││ loop verification││ command palette  │                   │                   │   No comments yet.               │
+│ ◆ AI Agent MCP Suite 4│  #perf            │  #design          │                   │                   │                                  │
 │                       ││ ▪ DES-6        ST│                   │                   │                   │                                  │
 │                       ││ Capture 12       │                   │                   │                   │                                  │
 │                       ││ deterministic    │                   │                   │                   │                                  │
