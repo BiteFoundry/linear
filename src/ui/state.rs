@@ -3,36 +3,36 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use bitefoundry_theme::{ThemeCatalog, ThemePickerLayout, ThemePickerState};
+use bitefoundry_theme::ThemeCatalog;
 use bitefoundry_tui_chrome::{
-    ConfirmModalLayout, ConfirmSpec, ContextMenuState, FrameLruCache, IconSet, LeaderState,
-    ListModalState, PaletteState, SegmentedLineStream, TaskBoard, ToastQueue, WHICH_KEY_TIMEOUT,
+    FrameLruCache, IconSet, LeaderState, SegmentedLineStream, TaskBoard, ToastQueue,
+    WHICH_KEY_TIMEOUT,
 };
 use bitefoundry_tui_mouse::{
     ClickTracker, DragDropState, DragSelectionState, HoverState, LinkHitMap, PaneDividerDrag,
     ScrollbarDrag, ScrollbarGeom,
 };
-use bitefoundry_tui_preview::{HtmlPreviewState, ImagePreviewState};
 use ratatui::{layout::Rect, text::Line};
 
 use crate::{
     models::{
-        IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
-        LinearCycle, LinearDocument, LinearInitiative, LinearIssue, LinearLabel,
-        LinearNotification, LinearProject, LinearTeam, LinearUser, ProjectHealth,
-        RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+        LinearComment, LinearCycle, LinearDocument, LinearInitiative, LinearIssue, LinearLabel,
+        LinearNotification, LinearProject, LinearTeam, LinearUser, RateLimitSnapshot,
+        ViewerContext, WorkflowState, WorkflowStateType,
     },
-    service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
-        filter_bar::{FilterDim, ViewOptions},
+        filter_bar::ViewOptions,
         hitmap::{DividerId, LinearHitMap, ScrollbarId},
-        registry::LinearActionId,
-        state_catalog::{Catalog, ProjectExtras, ProjectRequest},
-        state_knowledge::DocumentRequest,
+        state_catalog::{Catalog, ProjectExtras},
         state_search::ServerSearch,
         state_views::SavedViews,
         theme::LinearPalette,
     },
+};
+
+pub use super::state_types::{
+    CommentModal, CommentTarget, ContextAction, CreateField, CreateIssueModal, DetailRequest,
+    InboxWrite, IssueExtras, OverlayState, PickerKind, PromptKind, PromptModal, UiEffect,
 };
 
 /// Active keyboard focus pane in the 3-pane Linear workspace.
@@ -143,339 +143,6 @@ pub enum LinearDropTarget {
     NavProject {
         project_id: String,
         project_name: String,
-    },
-}
-
-/// Kind of quick property picker rendered through `ListModalState`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickerKind {
-    Status,
-    Priority,
-    Assignee,
-    Cycle,
-    Project,
-    Estimate,
-    Reminder,
-    Milestone,
-    MoveTeam,
-    /// Inbox snooze length; the picker's `issue_id` carries the notification id.
-    Snooze,
-    /// Health to report with a project status update; `issue_id` carries the project id.
-    ProjectHealth,
-    /// Relation kinds to add, followed by the issue's relations to remove.
-    Relation,
-    /// The issue's attachments; choosing one opens its URL.
-    Attachment,
-    /// The issue's comments; choosing one opens [`Self::CommentAction`] for it.
-    Comment,
-    /// Reply, react, edit, or delete; each option id is `<verb>:<comment id>`.
-    CommentAction,
-    /// Emoji to react with; each option id is `<comment id, or empty for the issue>|<emoji>`.
-    Reaction,
-    /// View options (see `filter_bar.rs`): the properties to filter by, the checklist of one
-    /// property's values, the sort orders, and the groupings.
-    Filter,
-    FilterValue(FilterDim),
-    Sort,
-    Group,
-    /// The cycles the Left Rail's cycle entry can show; `issue_id` is unused.
-    CycleView,
-}
-
-/// Active input field inside the `c` Create Issue modal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum CreateField {
-    #[default]
-    Title,
-    Team,
-    Priority,
-    Description,
-}
-
-impl CreateField {
-    pub const fn next(self) -> Self {
-        match self {
-            Self::Title => Self::Team,
-            Self::Team => Self::Priority,
-            Self::Priority => Self::Description,
-            Self::Description => Self::Title,
-        }
-    }
-
-    pub const fn prev(self) -> Self {
-        match self {
-            Self::Title => Self::Description,
-            Self::Team => Self::Title,
-            Self::Priority => Self::Team,
-            Self::Description => Self::Priority,
-        }
-    }
-}
-
-/// State for the `c` Create Issue modal.
-#[derive(Debug, Clone)]
-pub struct CreateIssueModal {
-    pub teams: Vec<(String, String)>, // (key, name)
-    pub team_idx: usize,
-    pub title: String,
-    pub priority: i32,
-    pub description: String,
-    pub field: CreateField,
-}
-
-impl CreateIssueModal {
-    pub fn has_draft(&self) -> bool {
-        !self.title.trim().is_empty() || !self.description.trim().is_empty()
-    }
-}
-
-/// What the Comment composer writes when submitted.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum CommentTarget {
-    /// A new top-level comment on the issue.
-    #[default]
-    New,
-    /// A reply in the thread of this comment id.
-    Reply(String),
-    /// A new body for this comment id.
-    Edit(String),
-    /// A status update on a project, reporting this health; the modal's `issue_id` and
-    /// `identifier` carry the project's id and name.
-    ProjectUpdate(Option<ProjectHealth>),
-}
-
-/// State for the `m` Comment composer modal.
-#[derive(Debug, Clone)]
-pub struct CommentModal {
-    pub issue_id: String,
-    pub identifier: String,
-    pub title: String,
-    pub body: String,
-    pub target: CommentTarget,
-}
-
-impl CommentModal {
-    pub fn has_draft(&self) -> bool {
-        !self.body.trim().is_empty()
-    }
-}
-
-/// The single value a [`PromptModal`] asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PromptKind {
-    /// `YYYY-MM-DD`, or empty to clear the due date.
-    DueDate,
-    Reminder,
-    RestoreIssue,
-    /// Title of a new sub-issue.
-    SubIssue,
-    /// Identifier of the issue to relate to, read from the open issue's side.
-    Relate(IssueRelationKind),
-}
-
-/// State for the one-line prompt that sets a property of an issue.
-#[derive(Debug, Clone)]
-pub struct PromptModal {
-    pub kind: PromptKind,
-    pub issue_id: String,
-    pub identifier: String,
-    pub value: String,
-}
-
-/// A read or write behind the inspector: when it lands, the issue's comments, relations,
-/// attachments, and reactions are replaced by what the cache then holds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DetailRequest {
-    /// Re-read the issue from Linear.
-    Refresh,
-    Link {
-        kind: IssueRelationKind,
-        other: String,
-    },
-    Unlink {
-        relation_id: String,
-    },
-    Reply {
-        comment_id: String,
-        body: String,
-    },
-    EditComment {
-        comment_id: String,
-        body: String,
-    },
-    DeleteComment {
-        comment_id: String,
-    },
-    React {
-        comment_id: Option<String>,
-        emoji: String,
-    },
-    Unreact {
-        reaction_id: String,
-    },
-}
-
-/// Relations, attachments, and reactions of an issue, as far as the cache knows them.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct IssueExtras {
-    pub relations: Vec<IssueRelation>,
-    pub attachments: Vec<IssueAttachment>,
-    pub reactions: Vec<IssueReaction>,
-}
-
-/// Action triggered by an item inside the right-click [`ContextMenuState`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ContextAction {
-    Action(LinearActionId),
-    CopyText { label: &'static str, value: String },
-}
-
-/// Active floating modal overlay (strictly one open at a time).
-#[derive(Debug, Default)]
-pub enum OverlayState {
-    #[default]
-    None,
-    CommandPalette {
-        state: PaletteState,
-        actions: Vec<LinearActionId>,
-    },
-    ListPicker {
-        kind: PickerKind,
-        issue_id: String,
-        state: ListModalState,
-        option_ids: Vec<String>,
-    },
-    LabelPicker(super::action::overlays_v03::LabelPicker),
-    CreateIssue(CreateIssueModal),
-    CommentComposer(CommentModal),
-    Prompt(PromptModal),
-    ConfirmDeleteIssue {
-        issue_id: String,
-        spec: ConfirmSpec,
-        layout: ConfirmModalLayout,
-    },
-    ConfirmDeleteComment {
-        issue_id: String,
-        comment_id: String,
-        spec: ConfirmSpec,
-        layout: ConfirmModalLayout,
-    },
-    ConfirmArchive {
-        issue_id: String,
-        identifier: String,
-        spec: ConfirmSpec,
-        layout: ConfirmModalLayout,
-    },
-    ConfirmQuit {
-        spec: ConfirmSpec,
-        layout: ConfirmModalLayout,
-    },
-    Help {
-        scroll: usize,
-    },
-    ThemePicker {
-        state: Box<ThemePickerState>,
-        layout: ThemePickerLayout,
-        hover: Option<usize>,
-    },
-    ContextMenu {
-        state: ContextMenuState,
-        actions: Vec<ContextAction>,
-    },
-    HtmlPreview {
-        state: Box<HtmlPreviewState>,
-        title: String,
-    },
-    ImagePreview {
-        state: ImagePreviewState,
-        cache_key: String,
-    },
-}
-
-impl OverlayState {
-    #[must_use]
-    pub const fn is_open(&self) -> bool {
-        !matches!(self, Self::None)
-    }
-
-    #[must_use]
-    pub fn has_unsaved_edits(&self) -> bool {
-        match self {
-            Self::CreateIssue(m) => m.has_draft(),
-            Self::CommentComposer(m) => m.has_draft(),
-            _ => false,
-        }
-    }
-}
-
-/// An Inbox change already applied in memory and still to be written through the service.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum InboxWrite {
-    SetRead { id: String, read: bool },
-    Snooze { id: String, hours: i64 },
-    Archive { id: String },
-}
-
-/// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.
-#[derive(Debug, Clone)]
-pub enum UiEffect {
-    SyncWorkspace,
-    SearchRemote(std::sync::Arc<str>),
-    IssueOperation(String, super::action::overlays_v03::IssueOperation),
-    CreateIssue(CreateIssueRequest),
-    UpdateIssue {
-        issue_id: String,
-        identifier: String,
-        prev_snapshot: Box<LinearIssue>,
-        patch: UpdateIssueRequest,
-        summary: String,
-    },
-    AddComment {
-        issue_id: String,
-        identifier: String,
-        body: String,
-    },
-    ArchiveIssue {
-        issue_id: String,
-        identifier: String,
-        prev_snapshot: Box<LinearIssue>,
-    },
-    EditExternal {
-        issue_id: String,
-        identifier: String,
-        current_description: String,
-    },
-    PrintIssue {
-        issue_id: String,
-    },
-    SaveTheme(String),
-    CopyClipboard(String),
-    EmitOsc52(String),
-    OpenUrl(String),
-    ToggleMouseCapture(bool),
-    SubmitApiKeyLogin(String),
-    StartBrowserLogin,
-    InboxWrite(InboxWrite),
-    Project {
-        project_id: String,
-        request: ProjectRequest,
-    },
-    /// Ask Linear which issues a saved view lists now.
-    LoadView {
-        view_id: String,
-    },
-    Detail {
-        issue_id: String,
-        request: DetailRequest,
-    },
-    Document {
-        document_id: String,
-        request: DocumentRequest,
-    },
-    /// Edit a document's Markdown in `$EDITOR`, then save it.
-    EditDocument {
-        document_id: String,
-        content: String,
     },
 }
 
