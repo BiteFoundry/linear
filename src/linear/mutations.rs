@@ -37,6 +37,22 @@ mutation UpdateIssue($id: String!, $input: IssueUpdateInput!) {{
     )
 }
 
+/// Builds the `issueBatchUpdate` GraphQL mutation string.
+pub fn build_batch_update_issues_mutation() -> String {
+    format!(
+        r#"
+mutation IssueBatchUpdate($ids: [UUID!]!, $input: IssueUpdateInput!) {{
+  issueBatchUpdate(ids: $ids, input: $input) {{
+    success
+    issues {{
+      {ISSUE_FIELDS}
+    }}
+  }}
+}}
+"#
+    )
+}
+
 /// GraphQL mutation for adding a comment to an issue.
 pub const MUTATION_COMMENT_CREATE: &str = r#"
 mutation AddComment($input: CommentCreateInput!) {
@@ -111,6 +127,21 @@ pub fn update_issue_variables(id: &str, input: &UpdateIssueInput) -> anyhow::Res
     if id.trim().is_empty() {
         return Err(CodedError::invalid_argument("issue id is required").into());
     }
+    Ok(json!({ "id": id.trim(), "input": update_issue_input(input)? }))
+}
+
+/// Serializes one [`UpdateIssueInput`] for `issueBatchUpdate` over `ids` (issue UUIDs).
+pub fn batch_update_issue_variables(
+    ids: &[&str],
+    input: &UpdateIssueInput,
+) -> anyhow::Result<Value> {
+    if ids.is_empty() {
+        return Err(CodedError::invalid_argument("at least one issue id is required").into());
+    }
+    Ok(json!({ "ids": ids, "input": update_issue_input(input)? }))
+}
+
+fn update_issue_input(input: &UpdateIssueInput) -> anyhow::Result<Value> {
     if let Some(p) = input.priority {
         if !(0..=4).contains(&p) {
             return Err(
@@ -145,8 +176,7 @@ pub fn update_issue_variables(id: &str, input: &UpdateIssueInput) -> anyhow::Res
         )
         .into());
     }
-
-    Ok(json!({ "id": id.trim(), "input": Value::Object(obj) }))
+    Ok(Value::Object(obj))
 }
 
 fn insert_opt<T: serde::Serialize>(map: &mut Map<String, Value>, key: &str, value: &Option<T>) {

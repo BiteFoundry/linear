@@ -3,6 +3,7 @@
 //! Seamlessly supports both live Linear GraphQL + SQLite WAL/FTS5 sync and the deterministic
 //! zero-login `--demo` workspace fixture.
 
+pub mod batch;
 pub mod inbox;
 pub mod issue_extras;
 pub mod reads;

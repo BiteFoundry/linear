@@ -14,7 +14,7 @@ use crate::models::{
     LinearTeam, LinearUser, UpdateIssueInput, WorkflowState, WorkflowStateType,
 };
 
-struct RelationSpecs<'a> {
+pub(super) struct RelationSpecs<'a> {
     state: Option<&'a str>,
     assignee: Option<&'a str>,
     cycle: Option<&'a str>,
@@ -23,7 +23,21 @@ struct RelationSpecs<'a> {
     labels: Option<&'a [String]>,
 }
 
-struct ResolvedRelations {
+impl<'a> RelationSpecs<'a> {
+    pub(super) fn of_update(req: &'a UpdateIssueRequest) -> Self {
+        Self {
+            state: req.state.as_deref(),
+            assignee: req.assignee.as_deref(),
+            cycle: req.cycle.as_deref(),
+            project: req.project.as_deref(),
+            parent: req.parent.as_deref(),
+            labels: req.labels.as_deref(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct ResolvedRelations {
     state: Option<WorkflowState>,
     assignee: Option<LinearUser>,
     cycle: Option<LinearCycle>,
@@ -33,7 +47,7 @@ struct ResolvedRelations {
 }
 
 impl LinearService {
-    async fn resolve_relations(
+    pub(super) async fn resolve_relations(
         &self,
         team_id: &str,
         specs: RelationSpecs<'_>,
@@ -208,43 +222,18 @@ impl LinearService {
         self.ensure_metadata_ready().await?;
         let existing = self.get_issue(id_or_key).await?.issue;
         let rel = self
-            .resolve_relations(
-                &existing.team_id,
-                RelationSpecs {
-                    state: req.state.as_deref(),
-                    assignee: req.assignee.as_deref(),
-                    cycle: req.cycle.as_deref(),
-                    project: req.project.as_deref(),
-                    parent: req.parent.as_deref(),
-                    labels: req.labels.as_deref(),
-                },
-            )
+            .resolve_relations(&existing.team_id, RelationSpecs::of_update(req))
             .await?;
 
         match &self.backend {
             ServiceBackend::Demo { .. } => {
-                let mut updated = apply_demo_patch(existing, req, rel);
-                if let Some(due) = due_date {
-                    updated.due_date = Some(due).filter(|d| !d.is_empty());
-                }
+                let updated = apply_demo_patch(existing, req, rel, due_date);
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
                 Ok(updated)
             }
             ServiceBackend::Live { client } => {
-                let input = UpdateIssueInput {
-                    title: req.title.clone(),
-                    description: req.description.clone(),
-                    priority: req.priority,
-                    estimate: req.estimate,
-                    state_id: rel.state.map(|s| s.id),
-                    assignee_id: rel.assignee.map(|u| u.id),
-                    cycle_id: rel.cycle.map(|c| c.id),
-                    project_id: rel.project.map(|p| p.id),
-                    parent_id: rel.parent.map(|p| p.id),
-                    label_ids: rel.labels.map(|(ids, _)| ids),
-                    due_date,
-                };
+                let input = update_input(req, rel, due_date);
                 let updated = client.update_issue(&existing.id, &input).await?;
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
@@ -368,11 +357,38 @@ impl LinearService {
     }
 }
 
-fn apply_demo_patch(
+/// Builds Linear's update input from a request whose names were already resolved.
+/// `due_date` is the parsed date, with an empty string meaning "clear it".
+pub(super) fn update_input(
+    req: &UpdateIssueRequest,
+    rel: ResolvedRelations,
+    due_date: Option<String>,
+) -> UpdateIssueInput {
+    UpdateIssueInput {
+        title: req.title.clone(),
+        description: req.description.clone(),
+        priority: req.priority,
+        estimate: req.estimate,
+        state_id: rel.state.map(|s| s.id),
+        assignee_id: rel.assignee.map(|u| u.id),
+        cycle_id: rel.cycle.map(|c| c.id),
+        project_id: rel.project.map(|p| p.id),
+        parent_id: rel.parent.map(|p| p.id),
+        label_ids: rel.labels.map(|(ids, _)| ids),
+        due_date,
+    }
+}
+
+/// Applies an update to a demo issue the way Linear would.
+pub(super) fn apply_demo_patch(
     mut updated: LinearIssue,
     req: &UpdateIssueRequest,
     rel: ResolvedRelations,
+    due_date: Option<String>,
 ) -> LinearIssue {
+    if let Some(due) = due_date {
+        updated.due_date = Some(due).filter(|d| !d.is_empty());
+    }
     if let Some(ref t) = req.title {
         updated.title = t.trim().to_string();
     }
