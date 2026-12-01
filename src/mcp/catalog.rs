@@ -1,16 +1,21 @@
-//! Typed MCP tool catalog and strict JSON Schemas for all 20 Linear MCP tools
-//! (12 read-only + 8 write, with `archive_issue` gated by `confirm: true`).
+//! Typed MCP tool catalog and strict JSON Schemas for the 38 Linear MCP tools
+//! (20 read-only + 18 write; tools that remove something are gated by `confirm: true`).
+//! The 18 tools added in v0.2.0 are defined in [`super::catalog_extra`].
 
 use bitefoundry_mcp::{McpToolDef, ToolAnnotations};
 use serde_json::json;
 
-/// Builds the complete 20-tool MCP catalog for `BiteFoundry/linear`.
+use super::catalog_extra;
+
+/// Builds the complete 38-tool MCP catalog for `BiteFoundry/linear`, read-only tools first.
 pub fn tool_defs() -> Vec<McpToolDef> {
-    let mut defs = Vec::with_capacity(20);
+    let mut defs = Vec::with_capacity(38);
     defs.extend(workspace_read_tools());
     defs.extend(issue_read_tools());
+    defs.extend(catalog_extra::extra_read_tools());
     defs.extend(issue_crud_write_tools());
     defs.extend(issue_workflow_write_tools());
+    defs.extend(catalog_extra::extra_write_tools());
     defs
 }
 
@@ -158,12 +163,13 @@ fn issue_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "get_issue",
-            "Get full details of a Linear issue by identifier (e.g. ENG-12) or UUID, including Markdown description, sub-issues, and comments.",
+            "Get full details of a Linear issue by identifier (e.g. ENG-12) or UUID, including Markdown description, sub-issues, comments, relations, attachments, and reactions.",
             json!({
                 "type": "object",
                 "required": ["issue"],
                 "properties": {
-                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12, case-insensitive) or UUID." }
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12, case-insensitive) or UUID." },
+                    "refresh": { "type": "boolean", "description": "Re-read the issue from Linear first (default false)." }
                 },
                 "additionalProperties": false
             }),
@@ -209,7 +215,7 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
     vec![
         McpToolDef::write(
             "create_issue",
-            "Create a new Linear issue in a team with title and optional description, priority (0..4), state, assignee, cycle, project, parent, labels, and estimate.",
+            "Create a new Linear issue in a team with title and optional description, priority (0..4), state, assignee, cycle, project, parent (making it a sub-issue), labels, estimate, and due date.",
             json!({
                 "type": "object",
                 "required": ["team", "title"],
@@ -228,7 +234,8 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
                         "items": { "type": "string" },
                         "description": "Optional array of label names or IDs."
                     },
-                    "estimate": { "type": "number", "description": "Optional numeric story-point estimate." }
+                    "estimate": { "type": "number", "description": "Optional numeric story-point estimate." },
+                    "due_date": { "type": "string", "description": "Optional due date as YYYY-MM-DD." }
                 },
                 "additionalProperties": false
             }),
@@ -241,7 +248,7 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "update_issue",
-            "Update one or more fields on an existing Linear issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate).",
+            "Update one or more fields on an existing Linear issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate, due date).",
             json!({
                 "type": "object",
                 "required": ["issue"],
@@ -260,7 +267,8 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
                         "items": { "type": "string" },
                         "description": "Replacement array of label names or IDs."
                     },
-                    "estimate": { "type": "number", "description": "Updated numeric estimate." }
+                    "estimate": { "type": "number", "description": "Updated numeric estimate." },
+                    "due_date": { "type": "string", "description": "Due date as YYYY-MM-DD, or \"none\" to clear it." }
                 },
                 "additionalProperties": false
             }),

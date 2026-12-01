@@ -1,4 +1,5 @@
-//! Dispatchers for the 8 write Linear MCP tools (including `confirm: true` gated `archive_issue`).
+//! Dispatchers for the 8 write Linear MCP tools of v0.1 (including `confirm: true` gated
+//! `archive_issue`); the 10 added in v0.2.0 are in [`super::write_extra`].
 
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
@@ -24,7 +25,7 @@ pub async fn dispatch_write_tool(
     }
 }
 
-fn parse_optional_priority(args: &Args<'_>) -> Result<Option<i32>, McpError> {
+pub(super) fn parse_optional_priority(args: &Args<'_>) -> Result<Option<i32>, McpError> {
     match args.optional_i64("priority")? {
         Some(p) if (0..=4).contains(&p) => Ok(Some(p as i32)),
         Some(p) => Err(McpError::invalid_params(format!(
@@ -34,7 +35,7 @@ fn parse_optional_priority(args: &Args<'_>) -> Result<Option<i32>, McpError> {
     }
 }
 
-fn parse_optional_f64(args: &Args<'_>, key: &str) -> Result<Option<f64>, McpError> {
+pub(super) fn parse_optional_f64(args: &Args<'_>, key: &str) -> Result<Option<f64>, McpError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => v
@@ -58,6 +59,7 @@ async fn tool_create_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         "parent",
         "labels",
         "estimate",
+        "due_date",
     ])?;
     let req = CreateIssueRequest {
         team: args.required_str("team")?,
@@ -71,7 +73,7 @@ async fn tool_create_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         parent: args.optional_str("parent")?,
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
-        due_date: None,
+        due_date: args.optional_str("due_date")?,
     };
     let issue = service
         .create_issue(&req)
@@ -93,6 +95,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         "parent",
         "labels",
         "estimate",
+        "due_date",
     ])?;
     let key = args.required_str("issue")?;
     let req = UpdateIssueRequest {
@@ -106,7 +109,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         parent: args.optional_str("parent")?,
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
-        due_date: None,
+        due_date: args.optional_str("due_date")?,
     };
     if req.is_empty() {
         return Err(McpError::invalid_params(

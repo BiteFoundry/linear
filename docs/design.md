@@ -2,7 +2,7 @@
 
 ## Overview
 
-`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 20 safe stdio MCP tools, offline SQLite WAL + FTS5 search, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
+`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 38 safe stdio MCP tools, offline SQLite WAL + FTS5 search, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
 
 ## BiteFoundry Starter Pack Mapping
 
@@ -54,7 +54,7 @@ Non-TTY and `--json` invocations never open a browser or block on stdin prompts;
 
 - `#![forbid(unsafe_code)]` and `#![cfg_attr(not(test), deny(clippy::unwrap_used))]` crate-wide.
 - **HTTP (`127.0.0.1:8794`)**: Loopback bind by default, auto-generated 32-byte CSPRNG Bearer token, non-loopback keyless bind forbidden, DNS-rebinding `Host` check, `Sec-Fetch-Site: cross-site` & foreign `Origin` rejection.
-- **MCP**: 8 MiB max RPC line cap, strict `"additionalProperties": false` schemas, lazy init, `--read-only` hiding & blocking all 8 write tools, literal `confirm: true` gate for `archive_issue`.
+- **MCP**: 8 MiB max RPC line cap, strict `"additionalProperties": false` schemas, lazy init, `--read-only` hiding & blocking all 18 write tools, literal `confirm: true` gate for `archive_issue`, `unlink_issues`, and `archive_notification`.
 - **CLI Destructive Guard**: `linear issues archive <ID>` refuses to run without `--confirm`.
 
 ### 5. 60fps TUI Architecture & Keybindings (`src/tui/`, `src/ui/`)

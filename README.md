@@ -1,6 +1,6 @@
 # linear (`@bitefoundry/linear`)
 
-Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **20 typed MCP tools**.
+Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **38 typed MCP tools**.
 
 ## Highlights
 
@@ -8,7 +8,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
-- **20 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 8 write tools, and literal `confirm: true` guard on `archive_issue`).
+- **38 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 18 write tools, and a literal `confirm: true` guard on the three tools that remove something).
 - **Hardened Local HTTP API (`127.0.0.1:8794`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
 - **Script-Ready CLI Contract**: `--json` / `-j` always emits structured `JsonErrorEnvelope` payloads on `stdout` with exit code `1` (canonical `"not_authenticated"` code, zero interactive prompts in non-TTY mode).
 
@@ -118,8 +118,8 @@ linear views issues "My issues" --json
 
 ### MCP Server
 
-Exposes 20 Linear tools over bounded stdio JSON-RPC 2.0 (`linear mcp`):
-`whoami`, `list_teams`, `list_workflow_states`, `list_cycles`, `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`, `get_issue`, `search_issues`, `get_rate_limit_status`, `create_issue`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `archive_issue`.
+Exposes 38 Linear tools over bounded stdio JSON-RPC 2.0 (`linear mcp`) — issues, inbox, projects, documents, initiatives, and saved views:
+`whoami`, `list_teams`, `list_workflow_states`, `list_cycles`, `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`, `get_issue`, `search_issues`, `get_rate_limit_status`, `list_inbox`, `get_project`, `list_documents`, `get_document`, `search_documents`, `list_initiatives`, `list_custom_views`, `get_view_issues`, `create_issue`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `archive_issue`, `update_issues`, `unarchive_issue`, `link_issues`, `unlink_issues`, `attach_link`, `mark_notification_read`, `archive_notification`, `post_project_update`, `create_document`, `update_document`.
 
 See [docs/MCP.md](docs/MCP.md) for full tool schemas, `--read-only` policy, `confirm: true` confirmation gate, and Claude Desktop / Cursor configuration.
 

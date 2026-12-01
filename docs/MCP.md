@@ -24,7 +24,7 @@
 
 ### Read-Only Mode (`--read-only`)
 
-Pass `--read-only` to expose only the **12 read-only tools** in `tools/list` and reject any `tools/call` targeting the 8 mutating tools:
+Pass `--read-only` to expose only the **20 read-only tools** in `tools/list` and reject any `tools/call` targeting the 18 mutating tools:
 
 ```sh
 linear mcp --read-only
@@ -34,16 +34,56 @@ linear mcp --read-only
 
 - **Bounded Stdio Framing**: Enforces an 8 MiB (`MAX_RPC_LINE_BYTES`) line cap; oversized frames receive JSON-RPC `INVALID_REQUEST` (`-32600`) and the server recovers cleanly on the next line.
 - **Lazy Backend Initialization**: `initialize`, `ping`, `tools/list`, notifications, `--read-only` rejections, and missing `confirm: true` rejections never initialize SQLite, OS keyring, or HTTP clients.
-- **Destructive Confirmation Gate**: `archive_issue` declares `destructiveHint: true` and `requires_confirm: true` — calls without literal `"confirm": true` are rejected before execution.
-- **Strict Schemas**: All 20 tools declare `"type": "object"`, `"additionalProperties": false`, and full MCP 2025 behavioral annotations (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- **Destructive Confirmation Gate**: the three tools that remove something — `archive_issue`, `unlink_issues`, and `archive_notification` — declare `destructiveHint: true` and `requires_confirm: true`; calls without literal `"confirm": true` are rejected before execution.
+- **Strict Schemas**: All 38 tools declare `"type": "object"`, `"additionalProperties": false`, and full MCP 2025 behavioral annotations (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
 - **Output Budgeting**: Responses exceeding `--max-output-chars` (default `32000`) are truncated on a UTF-8 character boundary.
 
 ---
 
-## Available Tools (20)
+## Available Tools (38)
 
 | # | Tool | Mode | Confirmation | Description |
 | :---: | :--- | :---: | :---: | :--- |
+| 1 | `whoami` | Read-only | — | Return the authenticated Linear viewer and workspace organization. |
+| 2 | `list_teams` | Read-only | — | List all teams in the workspace with keys, names, and descriptions. |
+| 3 | `list_workflow_states` | Read-only | — | List workflow states (optional `team` filter). |
+| 4 | `list_cycles` | Read-only | — | List sprint cycles with active flag and progress (optional `team` filter). |
+| 5 | `list_projects` | Read-only | — | List workspace projects with state, progress, lead, and target date. |
+| 6 | `list_labels` | Read-only | — | List workspace or team issue labels (optional `team` filter). |
+| 7 | `list_issues` | Read-only | — | List issues filtered by `team`, `state`, `assignee`, `priority`, `cycle`, `project`, `label`, `limit`. |
+| 8 | `list_my_issues` | Read-only | — | List issues assigned to the authenticated viewer. |
+| 9 | `list_triage` | Read-only | — | List issues currently in Triage state. |
+| 10 | `get_issue` | Read-only | — | Fetch full issue detail (description, sub-issues, comments, relations, attachments, reactions) by key (`ENG-12`) or UUID; `refresh: true` re-reads it from Linear. |
+| 11 | `search_issues` | Read-only | — | Offline SQLite FTS5 + CJK/short-token LIKE search with snippets. |
+| 12 | `get_rate_limit_status` | Read-only | — | Return latest observed Linear API request & complexity rate-limit headers. |
+| 13 | `list_inbox` | Read-only | — | List inbox notifications, newest first (`unread`, `include_snoozed`). |
+| 14 | `get_project` | Read-only | — | Fetch a project with its milestones and recent status updates, by name or ID. |
+| 15 | `list_documents` | Read-only | — | List documents without their content (optional `project` filter). |
+| 16 | `get_document` | Read-only | — | Fetch a document with its Markdown content, by title, slug ID, or ID. |
+| 17 | `search_documents` | Read-only | — | Search cached documents by title and content, with the text around each hit. |
+| 18 | `list_initiatives` | Read-only | — | List initiatives with status, health, owner, target date, and project IDs. |
+| 19 | `list_custom_views` | Read-only | — | List the saved (custom) views of the workspace. |
+| 20 | `get_view_issues` | Read-only | — | List the issues a saved view selects, by view name or ID (`refresh: true` asks Linear again). |
+| 21 | `create_issue` | Write | — | Create a new issue in a team with optional metadata, labels, `parent` (sub-issue), and `due_date`. |
+| 22 | `update_issue` | Write | — | Patch fields on an existing issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate, due date). |
+| 23 | `transition_issue` | Write | — | Move an issue to a target workflow state by name, type, or ID. |
+| 24 | `assign_issue` | Write | — | Assign an issue to a workspace member by name, email, or user ID. |
+| 25 | `move_issue_to_cycle` | Write | — | Assign an issue to a cycle by ID, cycle number, or `"active"`. |
+| 26 | `move_issue_to_project` | Write | — | Assign an issue to a project by name or ID. |
+| 27 | `add_comment` | Write | — | Post a Markdown comment on an issue. |
+| 28 | `archive_issue` | Destructive | `confirm: true` | Archive an issue (requires literal `"confirm": true`). |
+| 29 | `update_issues` | Write | — | Apply the same change to several issues at once (`issues: ["ENG-1", "ENG-2"]`). |
+| 30 | `unarchive_issue` | Write | — | Restore an archived issue. |
+| 31 | `link_issues` | Write | — | Relate two issues (`kind`: `blocks`, `blocked_by`, `duplicate_of`, `duplicated_by`, `related`). |
+| 32 | `unlink_issues` | Destructive | `confirm: true` | Remove a relation by `relation_id` (requires literal `"confirm": true`). |
+| 33 | `attach_link` | Write | — | Attach a web link (pull request, design, document) to an issue. |
+| 34 | `mark_notification_read` | Write | — | Mark an inbox notification read, or unread with `read: false`. |
+| 35 | `archive_notification` | Destructive | `confirm: true` | Archive an inbox notification (requires literal `"confirm": true`). |
+| 36 | `post_project_update` | Write | — | Post a project status update with optional `health` (`on_track`, `at_risk`, `off_track`). |
+| 37 | `create_document` | Write | — | Create a Markdown document in a project. |
+| 38 | `update_document` | Write | — | Change a document's title or replace its Markdown content. |
+
+---: | :--- | :---: | :---: | :--- |
 | 1 | `whoami` | Read-only | — | Return the authenticated Linear viewer and workspace organization. |
 | 2 | `list_teams` | Read-only | — | List all teams in the workspace with keys, names, and descriptions. |
 | 3 | `list_workflow_states` | Read-only | — | List workflow states (optional `team` filter). |

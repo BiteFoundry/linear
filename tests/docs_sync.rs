@@ -146,7 +146,7 @@ fn invariant_1_cli_subcommands_and_global_flags_are_documented_in_readme() {
 }
 
 // ---------------------------------------------------------------------------
-// Invariant 2: MCP tool catalog (20 tools) <-> docs/MCP.md & README.md
+// Invariant 2: MCP tool catalog (38 tools) <-> docs/MCP.md & README.md
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -163,7 +163,7 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
                 .to_string()
         })
         .collect();
-    assert_eq!(rust_tools.len(), 20, "expected exactly 20 MCP tools");
+    assert_eq!(rust_tools.len(), 38, "expected exactly 38 MCP tools");
 
     let doc_tools = parse_markdown_table_column(&mcp_md, "## Available Tools", 2);
     assert_eq!(
@@ -172,8 +172,8 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
     );
 
     assert!(
-        mcp_md.contains("## Available Tools (20)"),
-        "docs/MCP.md missing exact heading `## Available Tools (20)`"
+        mcp_md.contains("## Available Tools (38)"),
+        "docs/MCP.md missing exact heading `## Available Tools (38)`"
     );
 
     let readme_tools = parse_readme_mcp_tools(&readme);

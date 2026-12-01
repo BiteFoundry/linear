@@ -1,4 +1,4 @@
-//! `linear` CLI entrypoint (CLI, TUI stub, hardened HTTP API `:8794`, 20 safe MCP tools).
+//! `linear` CLI entrypoint (CLI, TUI stub, hardened HTTP API `:8794`, 38 safe MCP tools).
 
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), deny(clippy::unwrap_used))]

@@ -1,0 +1,250 @@
+//! MCP tool definitions added in v0.2.0: inbox, projects, documents, initiatives, saved views,
+//! and the issue tools beyond single-issue edits (8 read-only + 10 write).
+
+use bitefoundry_mcp::{McpToolDef, ToolAnnotations};
+use serde_json::{json, Value};
+
+/// A strict object schema: only `properties` are accepted, and `required` must be present.
+fn object(required: &[&str], properties: Value) -> Value {
+    json!({
+        "type": "object",
+        "required": required,
+        "properties": properties,
+        "additionalProperties": false
+    })
+}
+
+fn read(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
+    McpToolDef::read_only(name, description, schema).with_annotations(
+        ToolAnnotations::read_only()
+            .with_title(title)
+            .with_open_world(true),
+    )
+}
+
+fn write(
+    name: &str,
+    title: &str,
+    idempotent: bool,
+    description: &str,
+    schema: Value,
+) -> McpToolDef {
+    McpToolDef::write(name, description, schema).with_annotations(
+        ToolAnnotations::write()
+            .with_title(title)
+            .with_idempotent(idempotent)
+            .with_open_world(true),
+    )
+}
+
+/// A tool that removes something: it only runs with a literal `confirm: true`.
+fn destructive(name: &str, title: &str, description: &str, schema: Value) -> McpToolDef {
+    McpToolDef::destructive(name, description, schema)
+        .with_annotations(
+            ToolAnnotations::destructive()
+                .with_title(title)
+                .with_idempotent(true)
+                .with_open_world(true),
+        )
+        .with_requires_confirm(true)
+}
+
+pub(super) fn extra_read_tools() -> Vec<McpToolDef> {
+    vec![
+        read(
+            "list_inbox",
+            "List Inbox Notifications",
+            "List the viewer's Linear inbox notifications, newest first, with the issue or project each one is about.",
+            object(&[], json!({
+                "unread": { "type": "boolean", "description": "Only unread notifications (default false)." },
+                "include_snoozed": { "type": "boolean", "description": "Include snoozed notifications (default false)." }
+            })),
+        ),
+        read(
+            "get_project",
+            "Get Project Detail",
+            "Get a project with its milestones and recent status updates, by project name or ID.",
+            object(&["project"], json!({
+                "project": { "type": "string", "description": "Project name or ID." }
+            })),
+        ),
+        read(
+            "list_documents",
+            "List Documents",
+            "List Linear documents (without their content), most recently updated first, optionally only those of one project.",
+            object(&[], json!({
+                "project": { "type": "string", "description": "Optional project name or ID." }
+            })),
+        ),
+        read(
+            "get_document",
+            "Get Document",
+            "Get a Linear document with its Markdown content, by title, slug ID, or ID.",
+            object(&["document"], json!({
+                "document": { "type": "string", "description": "Document title, slug ID, or ID." }
+            })),
+        ),
+        read(
+            "search_documents",
+            "Search Documents",
+            "Search cached Linear documents by title and content; returns matches with the text around each hit.",
+            object(&["query"], json!({
+                "query": { "type": "string", "description": "Search text." },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20, "description": "Maximum matches to return (default 20)." }
+            })),
+        ),
+        read(
+            "list_initiatives",
+            "List Initiatives",
+            "List workspace initiatives with status, health, owner, target date, and the IDs of the projects each one groups.",
+            object(&[], json!({})),
+        ),
+        read(
+            "list_custom_views",
+            "List Saved Views",
+            "List the saved (custom) views of the workspace.",
+            object(&[], json!({})),
+        ),
+        read(
+            "get_view_issues",
+            "List Issues Of A Saved View",
+            "List the issues a saved view selects, by view name or ID. Linear applies the view's filter.",
+            object(&["view"], json!({
+                "view": { "type": "string", "description": "Saved view name or ID." },
+                "refresh": { "type": "boolean", "description": "Ask Linear again instead of using the last result (default false)." }
+            })),
+        ),
+    ]
+}
+
+pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
+    vec![
+        write(
+            "update_issues",
+            "Update Several Issues",
+            true,
+            "Apply the same change to several issues at once (state, priority, assignee, cycle, project, labels, estimate, due date).",
+            object(&["issues"], json!({
+                "issues": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1,
+                    "description": "Issue identifiers (e.g. ENG-12) or UUIDs."
+                },
+                "state": { "type": "string", "description": "Target workflow state name or ID." },
+                "priority": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Linear priority (0..4)." },
+                "assignee": { "type": "string", "description": "Target assignee name, email, or user ID." },
+                "cycle": { "type": "string", "description": "Target cycle ID, number, or \"active\"." },
+                "project": { "type": "string", "description": "Target project name or ID." },
+                "labels": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Replacement array of label names or IDs."
+                },
+                "estimate": { "type": "number", "description": "Numeric estimate." },
+                "due_date": { "type": "string", "description": "Due date as YYYY-MM-DD, or \"none\" to clear it." }
+            })),
+        ),
+        write(
+            "unarchive_issue",
+            "Restore Archived Issue",
+            true,
+            "Restore an archived Linear issue (and the sub-issues archived with it).",
+            object(&["issue"], json!({
+                "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." }
+            })),
+        ),
+        write(
+            "link_issues",
+            "Link Two Issues",
+            false,
+            "Relate an issue to another one: blocks, blocked_by, duplicate_of, duplicated_by, or related.",
+            object(&["issue", "other"], json!({
+                "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                "other": { "type": "string", "description": "The other issue's identifier or UUID." },
+                "kind": {
+                    "type": "string",
+                    "enum": ["blocks", "blocked_by", "duplicate_of", "duplicated_by", "related"],
+                    "default": "related",
+                    "description": "How `issue` relates to `other` (default related)."
+                }
+            })),
+        ),
+        destructive(
+            "unlink_issues",
+            "Remove Issue Relation",
+            "Remove a relation between two issues by relation ID (see get_issue). Destructive operation — requires literal confirm: true.",
+            object(&["relation_id", "confirm"], json!({
+                "relation_id": { "type": "string", "description": "Relation ID from get_issue's relations." },
+                "confirm": { "type": "boolean", "description": "Must be literal true to execute unlink_issues." }
+            })),
+        ),
+        write(
+            "attach_link",
+            "Attach Link To Issue",
+            false,
+            "Attach a web link (pull request, design, document) to a Linear issue.",
+            object(&["issue", "url"], json!({
+                "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                "url": { "type": "string", "description": "Link to attach (http:// or https://)." },
+                "title": { "type": "string", "description": "Optional title; Linear derives one from the URL when omitted." }
+            })),
+        ),
+        write(
+            "mark_notification_read",
+            "Mark Notification Read",
+            true,
+            "Mark an inbox notification read, or unread with read: false.",
+            object(&["notification"], json!({
+                "notification": { "type": "string", "description": "Notification ID from list_inbox." },
+                "read": { "type": "boolean", "default": true, "description": "false marks it unread (default true)." }
+            })),
+        ),
+        destructive(
+            "archive_notification",
+            "Archive Notification",
+            "Archive an inbox notification, removing it from the inbox. Destructive operation — requires literal confirm: true.",
+            object(&["notification", "confirm"], json!({
+                "notification": { "type": "string", "description": "Notification ID from list_inbox." },
+                "confirm": { "type": "boolean", "description": "Must be literal true to execute archive_notification." }
+            })),
+        ),
+        write(
+            "post_project_update",
+            "Post Project Status Update",
+            false,
+            "Post a status update to a project, optionally reporting its health (on_track, at_risk, off_track).",
+            object(&["project", "body"], json!({
+                "project": { "type": "string", "description": "Project name or ID." },
+                "body": { "type": "string", "description": "Non-empty Markdown body of the update." },
+                "health": {
+                    "type": "string",
+                    "enum": ["on_track", "at_risk", "off_track"],
+                    "description": "Optional health; it becomes the project's health."
+                }
+            })),
+        ),
+        write(
+            "create_document",
+            "Create Document",
+            false,
+            "Create a Markdown document in a project.",
+            object(&["title", "project"], json!({
+                "title": { "type": "string", "description": "Document title." },
+                "project": { "type": "string", "description": "Name or ID of the project the document belongs to." },
+                "content": { "type": "string", "description": "Optional Markdown content." }
+            })),
+        ),
+        write(
+            "update_document",
+            "Update Document",
+            true,
+            "Change a document's title or replace its Markdown content.",
+            object(&["document"], json!({
+                "document": { "type": "string", "description": "Document title, slug ID, or ID." },
+                "title": { "type": "string", "description": "New title." },
+                "content": { "type": "string", "description": "New Markdown content, replacing the current one." }
+            })),
+        ),
+    ]
+}
