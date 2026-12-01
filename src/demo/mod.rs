@@ -15,6 +15,7 @@ pub(crate) mod inbox;
 mod knowledge;
 mod projects;
 pub(crate) mod v03;
+pub(crate) mod v04;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};

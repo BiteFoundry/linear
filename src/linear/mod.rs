@@ -1,3 +1,4 @@
+mod agent_sessions;
 pub mod client;
 pub mod documents;
 mod favorites;
@@ -11,6 +12,7 @@ pub mod projects;
 mod projects_extra;
 pub mod queries;
 pub(crate) mod realtime;
+mod releases;
 mod search;
 pub mod types;
 pub mod views;

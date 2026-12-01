@@ -14,4 +14,5 @@ mod projects_docs_v03;
 mod search;
 mod support;
 mod triage_inbox;
+mod v04_reads;
 mod views_favorites;

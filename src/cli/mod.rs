@@ -15,6 +15,7 @@ pub mod issues;
 pub mod knowledge;
 pub mod projects;
 pub mod triage;
+mod v04;
 pub mod workspace;
 
 pub use args::{wants_json_from_args, Cli, Command, DaemonAction, IssuesAction};

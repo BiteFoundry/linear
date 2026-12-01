@@ -18,6 +18,7 @@ pub mod reads;
 pub mod resolve;
 pub mod search;
 pub mod triage;
+pub mod v04_reads;
 pub mod views;
 pub mod writes;
 

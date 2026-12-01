@@ -4,6 +4,61 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
+#[derive(Debug, Subcommand)]
+pub enum AgentAction {
+    /// Read sessions and their activities.
+    #[command(subcommand)]
+    Sessions(AgentSessionsAction),
+}
+
+#[derive(Debug, Subcommand)]
+pub enum AgentSessionsAction {
+    /// List agent sessions.
+    List {
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        #[arg(long)]
+        include_archived: bool,
+    },
+    /// Read an agent session and its activities.
+    Get {
+        #[arg(value_name = "ID_OR_SLUG")]
+        id: String,
+        #[arg(long, default_value_t = 20)]
+        activities_limit: usize,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ReleasesAction {
+    /// List release pipelines.
+    Pipelines,
+    /// List releases, optionally filtered by pipeline ID.
+    List {
+        #[arg(long, value_name = "ID")]
+        pipeline: Option<String>,
+        #[arg(long)]
+        include_archived: bool,
+    },
+    /// Read a release and its associated issues.
+    Get {
+        #[arg(value_name = "ID_OR_SLUG")]
+        id: String,
+    },
+    /// List notes, optionally filtered by pipeline or release ID.
+    Notes {
+        #[arg(long, value_name = "ID")]
+        pipeline: Option<String>,
+        #[arg(long, value_name = "ID")]
+        release: Option<String>,
+    },
+    /// Read a release note. Use --print for the Markdown body.
+    Note {
+        #[arg(value_name = "ID_OR_SLUG")]
+        id: String,
+    },
+}
+
 /// `linear inbox`: a subcommand, or the list flags on their own (`linear inbox --unread`).
 #[derive(Debug, Args)]
 pub struct InboxCmd {

@@ -356,6 +356,16 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
         query: &str,
         variables: Option<Value>,
     ) -> Result<T> {
+        self.execute_graphql_with_error_map(query, variables, |_| None)
+            .await
+    }
+
+    pub(super) async fn execute_graphql_with_error_map<T: DeserializeOwned>(
+        &self,
+        query: &str,
+        variables: Option<Value>,
+        map_error: impl FnOnce(&[GraphQlError]) -> Option<CodedError>,
+    ) -> Result<T> {
         let resolved = self.auth.resolve_credentials().await?;
         let auth_header = resolved.credentials.authorization_header();
         let req_body = GraphQlRequest { query, variables };
@@ -432,7 +442,9 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
         })?;
 
         if !envelope.errors.is_empty() {
-            return Err(map_graphql_errors(&envelope.errors, &self.backoff).into());
+            let error = map_error(&envelope.errors)
+                .unwrap_or_else(|| map_graphql_errors(&envelope.errors, &self.backoff));
+            return Err(error.into());
         }
 
         if let Ok(mut backoff) = self.backoff.lock() {

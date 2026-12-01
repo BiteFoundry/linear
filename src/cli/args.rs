@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use bitefoundry_mcp::DEFAULT_MAX_OUTPUT_CHARS;
 use clap::{Args, Parser, Subcommand};
 
+use super::args_extra::{AgentAction, ReleasesAction};
 pub use super::args_extra::{
     DocumentBodyArgs, DocumentsAction, DocumentsCmd, FavoritesAction, InboxAction, InboxCmd,
     InboxListArgs, InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction,
@@ -106,6 +107,12 @@ pub enum Command {
     Inbox(InboxCmd),
     /// List, read, search, create, and update project documents.
     Documents(DocumentsCmd),
+    /// Read agent sessions and their activities.
+    #[command(subcommand)]
+    Agent(AgentAction),
+    /// Read releases, pipelines, and release notes.
+    #[command(subcommand)]
+    Releases(ReleasesAction),
     /// List initiatives, or show one with its projects.
     Initiatives {
         #[command(subcommand)]

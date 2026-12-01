@@ -7,6 +7,7 @@ pub mod issue_extras;
 pub mod issue_stage3;
 pub mod knowledge;
 pub mod project;
+pub mod v04;
 pub mod workspace;
 
 pub use errors::{classify_anyhow, is_unauthenticated_error, CodedError};
