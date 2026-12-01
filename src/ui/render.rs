@@ -20,6 +20,7 @@ use ratatui::{
 
 use crate::ui::{
     board_view::render_board_view,
+    catalog_view::render_catalog_view,
     detail_view::render_detail_view,
     hitmap::{ButtonId, DividerId, HitTarget},
     inbox_view::render_inbox_view,
@@ -217,6 +218,8 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
         render_nav_pane(buf, main_rect, state);
     } else if state.inbox_active() {
         render_inbox_view(buf, content_main, state);
+    } else if let Some(catalog) = state.active_catalog() {
+        render_catalog_view(buf, content_main, state, catalog);
     } else {
         match state.view_mode {
             ViewMode::List => render_list_view(buf, content_main, state),
@@ -291,8 +294,8 @@ fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
     let rem_w = body.right().saturating_sub(rem_x);
 
     // Show Right Inspector in List view on Medium/Wide, or in Board view when >= 134 cols or Detail focused.
-    // The Inbox is a list whichever view mode is set.
-    let board = state.view_mode == ViewMode::Board && !state.inbox_active();
+    // The Inbox and the catalogs are lists whichever view mode is set.
+    let board = state.view_mode == ViewMode::Board && state.issue_list_active();
     let show_detail = if board {
         rem_w >= 112 || state.focus == FocusPane::Detail
     } else {

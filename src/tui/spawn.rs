@@ -13,6 +13,7 @@ use crate::{
     sync::now_rfc3339,
     ui::{
         state::{DetailRequest, InboxWrite},
+        state_catalog::ProjectRequest,
         state_detail::CachedDetails,
         TuiState,
     },
@@ -62,6 +63,42 @@ pub(super) fn spawn_sync(
         let _ = tx.send(AsyncResult::SyncCompleted {
             task_id,
             result: res,
+        });
+    });
+}
+
+/// Runs a project request, then reads the project back from the cache.
+pub(super) fn spawn_project_request(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    project_id: String,
+    request: ProjectRequest,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(svc) = service.cloned() else {
+        return;
+    };
+    let task_id = format!("project:{project_id}");
+    state.tasks.start(&task_id, "Update project");
+    let done = request.done_message();
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = async {
+            match request {
+                ProjectRequest::Refresh => return svc.refresh_project(&project_id).await,
+                ProjectRequest::PostUpdate { body, health } => {
+                    svc.post_project_update(&project_id, &body, health).await?;
+                }
+            }
+            svc.get_project(&project_id).await
+        }
+        .await
+        .map(Box::new)
+        .map_err(|e| format!("{e:#}"));
+        let _ = tx.send(AsyncResult::ProjectLoaded {
+            task_id,
+            done,
+            result,
         });
     });
 }
@@ -305,6 +342,43 @@ mod tests {
         let (tx, mut rx) = unbounded_channel();
         spawn_detail_request(&mut state, Some(svc), "iss-eng-1".into(), request, &tx);
         rx.recv().await.expect("detail result")
+    }
+
+    #[tokio::test]
+    async fn a_project_update_is_posted_and_the_project_read_back() {
+        let svc = Arc::new(LinearService::demo().expect("demo service"));
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        let (tx, mut rx) = unbounded_channel();
+        let request = ProjectRequest::PostUpdate {
+            body: "Slipping a week".into(),
+            health: Some(crate::models::ProjectHealth::OffTrack),
+        };
+        spawn_project_request(&mut state, Some(&svc), "proj-sqlite".into(), request, &tx);
+        let Some(AsyncResult::ProjectLoaded { done, result, .. }) = rx.recv().await else {
+            panic!("project requests answer with ProjectLoaded");
+        };
+        assert_eq!(done, Some("Project update posted"));
+        let detail = result.expect("project detail");
+        assert_eq!(detail.updates.len(), 3);
+        assert_eq!(detail.updates[0].body, "Slipping a week");
+        assert_eq!(
+            detail.project.health,
+            Some(crate::models::ProjectHealth::OffTrack)
+        );
+        assert_eq!(detail.milestones.len(), 3);
+
+        spawn_project_request(
+            &mut state,
+            Some(&svc),
+            "proj-sqlite".into(),
+            ProjectRequest::Refresh,
+            &tx,
+        );
+        let Some(AsyncResult::ProjectLoaded { done, result, .. }) = rx.recv().await else {
+            panic!("project requests answer with ProjectLoaded");
+        };
+        assert_eq!(done, None);
+        assert_eq!(result.expect("project detail").updates.len(), 3);
     }
 
     #[tokio::test]

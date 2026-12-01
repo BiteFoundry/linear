@@ -13,6 +13,7 @@ use crate::{
         CommentModal, CommentTarget, DetailRequest, FocusPane, IssueExtras, NavItem, OverlayState,
         PickerKind, PromptKind, PromptModal, TuiState, UiEffect, ViewMode,
     },
+    ui::state_catalog::ProjectExtras,
     ui::state_views::SavedViews,
 };
 
@@ -35,12 +36,13 @@ const RELATION_KINDS: [IssueRelationKind; 4] = [
 ];
 
 /// What the cache holds beside the issues themselves: their comments and extras, keyed by
-/// issue id, and the saved views.
+/// issue id, the saved views, and the milestones and updates of projects, by project id.
 #[derive(Debug, Default)]
 pub struct CachedDetails {
     pub comments: HashMap<String, Vec<LinearComment>>,
     pub extras: HashMap<String, IssueExtras>,
     pub views: SavedViews,
+    pub projects: HashMap<String, ProjectExtras>,
 }
 
 impl CachedDetails {
@@ -49,6 +51,7 @@ impl CachedDetails {
     pub fn load(storage: &Storage, issues: &[LinearIssue]) -> Self {
         let mut out = Self {
             views: SavedViews::load(storage),
+            projects: ProjectExtras::load_all(storage),
             ..Self::default()
         };
         for issue in issues {
@@ -132,7 +135,7 @@ impl TuiState {
     /// filter hides it.
     pub fn select_issue(&mut self, issue_id: &str) {
         let visible = |st: &Self| st.visible_issues().iter().any(|i| i.id == issue_id);
-        if self.inbox_active() || !visible(self) {
+        if !self.issue_list_active() || !visible(self) {
             self.search_query.clear();
             self.jump_to_nav(|n| matches!(n, NavItem::AllIssues));
         }

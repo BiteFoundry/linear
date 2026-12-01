@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine  ││
 │ ◇ My issues          5│ > Type a Linear command or shortcut…                                 │ne SQLite Sync        ││
 │ ◇ Urgent             4│                                                                      │rity  #bug            ││
-│─ TEAMS ───────────────│ Create new issue                                                   c │                      ││
-│ ■ ENG · Backend & … 14│ Change issue status                                                s │: 1                   ││
-│ ■ DES · Design Syst… 6│ Set issue priority (0..4)                                          p │──────────────────────││
-│─ PROJECTS ────────────│ Open Command Palette                                          Ctrl+K │                      ││
-│ ◆ Offline SQLite S… 10│ Search issues locally (FTS5 / CJK)                                 / │                      ││
-│ ◆ Kanban Board & Dr… 6│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
-│ ◆ AI Agent MCP Suite 4│ Switch to Issue List view                                          1 │                      ││
-│                       │ Switch to Kanban Board view                                        2 │                      ││
-│                       │ Toggle pane zoom (Esc unzoom)                                      z │                      ││
+│─ WORKSPACE ───────────│ Create new issue                                                   c │                      ││
+│ ▣ Projects           3│ Change issue status                                                s │: 1                   ││
+│─ TEAMS ───────────────│ Set issue priority (0..4)                                          p │──────────────────────││
+│ ■ ENG · Backend & … 14│ Open Command Palette                                          Ctrl+K │                      ││
+│ ■ DES · Design Syst… 6│ Search issues locally (FTS5 / CJK)                                 / │                      ││
+│─ PROJECTS ────────────│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
+│ ◆ Offline SQLite S… 10│ Switch to Issue List view                                          1 │                      ││
+│ ◆ Kanban Board & Dr… 6│ Switch to Kanban Board view                                        2 │                      ││
+│ ◆ AI Agent MCP Suite 4│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
 │                       │ Open Theme Picker (16+ presets)                                    t │                      ││
 │                       │ Assign issue                                                       a │r lin_api_ and Bearer ││
 │                       │ Toggle issue labels                                                l │th 2.0.               ││

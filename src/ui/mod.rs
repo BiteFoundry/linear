@@ -2,15 +2,17 @@
 //!
 //! Layout:
 //! - Left Rail (`nav_pane.rs`): Inbox, My Issues, Triage, Active Cycle, All Issues, Saved Views,
-//!   Teams, Projects
+//!   Workspace catalogs, Teams, Projects
 //! - Center Main: instant toggle between `1` List (`list_view.rs`) and `2` Kanban Board (`board_view.rs`);
-//!   the Inbox (`inbox_view.rs`) takes this pane while it is selected
+//!   the Inbox (`inbox_view.rs`) and the catalogs (`catalog_view.rs`: Projects) take this pane
+//!   while they are selected
 //! - Right Inspector (`detail_view.rs`, `detail_extras.rs`): Markdown rich-AST description, metadata,
 //!   sub-issues, relations, attachments, comment threads, reactions
 //! - Day-1 Native Drag-and-Drop (`action/drag_drop.rs`): Kanban cards across columns, issues onto Cycles/Projects/Triage/My Issues
 
 pub mod action;
 pub mod board_view;
+pub mod catalog_view;
 pub mod detail_extras;
 pub mod detail_view;
 pub mod filter_bar;
@@ -20,10 +22,12 @@ pub mod list_view;
 pub mod nav_pane;
 pub mod overlays;
 pub mod overlays_extra;
+pub mod projects_view;
 pub mod registry;
 pub mod render;
 pub mod selection;
 pub mod state;
+pub mod state_catalog;
 pub mod state_detail;
 pub mod state_inbox;
 pub mod state_load;

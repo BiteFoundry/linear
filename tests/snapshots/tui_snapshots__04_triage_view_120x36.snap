@@ -13,15 +13,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Bugs               2│                                                      │ Project   Offline SQLite Sync         │
 │ ◇ My issues          5│                                                      │ Labels    #bug  #perf                 │
 │ ◇ Urgent             4│                                                      │ ───────────────────────────────────── │
-│─ TEAMS ───────────────│                                                      │ Triage report: initial sync on large  │
-│ ■ ENG · Backend & … 14│                                                      │ workspaces hits 30s timeout if first: │
-│ ■ DES · Design Syst… 6│                                                      │ 250 includes deeply nested comments.  │
-│─ PROJECTS ────────────│                                                      │                                       │
-│ ◆ Offline SQLite S… 10│                                                      │ Comments (0)  [m: add · M: more]      │
-│ ◆ Kanban Board & Dr… 6│                                                      │   No comments yet.                    │
+│─ WORKSPACE ───────────│                                                      │ Triage report: initial sync on large  │
+│ ▣ Projects           3│                                                      │ workspaces hits 30s timeout if first: │
+│─ TEAMS ───────────────│                                                      │ 250 includes deeply nested comments.  │
+│ ■ ENG · Backend & … 14│                                                      │                                       │
+│ ■ DES · Design Syst… 6│                                                      │ Comments (0)  [m: add · M: more]      │
+│─ PROJECTS ────────────│                                                      │   No comments yet.                    │
+│ ◆ Offline SQLite S… 10│                                                      │                                       │
+│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
 │ ◆ AI Agent MCP Suite 4│                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │

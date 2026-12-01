@@ -1,0 +1,28 @@
+---
+source: tests/tui_views/projects.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ Projects (3)                │ Kanban Board & Drag-Drop  ││
+│ I Inbox          3│ + Offline SQLite Sync       │ --------------------------││
+│ @ My Issues      5│>! Kanban Board & Drag-Drop  │ Status    In Progress     ││
+│ ! Triage         2│ + AI Agent MCP Suite        │ Health    At risk         ││
+│ * Active Cycle  15│                             │ Progress  ######----  58% ││
+│ # All Issues    20│                             │ Lead      Minji Park      ││
+│─ SAVED VIEWS ─────│                             │ Start     2026-11-09      ││
+│ V Bugs           2│                             │ Target    2026-12-20      ││
+│ V My issues      5│                             │ Issues    6 (0 done)      ││
+│ V Urgent         4│                             │ --------------------------││
+│─ WORKSPACE ───────│                             │ 60fps TUI Kanban board    ││
+│>W Projects       3│                             │ with optimistic           ││
+│─ TEAMS ───────────│                             │ drag-and-drop.            ││
+│ T ENG · Backen… 14│                             │                           ││
+│ T DES · Design … 6│                             │ Milestones (2)            ││
+│─ PROJECTS ────────│                             │  x Board … 2026-11-30 100%││
+│ P Offline SQLi… 10│                             │  ~ Drag a… 2026-12-20  30%││
+│ P Kanban Board … 6│                             │                            │
+│ P AI Agent MCP … 4│                             │ Updates (1)  [u: post]     │
+│                   │                             │                            │
+│                   │                             │ At risk · Minji Park · 202 │
+│ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────╯

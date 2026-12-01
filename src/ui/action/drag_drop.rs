@@ -227,6 +227,7 @@ pub fn resolve_drop_feedback(
                 NavItem::Inbox
                 | NavItem::AllIssues
                 | NavItem::SavedView { .. }
+                | NavItem::Catalog(_)
                 | NavItem::Team { .. } => None,
             }
         }

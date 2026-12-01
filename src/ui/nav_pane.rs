@@ -80,9 +80,10 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
 }
 
 fn build_rail_lines(items: &[NavItem]) -> Vec<RailLine> {
-    let mut rows = Vec::with_capacity(items.len() + 4);
+    let mut rows = Vec::with_capacity(items.len() + 5);
     rows.push(RailLine::Header("VIEWS"));
     let mut added_views = false;
+    let mut added_catalogs = false;
     let mut added_teams = false;
     let mut added_projects = false;
     for (idx, item) in items.iter().enumerate() {
@@ -90,6 +91,10 @@ fn build_rail_lines(items: &[NavItem]) -> Vec<RailLine> {
             NavItem::SavedView { .. } if !added_views => {
                 added_views = true;
                 rows.push(RailLine::Header("SAVED VIEWS"));
+            }
+            NavItem::Catalog(_) if !added_catalogs => {
+                added_catalogs = true;
+                rows.push(RailLine::Header("WORKSPACE"));
             }
             NavItem::Team { .. } if !added_teams => {
                 added_teams = true;
@@ -172,6 +177,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
             NavItem::ActiveCycle => "*",
             NavItem::AllIssues => "#",
             NavItem::SavedView { .. } => "V",
+            NavItem::Catalog(_) => "W",
             NavItem::Team { .. } => "T",
             NavItem::Project { .. } => "P",
         };
@@ -183,6 +189,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
         NavItem::ActiveCycle => "⟳",
         NavItem::AllIssues => "☰",
         NavItem::SavedView { .. } => "◇",
+        NavItem::Catalog(_) => "▣",
         NavItem::Team { .. } => "■",
         NavItem::Project { .. } => "◆",
     }

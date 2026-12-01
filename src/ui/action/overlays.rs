@@ -19,6 +19,7 @@ use crate::{
             CommentModal, CommentTarget, ContextAction, CreateField, CreateIssueModal,
             DetailRequest, OverlayState, PickerKind, PromptModal, TuiState, UiEffect,
         },
+        state_catalog::ProjectRequest,
         theme::LinearPalette,
     },
 };
@@ -377,6 +378,7 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
         | PickerKind::FilterValue(_)
         | PickerKind::Sort
         | PickerKind::Group => {}
+        PickerKind::ProjectHealth => state.compose_project_update(issue_id, option_id),
         PickerKind::Snooze => {
             if let Ok(hours) = option_id.parse::<i64>() {
                 state.snooze_notification(issue_id, hours);
@@ -534,9 +536,17 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
                 issue_id,
                 request: DetailRequest::EditComment { comment_id, body },
             },
+            CommentTarget::ProjectUpdate(health) => UiEffect::Project {
+                project_id: issue_id,
+                request: ProjectRequest::PostUpdate { body, health },
+            },
+        };
+        let what = match modal.target {
+            CommentTarget::ProjectUpdate(_) => "update",
+            _ => "comment",
         };
         state.push_effect(effect);
-        state.toast_info(format!("Posting comment on {}…", modal.identifier));
+        state.toast_info(format!("Posting {what} on {}…", modal.identifier));
         return false;
     }
     match key.code {

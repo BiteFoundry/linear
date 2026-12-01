@@ -234,6 +234,10 @@ pub fn render_comment_modal(
             format!(" Edit comment on {} ", modal.identifier),
             "Enter/Ctrl+S Save · Esc Cancel",
         ),
+        CommentTarget::ProjectUpdate(_) => (
+            format!(" Update on {} ", modal.identifier),
+            "Enter/Ctrl+S Post Update · Esc Cancel",
+        ),
     };
     let block = Block::default()
         .title(Span::styled(title, p.primary_bold()))

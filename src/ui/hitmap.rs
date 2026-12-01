@@ -42,6 +42,8 @@ pub enum HitTarget {
     NavRow(usize),
     ListRow(usize),
     InboxRow(usize),
+    /// A row of the open catalog (see `catalog_view.rs`).
+    CatalogRow(usize),
     BoardColumn(usize),
     BoardCard {
         col: usize,

@@ -3,7 +3,10 @@
 
 use crate::{
     models::{IssueDetail, LinearIssue, WorkflowStateType},
-    ui::state::{BoardColumnData, NavItem, TuiState, UiEffect, ViewMode},
+    ui::{
+        state::{BoardColumnData, NavItem, TuiState, UiEffect, ViewMode},
+        state_catalog::Catalog,
+    },
 };
 
 /// Canonical 5-column Kanban board definition (plus Triage when viewing Triage).
@@ -32,6 +35,7 @@ impl TuiState {
                 name: view.name.clone(),
             });
         }
+        items.push(NavItem::Catalog(Catalog::Projects));
         for team in &self.teams {
             items.push(NavItem::Team {
                 id: team.id.clone(),
@@ -57,8 +61,10 @@ impl TuiState {
     /// unread notifications.
     #[must_use]
     pub fn count_for_nav(&self, nav: &NavItem) -> usize {
-        if matches!(nav, NavItem::Inbox) {
-            return self.unread_notification_count();
+        match nav {
+            NavItem::Inbox => return self.unread_notification_count(),
+            NavItem::Catalog(Catalog::Projects) => return self.projects.len(),
+            _ => {}
         }
         self.issues
             .iter()
@@ -75,7 +81,7 @@ impl TuiState {
 
     fn matches_nav(&self, issue: &LinearIssue, nav: &NavItem) -> bool {
         match nav {
-            NavItem::Inbox => false,
+            NavItem::Inbox | NavItem::Catalog(_) => false,
             NavItem::MyIssues => self
                 .viewer
                 .as_ref()
@@ -166,6 +172,9 @@ impl TuiState {
         if self.inbox_active() {
             let issue_id = self.selected_notification()?.issue_id.as_deref()?;
             return self.issues.iter().find(|i| i.id == issue_id).cloned();
+        }
+        if self.active_catalog().is_some() {
+            return None;
         }
         match self.view_mode {
             ViewMode::List => {

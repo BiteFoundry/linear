@@ -19,13 +19,15 @@ use crate::{
     models::{
         IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
         LinearCycle, LinearIssue, LinearLabel, LinearNotification, LinearProject, LinearTeam,
-        LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+        LinearUser, ProjectHealth, RateLimitSnapshot, ViewerContext, WorkflowState,
+        WorkflowStateType,
     },
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
         filter_bar::{FilterDim, ViewOptions},
         hitmap::{DividerId, LinearHitMap, ScrollbarId},
         registry::LinearActionId,
+        state_catalog::{Catalog, ProjectExtras, ProjectRequest},
         state_views::SavedViews,
         theme::LinearPalette,
     },
@@ -75,6 +77,8 @@ pub enum NavItem {
     Triage,
     ActiveCycle,
     AllIssues,
+    /// A workspace list that replaces the issue list; see `state_catalog.rs`.
+    Catalog(Catalog),
     /// A custom view saved in Linear; see `state_views.rs`.
     SavedView {
         id: String,
@@ -99,6 +103,7 @@ impl NavItem {
             Self::Triage => "Triage".to_string(),
             Self::ActiveCycle => "Active Cycle".to_string(),
             Self::AllIssues => "All Issues".to_string(),
+            Self::Catalog(catalog) => catalog.title().to_string(),
             Self::Team { key, name, .. } => format!("{key} · {name}"),
             Self::SavedView { name, .. } | Self::Project { name, .. } => name.clone(),
         }
@@ -150,6 +155,8 @@ pub enum PickerKind {
     Label,
     /// Inbox snooze length; the picker's `issue_id` carries the notification id.
     Snooze,
+    /// Health to report with a project status update; `issue_id` carries the project id.
+    ProjectHealth,
     /// Relation kinds to add, followed by the issue's relations to remove.
     Relation,
     /// The issue's attachments; choosing one opens its URL.
@@ -225,6 +232,9 @@ pub enum CommentTarget {
     Reply(String),
     /// A new body for this comment id.
     Edit(String),
+    /// A status update on a project, reporting this health; the modal's `issue_id` and
+    /// `identifier` carry the project's id and name.
+    ProjectUpdate(Option<ProjectHealth>),
 }
 
 /// State for the `m` Comment composer modal.
@@ -431,6 +441,10 @@ pub enum UiEffect {
     SubmitApiKeyLogin(String),
     StartBrowserLogin,
     InboxWrite(InboxWrite),
+    Project {
+        project_id: String,
+        request: ProjectRequest,
+    },
     /// Ask Linear which issues a saved view lists now.
     LoadView {
         view_id: String,
@@ -499,6 +513,9 @@ pub struct TuiState {
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
     pub extras_by_issue: HashMap<String, IssueExtras>,
     pub saved_views: SavedViews,
+    pub project_extras: HashMap<String, ProjectExtras>,
+    /// Cursor of each catalog.
+    pub catalog_rows: HashMap<Catalog, usize>,
     /// Inbox notifications that are not snoozed, newest first.
     pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
