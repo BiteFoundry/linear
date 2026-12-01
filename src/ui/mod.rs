@@ -12,6 +12,7 @@ pub mod action;
 pub mod board_view;
 pub mod detail_extras;
 pub mod detail_view;
+pub mod filter_bar;
 pub mod hitmap;
 pub mod inbox_view;
 pub mod list_view;

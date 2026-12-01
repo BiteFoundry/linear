@@ -23,6 +23,7 @@ use crate::{
     },
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
+        filter_bar::{FilterDim, ViewOptions},
         hitmap::{DividerId, LinearHitMap, ScrollbarId},
         registry::LinearActionId,
         theme::LinearPalette,
@@ -153,6 +154,12 @@ pub enum PickerKind {
     CommentAction,
     /// Emoji to react with; each option id is `<comment id, or empty for the issue>|<emoji>`.
     Reaction,
+    /// View options (see `filter_bar.rs`): the properties to filter by, the checklist of one
+    /// property's values, the sort orders, and the groupings.
+    Filter,
+    FilterValue(FilterDim),
+    Sort,
+    Group,
 }
 
 /// Active input field inside the `c` Create Issue modal.
@@ -496,6 +503,8 @@ pub struct TuiState {
     /// Issues marked with `Space`, and the navigation item they were marked under.
     pub marked: std::collections::HashSet<String>,
     pub marked_nav: usize,
+    /// Filters, sort order and grouping of the issue views.
+    pub view: ViewOptions,
     /// Selected row of the Inbox, which shares `list_scroll` with the issue list.
     pub selected_notification: usize,
     pub list_scroll: usize,

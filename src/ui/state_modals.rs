@@ -124,8 +124,13 @@ impl TuiState {
                 (format!("Labels · {label}"), items, ids, 0)
             }
             PickerKind::Snooze => snooze_picker_options(),
-            // The inspector pickers are built by `state_detail.rs`.
-            PickerKind::Relation
+            // The inspector pickers are built by `state_detail.rs`, the view-option pickers
+            // by `filter_bar.rs`.
+            PickerKind::Filter
+            | PickerKind::FilterValue(_)
+            | PickerKind::Sort
+            | PickerKind::Group
+            | PickerKind::Relation
             | PickerKind::Attachment
             | PickerKind::Comment
             | PickerKind::CommentAction

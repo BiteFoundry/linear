@@ -188,6 +188,7 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
                 state.push_effect(UiEffect::OpenUrl(att.url.clone()));
             }
         }
+        HitTarget::FilterBar => state.open_filter_picker(),
         HitTarget::SearchBar => {
             state.search_active = true;
             state.focus = FocusPane::Main;

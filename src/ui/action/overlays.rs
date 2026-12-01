@@ -104,19 +104,11 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
             option_ids,
         } => match list_state.handle_key(key) {
             ListModalOutcome::Activated(idx) => {
-                let kind_val = *kind;
-                let id_val = issue_id.clone();
+                let (kind_val, id_val) = (*kind, issue_id.clone());
                 let chosen = option_ids.get(idx).cloned();
-                if kind_val == PickerKind::Label {
-                    if let Some(lbl_id) = chosen {
-                        toggle_issue_label(state, &id_val, &lbl_id, list_state, idx);
-                    }
-                } else {
-                    reopen = false;
-                    if let Some(opt_id) = chosen {
-                        apply_picker_selection(state, kind_val, &id_val, &opt_id);
-                    }
-                }
+                reopen = chosen.is_some_and(|option| {
+                    activate_picker_row(state, kind_val, &id_val, list_state, &option, idx)
+                });
             }
             ListModalOutcome::Closed => reopen = false,
             ListModalOutcome::Secondary(_) | ListModalOutcome::Handled => {}
@@ -237,15 +229,9 @@ pub fn activate_overlay_item(state: &mut TuiState, idx: usize) {
             state: list_state,
             option_ids,
         } => {
-            let kind_val = *kind;
-            let iid = issue_id.clone();
+            let (kind_val, iid) = (*kind, issue_id.clone());
             if let Some(opt_id) = option_ids.get(idx).cloned() {
-                if kind_val == PickerKind::Label {
-                    toggle_issue_label(state, &iid, &opt_id, list_state, idx);
-                    reopen = true;
-                } else {
-                    apply_picker_selection(state, kind_val, &iid, &opt_id);
-                }
+                reopen = activate_picker_row(state, kind_val, &iid, list_state, &opt_id, idx);
             }
         }
         OverlayState::ContextMenu { actions, .. } => {
@@ -280,6 +266,35 @@ pub fn execute_archive_confirmed(state: &mut TuiState, issue_id: &str, identifie
         0 => {}
         1 => state.toast_info(format!("Archived {identifier}")),
         n => state.toast_info(format!("Archived {n} issues")),
+    }
+}
+
+/// Activates row `idx` of a list picker. Returns whether the picker stays open, which the
+/// checklists (labels, filter values) do.
+fn activate_picker_row(
+    state: &mut TuiState,
+    kind: PickerKind,
+    issue_id: &str,
+    list_state: &mut bitefoundry_tui_chrome::ListModalState,
+    option_id: &str,
+    idx: usize,
+) -> bool {
+    match kind {
+        PickerKind::Label => {
+            toggle_issue_label(state, issue_id, option_id, list_state, idx);
+            true
+        }
+        PickerKind::Filter | PickerKind::FilterValue(_) | PickerKind::Sort | PickerKind::Group => {
+            let stays_open = state.apply_view_picker(kind, option_id);
+            if let (true, Some(item)) = (stays_open, list_state.items.get_mut(idx)) {
+                item.checked = Some(item.checked != Some(true));
+            }
+            stays_open
+        }
+        _ => {
+            apply_picker_selection(state, kind, issue_id, option_id);
+            false
+        }
     }
 }
 
@@ -356,7 +371,12 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
             };
             state.update_issues(issue_id, summary, same_patch(patch));
         }
-        PickerKind::Label => {}
+        // The checklists and view options are handled by `activate_picker_row`.
+        PickerKind::Label
+        | PickerKind::Filter
+        | PickerKind::FilterValue(_)
+        | PickerKind::Sort
+        | PickerKind::Group => {}
         PickerKind::Snooze => {
             if let Ok(hours) = option_id.parse::<i64>() {
                 state.snooze_notification(issue_id, hours);

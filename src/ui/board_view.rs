@@ -64,12 +64,20 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         },
     );
 
-    let board_area = Rect::new(
+    let mut board_area = Rect::new(
         area.x,
         area.y.saturating_add(1),
         area.width,
         area.height.saturating_sub(1),
     );
+    let bar_row = Rect {
+        height: 1,
+        ..board_area
+    };
+    if board_area.height > 3 && super::filter_bar::render_filter_bar(buf, bar_row, state) {
+        board_area.y = board_area.y.saturating_add(1);
+        board_area.height -= 1;
+    }
     if board_area.height < 3 {
         return;
     }
