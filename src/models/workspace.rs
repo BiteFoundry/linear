@@ -41,6 +41,55 @@ pub struct LinearTeam {
     pub name: String,
     pub description: Option<String>,
     pub color: Option<String>,
+    #[serde(default = "enabled")]
+    pub cycles_enabled: bool,
+    #[serde(default = "enabled")]
+    pub triage_enabled: bool,
+    #[serde(default)]
+    pub estimation_type: EstimationType,
+    #[serde(default)]
+    pub estimation_allow_zero: bool,
+    #[serde(default)]
+    pub estimation_extended: bool,
+    pub default_issue_state_id: Option<String>,
+}
+
+const fn enabled() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EstimationType {
+    Exponential,
+    Fibonacci,
+    Linear,
+    TShirt,
+    #[default]
+    #[serde(other)]
+    NotUsed,
+}
+
+impl EstimationType {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Exponential => "exponential",
+            Self::Fibonacci => "fibonacci",
+            Self::Linear => "linear",
+            Self::TShirt => "tShirt",
+            Self::NotUsed => "notUsed",
+        }
+    }
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "exponential" => Self::Exponential,
+            "fibonacci" => Self::Fibonacci,
+            "linear" => Self::Linear,
+            "tShirt" => Self::TShirt,
+            _ => Self::NotUsed,
+        }
+    }
 }
 
 /// Canonical Linear workflow state category.

@@ -21,7 +21,7 @@ impl Storage {
     /// Caches a freshly fetched issue detail. The issue's comments, relations, attachments,
     /// and reactions are replaced, so whatever was deleted in Linear disappears locally too.
     pub fn store_issue_detail(&self, detail: &IssueDetail) -> Result<()> {
-        self.upsert_issues_batch(std::slice::from_ref(&detail.issue))?;
+        self.upsert_issue_with_subscribers(&detail.issue)?;
         self.upsert_issues_batch(&detail.sub_issues)?;
         let issue_id = detail.issue.id.as_str();
 

@@ -110,6 +110,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
         due_date: args.optional_str("due_date")?,
+        ..Default::default()
     };
     if req.is_empty() {
         return Err(McpError::invalid_params(

@@ -30,6 +30,12 @@ query WorkspaceMetadata {
       name
       description
       color
+      cyclesEnabled
+      triageEnabled
+      issueEstimationType
+      issueEstimationAllowZero
+      issueEstimationExtended
+      defaultIssueState { id }
     }
   }
   workflowStates(first: 250) {
@@ -98,6 +104,7 @@ pub const ISSUE_FIELDS: &str = r#"
   estimate
   url
   archivedAt
+  trashed
   createdAt
   updatedAt
   dueDate
@@ -106,6 +113,9 @@ pub const ISSUE_FIELDS: &str = r#"
   state { id name type }
   team { id key }
   assignee { id name displayName }
+  creator { id name displayName }
+  projectMilestone { id name }
+  snoozedUntilAt
   cycle { id number name }
   project { id name }
   parent { id identifier }
@@ -113,6 +123,9 @@ pub const ISSUE_FIELDS: &str = r#"
     nodes { id name }
   }
 "#;
+
+pub(super) const SUBSCRIBER_FIELDS: &str =
+    "subscribers(first: 50) { nodes { id name displayName } }";
 
 /// Fetches a Relay-paginated page of issues, optionally filtered by `updatedAt >= $updatedAfter`.
 pub fn build_list_issues_query(has_updated_after: bool) -> String {
@@ -176,6 +189,7 @@ pub fn build_issue_detail_query() -> String {
 query IssueDetail($id: String!) {{
   issue(id: $id) {{
     {ISSUE_FIELDS}
+    {SUBSCRIBER_FIELDS}
     comments(first: 100) {{
       nodes {{ {COMMENT_FIELDS} }}
     }}

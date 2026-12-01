@@ -14,6 +14,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (4, migrate_v4),
     (5, migrate_v5),
     (6, migrate_v6),
+    (7, migrate_v7),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -330,9 +331,85 @@ fn migrate_v6(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+fn migrate_v7(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE teams ADD COLUMN cycles_enabled INTEGER NOT NULL DEFAULT 1;
+         ALTER TABLE teams ADD COLUMN triage_enabled INTEGER NOT NULL DEFAULT 1;
+         ALTER TABLE teams ADD COLUMN issue_estimation_type TEXT NOT NULL DEFAULT 'notUsed';
+         ALTER TABLE teams ADD COLUMN issue_estimation_allow_zero INTEGER NOT NULL DEFAULT 0;
+         ALTER TABLE teams ADD COLUMN issue_estimation_extended INTEGER NOT NULL DEFAULT 0;
+         ALTER TABLE teams ADD COLUMN default_issue_state_id TEXT;
+         ALTER TABLE issues ADD COLUMN creator_id TEXT;
+         ALTER TABLE issues ADD COLUMN creator_name TEXT;
+         ALTER TABLE issues ADD COLUMN project_milestone_id TEXT;
+         ALTER TABLE issues ADD COLUMN project_milestone_name TEXT;
+         ALTER TABLE issues ADD COLUMN snoozed_until_at TEXT;
+         ALTER TABLE issues ADD COLUMN subscriber_ids_json TEXT NOT NULL DEFAULT '[]';
+         ALTER TABLE issues ADD COLUMN subscriber_names_json TEXT NOT NULL DEFAULT '[]';
+         DELETE FROM sync_cursors WHERE key = 'issues_updated_at';",
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v7_upgrades_each_prior_version_and_preserves_unrelated_cursors() {
+        for prior in 1..=6 {
+            let mut conn = Connection::open_in_memory().unwrap();
+            run_migrations(&mut conn, &MIGRATIONS[..prior]).unwrap();
+            conn.execute_batch(
+                "INSERT INTO teams (id, key, name) VALUES ('team-1', 'ENG', 'Engineering');
+                 INSERT INTO issues (id, identifier, identifier_lower, title, state_id, state_name,
+                     state_type, team_id, team_key, created_at, updated_at)
+                 VALUES ('iss-1', 'ENG-1', 'eng-1', 'Kept', 'st-1', 'Todo', 'unstarted',
+                     'team-1', 'ENG', '', '');
+                 INSERT INTO sync_cursors (key, value, updated_at)
+                     VALUES ('issues_updated_at', 'old', ''), ('other_cursor', 'kept', '');",
+            )
+            .unwrap();
+            migrate_and_ensure_fts(&mut conn).unwrap();
+            let settings = conn.query_row(
+                "SELECT cycles_enabled, triage_enabled, issue_estimation_type, issue_estimation_allow_zero,
+                    issue_estimation_extended, default_issue_state_id FROM teams",
+                [],
+                |r| Ok((r.get::<_, bool>(0)?, r.get::<_, bool>(1)?, r.get::<_, String>(2)?,
+                    r.get::<_, bool>(3)?, r.get::<_, bool>(4)?, r.get::<_, Option<String>>(5)?)),
+            ).unwrap();
+            assert_eq!(
+                settings,
+                (true, true, "notUsed".into(), false, false, None),
+                "v{prior}"
+            );
+            let issue = conn
+                .query_row(
+                    "SELECT title, subscriber_ids_json, subscriber_names_json FROM issues",
+                    [],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                        ))
+                    },
+                )
+                .unwrap();
+            assert_eq!(issue, ("Kept".into(), "[]".into(), "[]".into()), "v{prior}");
+            let cursor = conn
+                .query_row("SELECT value FROM sync_cursors", [], |r| {
+                    r.get::<_, String>(0)
+                })
+                .unwrap();
+            let count = conn
+                .query_row("SELECT count(*) FROM sync_cursors", [], |r| {
+                    r.get::<_, u32>(0)
+                })
+                .unwrap();
+            assert_eq!((count, cursor.as_str()), (1, "kept"), "v{prior}");
+        }
+    }
 
     #[test]
     fn v1_cache_upgrades_to_latest_keeping_issues_and_comments_and_forcing_a_full_resync() {
@@ -352,7 +429,7 @@ mod tests {
         )
         .expect("seed v1 rows");
 
-        migrate_and_ensure_fts(&mut conn).expect("v2");
+        migrate_and_ensure_fts(&mut conn).expect("v7");
 
         let (title, due_date, sort_order): (String, Option<String>, f64) = conn
             .query_row(

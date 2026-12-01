@@ -19,9 +19,9 @@ use tracing::{debug, warn};
 use super::{
     mutations::{
         batch_update_issue_variables, build_batch_update_issues_mutation,
-        build_create_issue_mutation, build_update_issue_mutation, create_issue_variables,
-        update_issue_variables, MUTATION_COMMENT_CREATE, MUTATION_ISSUE_ARCHIVE,
-        MUTATION_ISSUE_UNARCHIVE,
+        build_create_issue_mutation, build_unarchive_issue_mutation, build_update_issue_mutation,
+        create_issue_variables, update_issue_variables, MUTATION_COMMENT_CREATE,
+        MUTATION_ISSUE_ARCHIVE,
     },
     queries::{
         build_issue_detail_query, build_list_issues_query, QUERY_VIEWER_AND_ORG,
@@ -276,13 +276,26 @@ impl LinearClient {
 
     /// Restores an archived issue via `issueUnarchive`.
     pub async fn unarchive_issue(&self, id: &str) -> Result<bool> {
+        Ok(self.unarchive_issue_entity(id).await?.0)
+    }
+
+    pub(crate) async fn unarchive_issue_entity(
+        &self,
+        id: &str,
+    ) -> Result<(bool, Option<LinearIssue>)> {
         if id.trim().is_empty() {
             return Err(CodedError::invalid_argument("issue id is required").into());
         }
         let data: IssueUnarchiveData = self
-            .execute_graphql(MUTATION_ISSUE_UNARCHIVE, Some(json!({ "id": id.trim() })))
+            .execute_graphql(
+                &build_unarchive_issue_mutation(),
+                Some(json!({ "id": id.trim() })),
+            )
             .await?;
-        Ok(data.issue_unarchive.success)
+        Ok((
+            data.issue_unarchive.success,
+            data.issue_unarchive.entity.map(Into::into),
+        ))
     }
 
     pub(super) async fn execute_graphql<T: DeserializeOwned>(

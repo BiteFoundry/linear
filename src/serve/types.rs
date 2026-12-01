@@ -109,6 +109,7 @@ impl From<UpdateIssueBody> for UpdateIssueRequest {
             labels: body.labels,
             estimate: body.estimate,
             due_date: body.due_date,
+            ..Default::default()
         }
     }
 }

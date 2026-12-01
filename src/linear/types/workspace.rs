@@ -4,8 +4,8 @@ use serde::Deserialize;
 
 use super::NodeConnection;
 use crate::models::{
-    LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam, LinearUser,
-    LinearViewer, ProjectHealth, ViewerContext, WorkflowState, WorkflowStateType,
+    EstimationType, LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam,
+    LinearUser, LinearViewer, ProjectHealth, ViewerContext, WorkflowState, WorkflowStateType,
     WorkspaceMetadata,
 };
 
@@ -93,6 +93,17 @@ pub(crate) struct WireTeam {
     pub description: Option<String>,
     #[serde(default)]
     pub color: Option<String>,
+    #[serde(default = "default_true")]
+    pub cycles_enabled: bool,
+    #[serde(default = "default_true")]
+    pub triage_enabled: bool,
+    #[serde(default)]
+    pub issue_estimation_type: String,
+    #[serde(default)]
+    pub issue_estimation_allow_zero: bool,
+    #[serde(default)]
+    pub issue_estimation_extended: bool,
+    pub default_issue_state: Option<WireRefId>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -254,6 +265,12 @@ impl From<WorkspaceMetadataData> for WorkspaceMetadata {
                     name: t.name,
                     description: t.description,
                     color: t.color,
+                    cycles_enabled: t.cycles_enabled,
+                    triage_enabled: t.triage_enabled,
+                    estimation_type: EstimationType::from_wire(&t.issue_estimation_type),
+                    estimation_allow_zero: t.issue_estimation_allow_zero,
+                    estimation_extended: t.issue_estimation_extended,
+                    default_issue_state_id: t.default_issue_state.map(|s| s.id),
                 })
                 .collect(),
             workflow_states: raw

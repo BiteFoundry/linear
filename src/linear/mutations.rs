@@ -81,13 +81,13 @@ mutation ArchiveIssue($id: String!) {
 "#;
 
 /// GraphQL mutation for restoring an archived issue.
-pub const MUTATION_ISSUE_UNARCHIVE: &str = r#"
-mutation UnarchiveIssue($id: String!) {
-  issueUnarchive(id: $id) {
-    success
-  }
+pub fn build_unarchive_issue_mutation() -> String {
+    format!(
+        "mutation UnarchiveIssue($id: String!) {{
+            issueUnarchive(id: $id) {{ success entity {{ {ISSUE_FIELDS} }} }}
+        }}"
+    )
 }
-"#;
 
 /// Validates and serializes [`CreateIssueInput`] into GraphQL `variables`.
 pub fn create_issue_variables(input: &CreateIssueInput) -> anyhow::Result<Value> {
@@ -161,13 +161,25 @@ fn update_issue_input(input: &UpdateIssueInput) -> anyhow::Result<Value> {
     insert_opt(&mut obj, "projectId", &input.project_id);
     insert_opt(&mut obj, "parentId", &input.parent_id);
     insert_opt(&mut obj, "labelIds", &input.label_ids);
-    if let Some(ref due) = input.due_date {
-        let value = if due.is_empty() {
-            Value::Null
-        } else {
-            json!(due)
-        };
-        obj.insert("dueDate".to_string(), value);
+    insert_opt(&mut obj, "teamId", &input.team_id);
+    for (key, input) in [
+        ("dueDate", &input.due_date),
+        ("projectMilestoneId", &input.project_milestone_id),
+        ("snoozedUntilAt", &input.snoozed_until_at),
+    ] {
+        if let Some(value) = input {
+            obj.insert(
+                key.to_string(),
+                if value.is_empty() {
+                    Value::Null
+                } else {
+                    json!(value)
+                },
+            );
+        }
+    }
+    if input.clear_estimate {
+        obj.insert("estimate".to_string(), Value::Null);
     }
 
     if obj.is_empty() {
