@@ -3,28 +3,28 @@ source: tests/tui_views/issue_stage3.rs
 expression: text
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ● ENG-1  [ENG]                ││
-│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
-│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
+│─ VIEWS ──────────││ All Issues (20)  [1:List 2:Board]           │ ● ENG-1  [ENG]                ││
+│ ▤ Inbox         3││▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
+│ ◎ My Issues     5││ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
 │ ◈ Triage      ╭ New Linear Issue (c) ────────────────────────────────────────────╮              ││
 │ ⟳ Active Cycle│ Team:     ENG — Backend & Core                                   │──────────────││
 │┃☰  All Issues │ Template: Bug report  [←/→ switch]                               │              ││
-│─ SAVED VIEWS ─│ Priority: P2 (High)                                              │nt            ││
-│ ◇ Bugs        │                                                                  │im            ││
-│ ◇ My issues   │  Title:                                                          │14 — Offline E││
-│ ◇ Urgent      │  Report a bug                                                    │e SQLite Sync ││
-│─ WORKSPACE ───│                                                                  │ity  #bug     ││
-│ ▣ Projects    │ Labels:   bug                                                    │              ││
-│ ▣ Documents   │  Description (Markdown):                                         │ 1            ││
-│ ▣ Initiatives │  ## Steps to reproduce                                           │────────────── │
-│─ TEAMS ───────│                                                                  │               │
-│ ■ ENG · Backen│  ## Expected behavior                                            │               │
-│ ■ DES · Design│                                                                  │earer          │
-│─ PROJECTS ────│                                                                  │ HTTP 401.     │
-│ ◆ Offline SQLi│ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │               │
-│ ◆ Kanban Board╰──────────────────────────────────────────────────────────────────╯               │
-│ ◆ AI Agent MCP … 4│ ▪ ◌ DES-6  Capture 12 deterministic inst… ST│                                │
-│                   │                                             │ Send raw key for lin_api_ and  │
-│                   │                                             │ Bearer <token> for OAuth 2.0.  │
+│─ FAVORITES ───│ Priority: P2 (High)                                              │nt            ││
+│ ★ Bugs        │                                                                  │im            ││
+│ ★ Kanban Polis│  Title:                                                          │14 — Offline E││
+│─ SAVED VIEWS ─│  Report a bug                                                    │e SQLite Sync ││
+│ ◇ Bugs        │                                                                  │ity  #bug     ││
+│ ◇ My issues   │ Labels:   bug                                                    │              ││
+│ ◇ Urgent      │  Description (Markdown):                                         │ 1            ││
+│─ WORKSPACE ───│  ## Steps to reproduce                                           │────────────── │
+│ ▣ Projects    │                                                                  │               │
+│ ▣ Documents   │  ## Expected behavior                                            │               │
+│ ▣ Initiatives │                                                                  │earer          │
+│─ TEAMS ───────│                                                                  │ HTTP 401.     │
+│ ■ ENG · Backe…│ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │               │
+│ ■ DES · Design╰──────────────────────────────────────────────────────────────────╯               │
+│─ PROJECTS ───────││ ▪ ◌ DES-6  Capture 12 deterministic inst… ST│                                │
+│ ◆ Offline SQL… 10││                                             │ Send raw key for lin_api_ and  │
+│ ◆ Kanban Board… 6 │                                             │ Bearer <token> for OAuth 2.0.  │
 │ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -95,7 +95,7 @@ impl LinearService {
                 }
                 client.create_custom_view(input).await?
             }
-            ServiceBackend::Demo { seq } => CustomView {
+            ServiceBackend::Demo { seq, .. } => CustomView {
                 id: format!(
                     "view-{}",
                     seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed)

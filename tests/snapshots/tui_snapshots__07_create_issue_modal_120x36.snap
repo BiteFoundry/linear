@@ -6,27 +6,27 @@ expression: buffer_to_text(&buf)
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
-│ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
-│ ◇ My issues          5│ ╭ New Linear Issue (c) ────────────────────────────────────────────╮line SQLite Sync        ││
-│ ◇ Urgent             4│ │ Team:     ENG — Backend & Core                                   │curity  #bug            ││
-│─ WORKSPACE ───────────│ │ Template: None                                                   │ts                      ││
-│ ▣ Projects           3│ │ Priority: P2 (High)                                              │da: 1                   ││
-│ ▣ Documents          3│ │                                                                  │────────────────────────││
-│ ▣ Initiatives        2│ │▸ Title:                                                          │                        ││
-│─ TEAMS ───────────────│ │  Fix Relay cursor timeout▏                                       │                        ││
-│ ■ ENG · Backend & … 14│ │                                                                  │s Bearer lin_api_...    ││
-│ ■ DES · Design Syst… 6│ │  Description (Markdown):                                         │.                       ││
-│─ PROJECTS ────────────│ │  (optional)                                                      │                        ││
-│ ◆ Offline SQLite S… 10│ │                                                                  │                        ││
+│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
+│ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Kanban Polish       │ ╭ New Linear Issue (c) ────────────────────────────────────────────╮line SQLite Sync        ││
+│─ SAVED VIEWS ─────────│ │ Team:     ENG — Backend & Core                                   │curity  #bug            ││
+│ ◇ Bugs               2│ │ Template: None                                                   │ts                      ││
+│ ◇ My issues          5│ │ Priority: P2 (High)                                              │da: 1                   ││
+│ ◇ Urgent             4│ │                                                                  │────────────────────────││
+│─ WORKSPACE ───────────│ │▸ Title:                                                          │                        ││
+│ ▣ Projects           3│ │  Fix Relay cursor timeout▏                                       │                        ││
+│ ▣ Documents          3│ │                                                                  │s Bearer lin_api_...    ││
+│ ▣ Initiatives        2│ │  Description (Markdown):                                         │.                       ││
+│─ TEAMS ───────────────│ │  (optional)                                                      │                        ││
+│ ■ ENG · Backend & … 14│ │                                                                  │                        ││
+│ ■ DES · Design Syst… 6│ │                                                                  │                        ││
+│─ PROJECTS ────────────│ │                                                                  │for lin_api_ and Bearer ││
+│ ◆ Offline SQLite S… 10│ │                                                                  │Auth 2.0.               ││
 │ ◆ Kanban Board & Dr… 6│ │                                                                  │                        ││
-│ ◆ AI Agent MCP Suite 4│ │                                                                  │for lin_api_ and Bearer ││
-│                       │ │                                                                  │Auth 2.0.               ││
-│                       │ │                                                                  │                        ││
-│                       │ │ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │                        ││
+│ ◆ AI Agent MCP Suite 4│ │ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │                        ││
 │                       │ ╰──────────────────────────────────────────────────────────────────╯ Implement Relay cursor…││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Attachments (2)  [A: open]           ││
