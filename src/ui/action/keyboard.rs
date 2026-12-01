@@ -9,7 +9,7 @@ use bitefoundry_tui_chrome::{
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::ui::{
-    action::{execute_action_id, overlays::handle_overlay_key},
+    action::{context_keys::handle_context_key, execute_action_id, overlays::handle_overlay_key},
     registry::{LinearActionId, LINEAR_ACTIONS},
     state::{FocusPane, TuiState, UiEffect, ViewMode},
 };
@@ -88,7 +88,7 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     if key.modifiers.contains(KeyModifiers::ALT) {
         return handle_alt_key(state, key.code);
     }
-    if state.focus == FocusPane::Main && state.inbox_active() && handle_inbox_key(state, key.code) {
+    if state.focus == FocusPane::Main && handle_context_key(state, key.code) {
         return true;
     }
     if state.focus == FocusPane::Main
@@ -99,21 +99,6 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     }
 
     handle_plain_key(state, key.code)
-}
-
-/// Keys the Inbox takes over while it has focus; every other key keeps its usual meaning.
-fn handle_inbox_key(state: &mut TuiState, code: KeyCode) -> bool {
-    match code {
-        KeyCode::Char('j') | KeyCode::Down => state.move_notification_selection(1),
-        KeyCode::Char('k') | KeyCode::Up => state.move_notification_selection(-1),
-        KeyCode::Char('G') => state.move_notification_selection(isize::MAX),
-        KeyCode::Enter => state.open_selected_notification(),
-        KeyCode::Char('r') => execute_action_id(state, LinearActionId::InboxToggleRead),
-        KeyCode::Char('h') => execute_action_id(state, LinearActionId::InboxSnooze),
-        KeyCode::Char('e') => execute_action_id(state, LinearActionId::InboxArchive),
-        _ => return false,
-    }
-    true
 }
 
 /// Keys a catalog takes over while it has focus; every other key keeps its usual meaning.

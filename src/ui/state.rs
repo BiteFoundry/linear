@@ -214,6 +214,7 @@ pub struct TuiState {
     pub catalog_rows: HashMap<Catalog, usize>,
     /// Inbox notifications that are not snoozed, newest first.
     pub notifications: Vec<LinearNotification>,
+    pub(crate) last_archived_notification: Option<String>,
     pub rate_limit: RateLimitSnapshot,
 
     // Navigation & selection

@@ -157,6 +157,11 @@ pub enum Command {
 /// Issue management subcommands under `linear issues`.
 #[derive(Debug, Subcommand)]
 pub enum IssuesAction {
+    /// Accept, decline, duplicate, or snooze a triage issue.
+    Triage {
+        #[command(subcommand)]
+        action: super::triage::TriageCommand,
+    },
     /// List issues with optional team, state, assignee, priority, cycle, and project filters.
     List(IssueListArgs),
     /// Show full issue detail including description, sub-issues, relations, and comments.

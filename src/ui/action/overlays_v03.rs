@@ -21,6 +21,7 @@ pub enum IssueOperation {
     LoadMilestones(String),
     SetMilestone(String),
     MoveTeam(String),
+    Triage(crate::service::triage::TriageAction),
 }
 
 #[derive(Debug)]
@@ -400,7 +401,7 @@ impl TuiState {
         }
     }
 
-    fn issue_operation(&mut self, id: &str, operation: IssueOperation) {
+    pub(super) fn issue_operation(&mut self, id: &str, operation: IssueOperation) {
         self.push_effect(UiEffect::IssueOperation(id.into(), operation));
     }
 

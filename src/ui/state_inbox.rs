@@ -5,7 +5,14 @@ use bitefoundry_tui_chrome::{ListModalItem, ListModalState};
 
 use crate::{
     models::LinearNotification,
-    ui::state::{InboxWrite, NavItem, OverlayState, PickerKind, TuiState, UiEffect},
+    ui::{
+        state::{
+            DetailRequest, FocusPane, InboxWrite, NavItem, OverlayState, PickerKind, TuiState,
+            UiEffect,
+        },
+        state_catalog::Catalog,
+        state_knowledge::DocumentRequest,
+    },
 };
 
 /// Snooze lengths offered by the picker: label and hours.
@@ -49,6 +56,8 @@ impl TuiState {
                         &n.issue_identifier,
                         &n.issue_title,
                         &n.project_name,
+                        &n.subject_title,
+                        &n.subject_kind,
                         &n.actor_name,
                     ]
                     .into_iter()
@@ -107,7 +116,76 @@ impl TuiState {
         if target.is_unread() {
             self.mark_notification_read(&target.id, true);
         }
-        self.open_selected_issue();
+        match target.subject_kind() {
+            "Issue" => {
+                self.focus = FocusPane::Detail;
+                if !self.demo_mode {
+                    if let Some(id) = target.subject_id.or(target.issue_id) {
+                        self.push_effect(UiEffect::Detail {
+                            issue_id: id,
+                            request: DetailRequest::Refresh,
+                        });
+                    }
+                }
+            }
+            "Project" | "Project update" => {
+                self.open_notification_catalog(Catalog::Projects, &target)
+            }
+            "Doc" => self.open_notification_catalog(Catalog::Documents, &target),
+            "Init" | "Init update" => self.open_notification_catalog(Catalog::Initiatives, &target),
+            _ => self.open_notification_url(target.subject_url),
+        }
+    }
+
+    fn open_notification_catalog(&mut self, catalog: Catalog, target: &LinearNotification) {
+        self.search_query.clear();
+        self.zoomed_pane = None;
+        self.jump_to_nav(|nav| *nav == NavItem::Catalog(catalog));
+        let id = target.subject_id.as_ref().or(target.project_id.as_ref());
+        let row = match catalog {
+            Catalog::Projects => self
+                .visible_projects()
+                .iter()
+                .position(|p| Some(&p.id) == id),
+            Catalog::Documents => self
+                .visible_documents()
+                .iter()
+                .position(|d| Some(&d.id) == id),
+            Catalog::Initiatives => self
+                .visible_initiatives()
+                .iter()
+                .position(|i| Some(&i.id) == id),
+        };
+        if let Some(row) = row {
+            self.select_catalog_row(row);
+            self.open_selected_catalog_row();
+        } else if let (Catalog::Documents, Some(id)) = (catalog, id) {
+            // A newly fetched document is inserted at row zero.
+            self.select_catalog_row(0);
+            self.focus = FocusPane::Detail;
+            self.push_effect(UiEffect::Document {
+                document_id: id.clone(),
+                request: DocumentRequest::Refresh,
+            });
+        } else {
+            self.open_notification_url(target.subject_url.clone());
+        }
+    }
+
+    fn open_notification_url(&mut self, url: Option<String>) {
+        let url = url.unwrap_or_else(|| {
+            self.viewer.as_ref().map_or_else(
+                || "https://linear.app/inbox".into(),
+                |viewer| format!("https://linear.app/{}/inbox", viewer.organization.url_key),
+            )
+        });
+        self.push_effect(UiEffect::OpenUrl(url));
+    }
+
+    pub(crate) fn undo_notification_archive(&mut self) {
+        if let Some(id) = self.last_archived_notification.clone() {
+            self.push_effect(UiEffect::InboxWrite(InboxWrite::Unarchive { id }));
+        }
     }
 
     /// Opens the picker that asks how long to snooze the selected notification.
@@ -147,7 +225,6 @@ impl TuiState {
             return;
         };
         self.remove_notification(&target.id);
-        self.toast_info("Notification archived");
         self.push_effect(UiEffect::InboxWrite(InboxWrite::Archive { id: target.id }));
     }
 

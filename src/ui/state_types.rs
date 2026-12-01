@@ -30,6 +30,8 @@ pub enum PickerKind {
     Reminder,
     Milestone,
     MoveTeam,
+    TriageDuplicate,
+    TriageSnooze,
     /// Inbox snooze length; the picker's `issue_id` carries the notification id.
     Snooze,
     /// Health to report with a project status update; `issue_id` carries the project id.
@@ -286,6 +288,9 @@ pub enum InboxWrite {
     SetRead { id: String, read: bool },
     Snooze { id: String, hours: i64 },
     Archive { id: String },
+    ReadAll,
+    ArchiveAll,
+    Unarchive { id: String },
 }
 
 /// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.

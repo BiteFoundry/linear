@@ -62,6 +62,7 @@ impl TuiState {
             marked_nav: 0,
             view: Default::default(),
             notifications: Vec::new(),
+            last_archived_notification: None,
             rate_limit: RateLimitSnapshot::default(),
             nav_items: vec![
                 NavItem::Inbox,

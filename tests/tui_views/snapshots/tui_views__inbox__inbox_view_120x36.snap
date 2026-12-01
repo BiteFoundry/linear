@@ -3,15 +3,15 @@ source: tests/tui_views/inbox.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ Inbox (5)  3 unread                                  │ ● ENG-1  [ENG]                       ││
-│┃▤ Inbox              3│▸● ENG-1    Enforce raw Authorizatio…  Assigned to you│ Enforce raw Authorization header for ││
-│ ◎ My Issues          5│ ● ENG-2    Implement Relay cursor incre…  New comment│ lin_api_ personal keys               ││
-│ ◈ Triage             2│ ● DES-4    Wire Ctrl+K command palette with…  Mention│ ─────────────────────────────────────││
-│ ⟳ Active Cycle      15│   ENG-3    Add trigram FTS5 index wi…  Status changed│ Status    Done                       ││
-│ ☰  All Issues       20│   Project  Offline SQLite Sync         Update created│ Priority  ▲ Urgent                   ││
-│─ SAVED VIEWS ─────────│                                                      │ Assignee  Alex Kim                   ││
-│ ◇ Bugs               2│                                                      │ Cycle     Cycle 14 — Offline Engine  ││
-│ ◇ My issues          5│                                                      │ Project   Offline SQLite Sync        ││
+│─ VIEWS ───────────────│ Inbox (8)  3 unread  [R:Read all E:Archive all u:Und…│ ● ENG-1  [ENG]                       ││
+│┃▤ Inbox              3│▸● [Issue] ENG-1 Enforce raw Authori…  Assigned to you│ Enforce raw Authorization header for ││
+│ ◎ My Issues          5│ ● [Issue] ENG-2 Implement Relay cursor …  New comment│ lin_api_ personal keys               ││
+│ ◈ Triage             2│ ● [Issue] DES-4 Wire Ctrl+K command palette…  Mention│ ─────────────────────────────────────││
+│ ⟳ Active Cycle      15│   [Issue] ENG-3 Add trigram FTS5 ind…  Status changed│ Status    Done                       ││
+│ ☰  All Issues       20│   [Project] Offline SQLite Sync        Update created│ Priority  ▲ Urgent                   ││
+│─ SAVED VIEWS ─────────│   [Doc] Delta sync design            Document mention│ Assignee  Alex Kim                   ││
+│ ◇ Bugs               2│   [Init] Offline-first termi…  Initiative new comment│ Cycle     Cycle 14 — Offline Engine  ││
+│ ◇ My issues          5│   [PR] Support offline sync      Pull request mention│ Project   Offline SQLite Sync        ││
 │ ◇ Urgent             4│                                                      │ Labels    #security  #bug            ││
 │─ WORKSPACE ───────────│                                                      │ Estimate  2 pts                      ││
 │ ▣ Projects           3│                                                      │ Reactions :tada: 1                   ││

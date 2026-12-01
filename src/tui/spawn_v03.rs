@@ -73,8 +73,18 @@ async fn perform(
     id: &str,
     operation: IssueOperation,
 ) -> Result<IssueOperationResult> {
+    use crate::service::triage::TriageAction;
     use IssueOperation::*;
     let (issue, message) = match operation {
+        Triage(action) => {
+            let message = match &action {
+                TriageAction::Accept => "Accepted",
+                TriageAction::Decline => "Declined",
+                TriageAction::Duplicate(_) => "Marked duplicate",
+                TriageAction::Snooze(_) => "Snoozed",
+            };
+            (svc.apply_triage(id, action).await?, message)
+        }
         ToggleSubscription(viewer) => {
             let (issue, subscribed) = svc.toggle_issue_subscription(id, viewer.as_deref()).await?;
             let message = if subscribed {

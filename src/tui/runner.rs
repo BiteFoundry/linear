@@ -112,10 +112,9 @@ pub async fn run_event_loop(
             }
             WaitOutcome::Timeout => {
                 let now = Instant::now();
-                if state.expire_leader(now) || state.toasts.tick(now) || state.has_active_spinner()
-                {
-                    dirty = true;
-                }
+                state.expire_leader(now);
+                state.toasts.tick(now);
+                dirty = true;
             }
             WaitOutcome::Disconnected => break,
         }
@@ -145,7 +144,7 @@ pub fn compute_loop_deadline(
         None,
         ui_deadline,
         pacer_deadline,
-        None,
+        state.next_triage_wake(now),
         now,
     )
 }

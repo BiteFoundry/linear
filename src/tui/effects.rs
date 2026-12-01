@@ -39,6 +39,15 @@ use crate::{
     },
 };
 
+#[derive(Debug)]
+pub enum InboxChange {
+    Optimistic,
+    Archived(String),
+    ReadAll(Vec<LinearNotification>),
+    ArchivedAll(Vec<LinearNotification>, Option<String>),
+    Restored(Vec<LinearNotification>, String),
+}
+
 /// Snapshot returned when a background workspace sync finishes.
 pub struct SyncSnapshot {
     pub viewer: Option<ViewerContext>,
@@ -89,11 +98,10 @@ pub enum AsyncResult {
         done: Option<&'static str>,
         result: Result<Box<IssueDetail>, String>,
     },
-    /// An Inbox write finished. On failure it carries the error and the cached inbox, which
-    /// replaces the optimistic one.
+    /// An Inbox write finished. Failures carry the cached inbox for rollback.
     InboxWritten {
         task_id: String,
-        failure: Option<(String, Vec<LinearNotification>)>,
+        result: Result<InboxChange, (String, Vec<LinearNotification>)>,
     },
     /// A project request finished; on success it carries the project as the cache now holds
     /// it and the toast to show, if any.
@@ -300,14 +308,9 @@ pub fn apply_async_result(
                 state.toast_error(format!("Issue update failed: {err}"));
             }
         },
-        AsyncResult::InboxWritten { task_id, failure } => match failure {
-            None => state.tasks.finish(&task_id),
-            Some((err, cached)) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.set_notifications(cached);
-                state.toast_error(format!("Inbox update failed: {err}"));
-            }
-        },
+        AsyncResult::InboxWritten { task_id, result } => {
+            apply_inbox_result(state, &task_id, result);
+        }
         AsyncResult::ProjectLoaded {
             task_id,
             done,
@@ -376,6 +379,48 @@ pub fn apply_async_result(
             }
         }
         other => apply_issue_write_result(state, other),
+    }
+}
+
+fn apply_inbox_result(
+    state: &mut TuiState,
+    task_id: &str,
+    result: Result<InboxChange, (String, Vec<LinearNotification>)>,
+) {
+    match result {
+        Ok(change) => {
+            state.tasks.finish(task_id);
+            match change {
+                InboxChange::Optimistic => {}
+                InboxChange::Archived(id) => {
+                    state.last_archived_notification = Some(id);
+                    state.toast_info("Notification archived");
+                }
+                InboxChange::ReadAll(cached) => {
+                    state.set_notifications(cached);
+                    state.toast_info("Marked all notifications read");
+                }
+                InboxChange::ArchivedAll(cached, archived) => {
+                    state.set_notifications(cached);
+                    if archived.is_some() {
+                        state.last_archived_notification = archived;
+                    }
+                    state.toast_info("Archived all notifications");
+                }
+                InboxChange::Restored(cached, id) => {
+                    state.set_notifications(cached);
+                    if state.last_archived_notification.as_deref() == Some(&id) {
+                        state.last_archived_notification = None;
+                    }
+                    state.toast_info("Notification restored");
+                }
+            }
+        }
+        Err((err, cached)) => {
+            state.tasks.fail(task_id, err.clone());
+            state.set_notifications(cached);
+            state.toast_error(format!("Inbox update failed: {err}"));
+        }
     }
 }
 

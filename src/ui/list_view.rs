@@ -75,7 +75,9 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     // Header row inside list pane
     let header_rect = Rect::new(area.x, area.y, area.width, 1);
     let marked = issues.iter().filter(|i| state.is_marked(&i.id)).count();
-    let hint = if marked > 0 {
+    let hint = if focused && matches!(state.active_nav(), crate::ui::state::NavItem::Triage) {
+        crate::ui::action::context_keys::TRIAGE_HINT.to_string()
+    } else if marked > 0 {
         format!(" · {marked} selected  [Esc: clear]")
     } else {
         "  [1:List 2:Board]".to_string()

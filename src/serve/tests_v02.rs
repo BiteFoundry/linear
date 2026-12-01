@@ -48,7 +48,7 @@ async fn inbox_lists_and_changes_notifications() {
     let srv = server().await;
 
     let all = get(&srv, "/api/v1/inbox").await;
-    assert_eq!(all["count"], json!(5));
+    assert_eq!(all["count"], json!(8));
     assert_eq!(all["unread"], json!(3));
     assert_eq!(
         get(&srv, "/api/v1/inbox?unread=true").await["count"],
@@ -78,10 +78,10 @@ async fn inbox_lists_and_changes_notifications() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{snoozed}");
-    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(4));
+    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(7));
     assert_eq!(
         get(&srv, "/api/v1/inbox?snoozed=true").await["count"],
-        json!(5)
+        json!(8)
     );
     let (status, back) = call(
         &srv,
@@ -92,7 +92,7 @@ async fn inbox_lists_and_changes_notifications() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert!(back["notification"]["snoozed_until_at"].is_null());
-    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(5));
+    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(8));
 
     for bad in [json!({}), json!({ "snoozed_until": "tomorrow" })] {
         let (status, body) = call(&srv, Method::PATCH, "/api/v1/inbox/ntf-2", Some(bad)).await;
@@ -103,7 +103,7 @@ async fn inbox_lists_and_changes_notifications() {
     let (status, archived) = call(&srv, Method::POST, "/api/v1/inbox/ntf-1/archive", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(archived["archived"], json!(true));
-    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(4));
+    assert_eq!(get(&srv, "/api/v1/inbox").await["count"], json!(7));
     let (status, missing) = call(&srv, Method::POST, "/api/v1/inbox/ntf-1/archive", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(missing["error"]["code"], json!("not_found"));

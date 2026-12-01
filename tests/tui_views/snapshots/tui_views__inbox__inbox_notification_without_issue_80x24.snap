@@ -3,15 +3,15 @@ source: tests/tui_views/inbox.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│ Inbox (5)  3 unread         │ Offline SQLite Sync        │
-│┃▤ Inbox          3│ ● ENG-1    Enforce raw Auth…│ Update created · Jordan    │
-│ ◎ My Issues      5│ ● ENG-2    Implement Relay …│ Lee · 2026-11-28           │
-│ ◈ Triage         2│ ● DES-4    Wire Ctrl+K comm…│                            │
-│ ⟳ Active Cycle  15│   ENG-3    Add trigram FTS5…│                            │
-│ ☰  All Issues   20│▸  Project  Offline SQLite S…│                            │
-│─ SAVED VIEWS ─────│                             │                            │
-│ ◇ Bugs           2│                             │                            │
-│ ◇ My issues      5│                             │                            │
+│─ VIEWS ───────────│ Inbox (8)  3 unread  [R:Rea…│ Support offline sync       │
+│┃▤ Inbox          3│ ● [Issue] ENG-1 Enforce raw…│ Pull request mention ·     │
+│ ◎ My Issues      5│ ● [Issue] ENG-2 Implement R…│ 2026-11-27                 │
+│ ◈ Triage         2│ ● [Issue] DES-4 Wire Ctrl+K…│                            │
+│ ⟳ Active Cycle  15│   [Issue] ENG-3 Add trigram…│                            │
+│ ☰  All Issues   20│   [Project] Offline SQLite …│                            │
+│─ SAVED VIEWS ─────│   [Doc] Delta sync design   │                            │
+│ ◇ Bugs           2│   [Init] Offline-first term…│                            │
+│ ◇ My issues      5│▸  [PR] Support offline sync │                            │
 │ ◇ Urgent         4│                             │                            │
 │─ WORKSPACE ───────│                             │                            │
 │ ▣ Projects       3│                             │                            │

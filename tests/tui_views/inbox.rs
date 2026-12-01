@@ -8,7 +8,7 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEvent, 
 use linear_cli::{
     demo::demo_notifications,
     tui::{
-        effects::{apply_async_result, AsyncResult},
+        effects::{apply_async_result, AsyncResult, InboxChange},
         runner::compute_loop_deadline,
     },
     ui::{
@@ -49,7 +49,7 @@ fn snapshot_inbox_view_120x36() {
 fn snapshot_inbox_notification_without_issue_80x24() {
     let mut state = inbox_state();
     type_keys(&mut state, "G");
-    press(&mut state, KeyCode::Enter);
+    press(&mut state, KeyCode::Tab);
     assert_eq!(state.focus, FocusPane::Detail);
     let buf = draw(&mut state, 80, 24);
     insta::assert_snapshot!(
@@ -126,7 +126,7 @@ fn inbox_keys_toggle_read_open_snooze_and_archive() {
     // `e` archives whatever is now under the cursor.
     let archived = state.selected_notification().expect("selection").id.clone();
     type_keys(&mut state, "e");
-    assert_eq!(state.notifications.len(), 3);
+    assert_eq!(state.notifications.len(), 6);
     assert_eq!(
         inbox_writes(&mut state),
         [InboxWrite::Archive { id: archived }]
@@ -139,24 +139,24 @@ fn inbox_keys_keep_their_usual_meaning_outside_the_inbox() {
     type_keys(&mut state, "r");
     assert!(state.syncing, "`r` syncs when the issue list has focus");
     assert!(inbox_writes(&mut state).is_empty());
-    assert_eq!(state.notifications.len(), 5);
+    assert_eq!(state.notifications.len(), 8);
 }
 
 #[test]
 fn failed_inbox_write_restores_the_cached_inbox() {
     let mut state = inbox_state();
     type_keys(&mut state, "e");
-    assert_eq!(state.notifications.len(), 4);
+    assert_eq!(state.notifications.len(), 7);
 
     apply_async_result(
         &mut state,
         &mut None,
         AsyncResult::InboxWritten {
             task_id: "inbox:ntf-1".into(),
-            failure: Some(("429 rate limited".into(), demo_notifications())),
+            result: Err(("429 rate limited".into(), demo_notifications())),
         },
     );
-    assert_eq!(state.notifications.len(), 5);
+    assert_eq!(state.notifications.len(), 8);
     assert_eq!(state.notifications[0].id, "ntf-1");
 }
 
@@ -195,4 +195,103 @@ fn search_filters_the_inbox() {
         .map(|n| n.id.as_str())
         .collect();
     assert_eq!(visible, ["ntf-2", "ntf-5"]);
+}
+
+#[test]
+fn enter_opens_catalog_entities_and_external_urls() {
+    use linear_cli::ui::state_catalog::Catalog;
+
+    for (notification, catalog, entity) in [
+        ("ntf-5", Catalog::Projects, "proj-sqlite"),
+        ("ntf-6", Catalog::Documents, "doc-sync-design"),
+        ("ntf-7", Catalog::Initiatives, "init-offline"),
+    ] {
+        let mut state = inbox_state();
+        state.search_query = state
+            .notifications
+            .iter()
+            .find(|n| n.id == notification)
+            .unwrap()
+            .subject_title()
+            .unwrap()
+            .into();
+        assert_eq!(state.selected_notification().unwrap().id, notification);
+        press(&mut state, KeyCode::Enter);
+        assert_eq!(state.focus, FocusPane::Detail);
+        assert_eq!(state.active_catalog(), Some(catalog));
+        let selected = match catalog {
+            Catalog::Projects => &state.selected_project().unwrap().id,
+            Catalog::Documents => &state.selected_document().unwrap().id,
+            Catalog::Initiatives => &state.selected_initiative().unwrap().id,
+        };
+        assert_eq!(selected, entity);
+    }
+
+    let mut state = inbox_state();
+    type_keys(&mut state, "G");
+    assert_eq!(state.selected_notification().unwrap().subject_kind(), "PR");
+    press(&mut state, KeyCode::Enter);
+    assert!(
+        matches!(state.take_effects().as_slice(), [UiEffect::OpenUrl(url)] if url == "https://github.com/BiteFoundry/linear/pull/17")
+    );
+}
+
+#[test]
+fn inbox_bulk_keys_and_undo_apply_the_service_results() {
+    let mut state = inbox_state();
+    type_keys(&mut state, "R");
+    assert_eq!(inbox_writes(&mut state), [InboxWrite::ReadAll]);
+    let mut read = demo_notifications();
+    for n in &mut read {
+        n.read_at = Some(n.updated_at.clone());
+    }
+    let complete = |state: &mut TuiState, change: InboxChange| {
+        apply_async_result(
+            state,
+            &mut None,
+            AsyncResult::InboxWritten {
+                task_id: "inbox:test".into(),
+                result: Ok(change),
+            },
+        );
+    };
+    complete(&mut state, InboxChange::ReadAll(read.clone()));
+    assert_eq!(state.unread_notification_count(), 0);
+
+    type_keys(&mut state, "e");
+    assert_eq!(
+        inbox_writes(&mut state),
+        [InboxWrite::Archive { id: "ntf-1".into() }]
+    );
+    complete(&mut state, InboxChange::Archived("ntf-1".into()));
+    type_keys(&mut state, "u");
+    assert_eq!(
+        inbox_writes(&mut state),
+        [InboxWrite::Unarchive { id: "ntf-1".into() }]
+    );
+    complete(
+        &mut state,
+        InboxChange::Restored(read.clone(), "ntf-1".into()),
+    );
+    assert_eq!(state.notifications, read);
+
+    type_keys(&mut state, "E");
+    assert_eq!(inbox_writes(&mut state), [InboxWrite::ArchiveAll]);
+    complete(
+        &mut state,
+        InboxChange::ArchivedAll(vec![], Some("ntf-8".into())),
+    );
+    assert!(state.notifications.is_empty());
+    type_keys(&mut state, "u");
+    assert_eq!(
+        inbox_writes(&mut state),
+        [InboxWrite::Unarchive { id: "ntf-8".into() }]
+    );
+    complete(
+        &mut state,
+        InboxChange::Restored(vec![read.pop().unwrap()], "ntf-8".into()),
+    );
+    assert_eq!(state.notifications[0].id, "ntf-8");
+    type_keys(&mut state, "u");
+    assert!(inbox_writes(&mut state).is_empty());
 }

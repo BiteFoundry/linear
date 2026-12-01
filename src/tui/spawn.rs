@@ -6,7 +6,7 @@ use std::sync::Arc;
 use chrono::{Duration, Utc};
 use tokio::sync::mpsc::UnboundedSender;
 
-use super::effects::{AsyncResult, SyncSnapshot};
+use super::effects::{AsyncResult, InboxChange, SyncSnapshot};
 use crate::{
     models::{LinearIssue, WorkspaceMetadata},
     service::{search::SearchScope, LinearService, UpdateDocumentRequest, UpdateIssueRequest},
@@ -349,31 +349,51 @@ pub(super) fn spawn_inbox_write(
     let Some(svc) = service.cloned() else {
         return;
     };
-    let (InboxWrite::SetRead { id, .. }
-    | InboxWrite::Snooze { id, .. }
-    | InboxWrite::Archive { id }) = &write;
+    let id = match &write {
+        InboxWrite::SetRead { id, .. }
+        | InboxWrite::Snooze { id, .. }
+        | InboxWrite::Archive { id }
+        | InboxWrite::Unarchive { id } => id.as_str(),
+        InboxWrite::ReadAll => "read-all",
+        InboxWrite::ArchiveAll => "archive-all",
+    };
     let task_id = format!("inbox:{id}");
     state.tasks.start(&task_id, "Update inbox");
     let tx = tx.clone();
     tokio::spawn(async move {
-        let res = match &write {
-            InboxWrite::SetRead { id, read } => {
-                svc.set_notification_read(id, *read).await.map(|_| ())
-            }
-            InboxWrite::Snooze { id, hours } => {
-                let until = Utc::now() + Duration::hours(*hours);
-                svc.snooze_notification(id, Some(until)).await.map(|_| ())
-            }
-            InboxWrite::Archive { id } => svc.archive_notification(id).await,
-        };
-        let failure = res.err().map(|err| {
-            let cached = svc
-                .storage()
-                .list_notifications(&now_rfc3339(), false)
-                .unwrap_or_default();
-            (format!("{err:#}"), cached)
-        });
-        let _ = tx.send(AsyncResult::InboxWritten { task_id, failure });
+        let cached = || svc.storage().list_notifications(&now_rfc3339(), false);
+        let result = async {
+            Ok::<_, anyhow::Error>(match write {
+                InboxWrite::SetRead { id, read } => {
+                    svc.set_notification_read(&id, read).await?;
+                    InboxChange::Optimistic
+                }
+                InboxWrite::Snooze { id, hours } => {
+                    let until = Utc::now() + Duration::hours(hours);
+                    svc.snooze_notification(&id, Some(until)).await?;
+                    InboxChange::Optimistic
+                }
+                InboxWrite::Archive { id } => {
+                    svc.archive_notification(&id).await?;
+                    InboxChange::Archived(id)
+                }
+                InboxWrite::ReadAll => {
+                    svc.mark_all_notifications_read().await?;
+                    InboxChange::ReadAll(cached()?)
+                }
+                InboxWrite::ArchiveAll => {
+                    let last = svc.archive_all_notifications().await?;
+                    InboxChange::ArchivedAll(cached()?, last)
+                }
+                InboxWrite::Unarchive { id } => {
+                    svc.unarchive_notification(&id).await?;
+                    InboxChange::Restored(cached()?, id)
+                }
+            })
+        }
+        .await
+        .map_err(|err| (format!("{err:#}"), cached().unwrap_or_default()));
+        let _ = tx.send(AsyncResult::InboxWritten { task_id, result });
     });
 }
 
@@ -556,7 +576,7 @@ mod tests {
         let done = write_inbox(&svc, read).await;
         assert!(matches!(
             done,
-            AsyncResult::InboxWritten { failure: None, .. }
+            AsyncResult::InboxWritten { result: Ok(_), .. }
         ));
         assert_eq!(svc.unread_inbox_count().expect("unread count"), 2);
 
@@ -566,19 +586,19 @@ mod tests {
         };
         let _ = write_inbox(&svc, snooze).await;
         let visible = svc.storage().list_notifications(&now_rfc3339(), false);
-        assert_eq!(visible.expect("visible inbox").len(), 4);
+        assert_eq!(visible.expect("visible inbox").len(), 7);
 
         let missing = InboxWrite::Archive {
             id: "ntf-missing".into(),
         };
         let AsyncResult::InboxWritten {
-            failure: Some((err, cached)),
+            result: Err((err, cached)),
             ..
         } = write_inbox(&svc, missing).await
         else {
             panic!("archiving an unknown notification must fail");
         };
         assert!(err.contains("ntf-missing"), "{err}");
-        assert_eq!(cached.len(), 4);
+        assert_eq!(cached.len(), 7);
     }
 }
