@@ -114,6 +114,13 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
             });
         }
         LinearActionId::Quit => state.request_quit(),
+        LinearActionId::InboxToggleRead => state.toggle_notification_read(),
+        LinearActionId::InboxSnooze => state.open_snooze_picker(),
+        LinearActionId::InboxArchive => state.archive_selected_notification(),
+        LinearActionId::GoInbox => {
+            state.jump_to_nav(|n| matches!(n, NavItem::Inbox));
+            state.focus = FocusPane::Main;
+        }
         LinearActionId::GoMyIssues => state.jump_to_nav(|n| matches!(n, NavItem::MyIssues)),
         LinearActionId::GoTriage => state.jump_to_nav(|n| matches!(n, NavItem::Triage)),
         LinearActionId::GoActiveCycle => state.jump_to_nav(|n| matches!(n, NavItem::ActiveCycle)),
@@ -126,6 +133,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
                 }
                 FocusPane::Main => {
                     state.selected_issue_idx = 0;
+                    state.selected_notification = 0;
                     state.list_scroll = 0;
                     state.board_row = 0;
                 }
@@ -133,34 +141,38 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
             }
             state.clamp_selections();
         }
+        LinearActionId::YankIdentifier
+        | LinearActionId::YankUrl
+        | LinearActionId::YankMarkdown
+        | LinearActionId::YankTitle => yank_issue_field(state, action),
+    }
+}
+
+/// Copies one field of the selected issue for the `y` chords.
+fn yank_issue_field(state: &mut TuiState, action: LinearActionId) {
+    let Some(issue) = state.selected_issue() else {
+        return;
+    };
+    match action {
         LinearActionId::YankIdentifier => {
-            if let Some(issue) = state.selected_issue() {
-                copy_text_with_toast(state, "Identifier", issue.identifier);
-            }
+            copy_text_with_toast(state, "Identifier", issue.identifier);
         }
         LinearActionId::YankUrl => {
-            if let Some(issue) = state.selected_issue() {
-                if let Some(url) = issue.url {
-                    copy_text_with_toast(state, "URL", url);
-                }
+            if let Some(url) = issue.url {
+                copy_text_with_toast(state, "URL", url);
             }
         }
         LinearActionId::YankMarkdown => {
-            if let Some(issue) = state.selected_issue() {
-                let md = format!(
-                    "# {} — {}\n\n{}",
-                    issue.identifier,
-                    issue.title,
-                    issue.description.unwrap_or_default()
-                );
-                copy_text_with_toast(state, "Markdown", md);
-            }
+            let md = format!(
+                "# {} — {}\n\n{}",
+                issue.identifier,
+                issue.title,
+                issue.description.unwrap_or_default()
+            );
+            copy_text_with_toast(state, "Markdown", md);
         }
-        LinearActionId::YankTitle => {
-            if let Some(issue) = state.selected_issue() {
-                copy_text_with_toast(state, "Title", issue.title);
-            }
-        }
+        LinearActionId::YankTitle => copy_text_with_toast(state, "Title", issue.title),
+        _ => {}
     }
 }
 

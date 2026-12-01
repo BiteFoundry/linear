@@ -14,6 +14,7 @@ use crate::{
             CommentModal, CreateField, CreateIssueModal, NavItem, OverlayState, PickerKind,
             TuiState,
         },
+        state_inbox::snooze_picker_options,
     },
 };
 
@@ -120,6 +121,7 @@ impl TuiState {
                 let ids = self.labels.iter().map(|l| l.id.clone()).collect();
                 (format!("Labels · {}", issue.identifier), items, ids, 0)
             }
+            PickerKind::Snooze => snooze_picker_options(),
         }
     }
 

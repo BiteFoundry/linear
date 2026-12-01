@@ -138,25 +138,36 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
 
     if show_sb {
-        let sb_rect = Rect::new(body.right().saturating_sub(1), body.y, 1, body.height);
-        let geom = ScrollbarGeom::new(sb_rect, total, view_h, state.list_scroll);
-        let thumb = if state.scrollbar_drag.active_id() == Some(ScrollbarId::List) {
-            state.palette.accent()
-        } else {
-            state.palette.muted()
-        };
-        render_scrollbar(
-            buf,
-            geom,
-            thumb,
-            state.palette.rule(),
-            ScrollbarStyle::BareHairline,
-        );
-        state.scrollbar_geoms.insert(ScrollbarId::List, geom);
-        state
-            .hitmap
-            .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::List));
+        render_rows_scrollbar(buf, body, total, state);
     }
+}
+
+/// Draws the main pane's row scrollbar on the right edge of `body`, at `state.list_scroll`.
+pub(super) fn render_rows_scrollbar(
+    buf: &mut Buffer,
+    body: Rect,
+    total: usize,
+    state: &mut TuiState,
+) {
+    let sb_rect = Rect::new(body.right().saturating_sub(1), body.y, 1, body.height);
+    let view_h = usize::from(body.height);
+    let geom = ScrollbarGeom::new(sb_rect, total, view_h, state.list_scroll);
+    let thumb = if state.scrollbar_drag.active_id() == Some(ScrollbarId::List) {
+        state.palette.accent()
+    } else {
+        state.palette.muted()
+    };
+    render_scrollbar(
+        buf,
+        geom,
+        thumb,
+        state.palette.rule(),
+        ScrollbarStyle::BareHairline,
+    );
+    state.scrollbar_geoms.insert(ScrollbarId::List, geom);
+    state
+        .hitmap
+        .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::List));
 }
 
 fn render_issue_row(

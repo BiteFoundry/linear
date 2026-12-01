@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
-│ ◎ My Issues          5│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
-│ ◈ Triage             2│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
-│ ⟳ Active Cycle      15│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
-│┃☰  All Issues       20│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
-│─ TEAMS ───────────────│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
-│ ■ ENG · Backend & … 14│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
-│ ■ DES · Design Syst… 6│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine   │
-│─ PROJECTS ────────────│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync         │
-│ ◆ Offline SQLite S… 10│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug             │
-│ ◆ Kanban Board & Dr… 6│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                       │
-│ ◆ AI Agent MCP Suite 4│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ ───────────────────────────────────── │
-│                       │ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│ Problem                               │
+│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
+│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
+│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
+│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
+│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
+│─ TEAMS ───────────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
+│ ■ ENG · Backend & … 14│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine   │
+│ ■ DES · Design Syst… 6│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync         │
+│─ PROJECTS ────────────│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug             │
+│ ◆ Offline SQLite S… 10│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                       │
+│ ◆ Kanban Board & Dr… 6│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ ───────────────────────────────────── │
+│ ◆ AI Agent MCP Suite 4│ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│ Problem                               │
 │                       │ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL … [perf] ST│                                       │
 │                       │ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-… [infra]│ Linear rejects Bearer lin_api_...     │
 │                       │ ▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│ with HTTP 401.                        │

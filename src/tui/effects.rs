@@ -18,13 +18,17 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
-        spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_sync, spawn_update_issue,
+        spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_inbox_write, spawn_sync,
+        spawn_update_issue,
     },
 };
 use crate::{
     auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
-    models::{LinearComment, LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
+    models::{
+        LinearComment, LinearIssue, LinearNotification, RateLimitSnapshot, ViewerContext,
+        WorkspaceMetadata,
+    },
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
     ui::{detail_view::build_detail_stream, state::UiEffect, TuiState},
@@ -36,6 +40,7 @@ pub struct SyncSnapshot {
     pub meta: WorkspaceMetadata,
     pub issues: Vec<LinearIssue>,
     pub comments: std::collections::HashMap<String, Vec<LinearComment>>,
+    pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
 }
 
@@ -65,6 +70,12 @@ pub enum AsyncResult {
         identifier: String,
         prev_snapshot: Box<LinearIssue>,
         result: Result<(), String>,
+    },
+    /// An Inbox write finished. On failure it carries the error and the cached inbox, which
+    /// replaces the optimistic one.
+    InboxWritten {
+        task_id: String,
+        failure: Option<(String, Vec<LinearNotification>)>,
     },
     LoginCompleted(Result<(Arc<LinearService>, ViewerContext), String>),
 }
@@ -158,6 +169,10 @@ pub fn dispatch_effects(
                 spawn_sync(state, service, async_tx);
                 mutated = true;
             }
+            UiEffect::InboxWrite(write) => {
+                spawn_inbox_write(state, service, write, async_tx);
+                mutated = true;
+            }
             UiEffect::CreateIssue(req) => {
                 spawn_create_issue(state, service, req, async_tx);
                 mutated = true;
@@ -231,6 +246,7 @@ pub fn apply_async_result(
                         snap.comments,
                         snap.rate_limit,
                     );
+                    state.set_notifications(snap.notifications);
                     state.toast_info(format!("Synced {count} issues"));
                 }
                 Err(err) => {
@@ -298,6 +314,14 @@ pub fn apply_async_result(
             Err(err) => {
                 state.tasks.fail(&task_id, err.clone());
                 state.rollback_issue(*prev_snapshot, &err);
+            }
+        },
+        AsyncResult::InboxWritten { task_id, failure } => match failure {
+            None => state.tasks.finish(&task_id),
+            Some((err, cached)) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.set_notifications(cached);
+                state.toast_error(format!("Inbox update failed: {err}"));
             }
         },
         AsyncResult::LoginCompleted(result) => {

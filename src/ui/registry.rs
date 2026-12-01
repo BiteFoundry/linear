@@ -40,7 +40,12 @@ pub enum LinearActionId {
     ResetPaneWidths,
     ToggleMouseCapture,
     Quit,
+    // Inbox
+    InboxToggleRead,
+    InboxSnooze,
+    InboxArchive,
     // `g` Go leader chords
+    GoInbox,
     GoMyIssues,
     GoTriage,
     GoActiveCycle,
@@ -59,6 +64,7 @@ use LinearActionId as Id;
 
 type Action = ActionDescriptor<Id, FocusPane>;
 
+const MAIN: &[FocusPane] = &[FocusPane::Main];
 const MAIN_OR_NAV: &[FocusPane] = &[FocusPane::Nav, FocusPane::Main];
 
 /// An action available everywhere, bound to any of `keys`, without a hint-bar entry.
@@ -145,7 +151,12 @@ const ACTIONS: &[Action] = &[
     action(Id::ResetPaneWidths, &["0"], "Reset pane divider widths", "View", 30),
     action(Id::ToggleMouseCapture, &["Alt+M"], "Toggle terminal mouse capture", "General", 31),
     action(Id::OpenHelp, &["?"], "Show keyboard & mouse help", "General", 32),
+    // Inbox: these keys replace their usual action while the Inbox has focus
+    scoped(action(Id::InboxToggleRead, &["r"], "Mark read / unread", "Inbox", 33), MAIN),
+    scoped(action(Id::InboxSnooze, &["h"], "Snooze notification", "Inbox", 34), MAIN),
+    scoped(action(Id::InboxArchive, &["e"], "Archive notification", "Inbox", 35), MAIN),
     // `g` Go leader chords
+    chord(Id::GoInbox, &["g", "i"], "Go to Inbox", "Go (g)", 39),
     chord(Id::GoMyIssues, &["g", "m"], "Go to My Issues", "Go (g)", 40),
     chord(Id::GoTriage, &["g", "t"], "Go to Triage", "Go (g)", 41),
     chord(Id::GoActiveCycle, &["g", "c"], "Go to Active Cycle", "Go (g)", 42),

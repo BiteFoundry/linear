@@ -17,8 +17,8 @@ use ratatui::{layout::Rect, text::Line};
 
 use crate::{
     models::{
-        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearProject, LinearTeam,
-        LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearNotification, LinearProject,
+        LinearTeam, LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
     },
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
@@ -66,6 +66,8 @@ pub enum ViewMode {
 /// Selectable & droppable entry in the Left Rail (`nav_pane.rs`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NavItem {
+    /// The viewer's notifications; replaces the issue list in the main pane.
+    Inbox,
     MyIssues,
     Triage,
     ActiveCycle,
@@ -84,6 +86,7 @@ pub enum NavItem {
 impl NavItem {
     pub fn label(&self) -> String {
         match self {
+            Self::Inbox => "Inbox".to_string(),
             Self::MyIssues => "My Issues".to_string(),
             Self::Triage => "Triage".to_string(),
             Self::ActiveCycle => "Active Cycle".to_string(),
@@ -137,6 +140,8 @@ pub enum PickerKind {
     Cycle,
     Project,
     Label,
+    /// Inbox snooze length; the picker's `issue_id` carries the notification id.
+    Snooze,
 }
 
 /// Active input field inside the `c` Create Issue modal.
@@ -273,6 +278,14 @@ impl OverlayState {
     }
 }
 
+/// An Inbox change already applied in memory and still to be written through the service.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InboxWrite {
+    SetRead { id: String, read: bool },
+    Snooze { id: String, hours: i64 },
+    Archive { id: String },
+}
+
 /// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.
 #[derive(Debug, Clone)]
 pub enum UiEffect {
@@ -310,6 +323,7 @@ pub enum UiEffect {
     ToggleMouseCapture(bool),
     SubmitApiKeyLogin(String),
     StartBrowserLogin,
+    InboxWrite(InboxWrite),
 }
 
 /// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
@@ -353,6 +367,8 @@ pub struct TuiState {
     pub users: Vec<LinearUser>,
     pub issues: Vec<LinearIssue>,
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
+    /// Inbox notifications that are not snoozed, newest first.
+    pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
 
     // Navigation & selection
@@ -363,6 +379,8 @@ pub struct TuiState {
     pub focus: FocusPane,
     pub zoomed_pane: Option<FocusPane>,
     pub selected_issue_idx: usize,
+    /// Selected row of the Inbox, which shares `list_scroll` with the issue list.
+    pub selected_notification: usize,
     pub list_scroll: usize,
     pub board_col: usize,
     pub board_row: usize,

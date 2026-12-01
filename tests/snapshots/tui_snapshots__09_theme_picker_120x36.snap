@@ -4,18 +4,18 @@ expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
 │─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
-│ ◎ My Issues          5│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
-│ ◈ Triage             2│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
-│ ⟳ Active Cycle      15│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
-│┃☰  All Issues       20│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
-│─ TEAMS ───────────────│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
-│ ■ ENG · Backend & … 14│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                    │
-│ ■ DES · Design Syst… 6│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine   │
-│─ PROJECTS ────────────│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync         │
-│ ◆ Offline SQLite S… 10│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug             │
-│ ◆ Kanban Board & Dr… 6│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                       │
-│ ◆ AI Agent MCP Suite 4│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │───────────────────────── │
-│                       │ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │                          │
+│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
+│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
+│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
+│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
+│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
+│─ TEAMS ───────────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                    │
+│ ■ ENG · Backend & … 14│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine   │
+│ ■ DES · Design Syst… 6│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync         │
+│─ PROJECTS ────────────│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug             │
+│ ◆ Offline SQLite S… 10│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                       │
+│ ◆ Kanban Board & Dr… 6│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │───────────────────────── │
+│ ◆ AI Agent MCP Suite 4│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │                          │
 │                       │ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                          │
 │                       │ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │ts Bearer lin_api_...     │
 │                       │ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │1.                        │

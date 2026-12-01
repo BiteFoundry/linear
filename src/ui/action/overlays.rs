@@ -335,6 +335,11 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
             );
         }
         PickerKind::Label => {}
+        PickerKind::Snooze => {
+            if let Ok(hours) = option_id.parse::<i64>() {
+                state.snooze_notification(issue_id, hours);
+            }
+        }
     }
 }
 

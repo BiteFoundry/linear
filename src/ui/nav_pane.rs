@@ -1,4 +1,4 @@
-//! Left Rail navigation pane (`My Issues`, `Triage`, `Active Cycle`, `All Issues`, `Teams`, `Projects`).
+//! Left Rail navigation pane (`Inbox`, `My Issues`, `Triage`, `Active Cycle`, `All Issues`, `Teams`, `Projects`).
 
 use bitefoundry_tui_chrome::{
     render_section_header, selection_offset, truncate_width, ASCII_ICONS,
@@ -160,6 +160,7 @@ fn render_nav_item_row(
 fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
     if ascii {
         return match item {
+            NavItem::Inbox => "I",
             NavItem::MyIssues => "@",
             NavItem::Triage => "!",
             NavItem::ActiveCycle => "*",
@@ -169,6 +170,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
         };
     }
     match item {
+        NavItem::Inbox => "▤",
         NavItem::MyIssues => "◎",
         NavItem::Triage => "◈",
         NavItem::ActiveCycle => "⟳",

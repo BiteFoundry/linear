@@ -224,7 +224,7 @@ pub fn resolve_drop_feedback(
                         ))
                     }
                 }
-                NavItem::AllIssues | NavItem::Team { .. } => None,
+                NavItem::Inbox | NavItem::AllIssues | NavItem::Team { .. } => None,
             }
         }
         _ => None,

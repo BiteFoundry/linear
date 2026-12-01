@@ -20,6 +20,7 @@ use crate::{
     models::{priority_label, IssueDetail},
     ui::{
         hitmap::{HitTarget, ScrollbarId},
+        inbox_view::render_notification_summary,
         list_view::{priority_glyph, state_glyph},
         state::{DetailCacheKey, FocusPane, TuiState},
         theme::LinearPalette,
@@ -35,6 +36,11 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     state.hitmap.push(area, HitTarget::DetailPane);
 
     let Some(detail) = state.selected_issue_detail() else {
+        state.detail_max_scroll = 0;
+        if state.inbox_active() {
+            render_notification_summary(buf, area, state);
+            return;
+        }
         buf.set_stringn(
             area.x.saturating_add(1),
             area.y.saturating_add(1),
@@ -42,7 +48,6 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             usize::from(area.width - 1),
             state.palette.muted(),
         );
-        state.detail_max_scroll = 0;
         return;
     };
 
