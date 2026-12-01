@@ -89,8 +89,10 @@ query WorkspaceMetadata {
       displayName
       email
       active
+      url
     }
   }
+  templates { id name description templateData team { id } sortOrder }
 }
 "#;
 
@@ -175,7 +177,8 @@ query ListIssuesPage($first: Int!, $after: String) {{
 }
 
 pub(super) const COMMENT_FIELDS: &str = "
-  id body createdAt updatedAt editedAt
+  id body createdAt updatedAt editedAt resolvedAt
+  resolvingUser { name displayName }
   parent { id }
   user { id name displayName }
   reactions { id emoji user { id name displayName } }

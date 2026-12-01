@@ -85,6 +85,8 @@ fn snapshot_issue_detail_sections_100x44() {
             updated_at: "2026-11-29T11:30:00Z".into(),
             parent_id: Some("cmt-2".into()),
             edited_at: Some("2026-11-29T11:30:00Z".into()),
+            resolved_at: None,
+            resolving_user_name: None,
         });
     state
         .extras_by_issue
@@ -235,7 +237,7 @@ fn comment_actions_reply_react_edit_and_delete_an_own_comment() {
 
     type_keys(&mut state, "M");
     assert_eq!(picker_kind(&state), Some(PickerKind::CommentAction));
-    assert_eq!(picker_rows(&state), 4);
+    assert_eq!(picker_rows(&state), 5);
     press(&mut state, KeyCode::Enter);
     let OverlayState::CommentComposer(modal) = &state.overlay else {
         panic!("reply composer");
@@ -306,7 +308,7 @@ fn comment_picker_lists_threads_and_hides_edit_for_other_authors() {
     assert_eq!(picker_rows(&state), 2);
     press(&mut state, KeyCode::Enter);
     assert_eq!(picker_kind(&state), Some(PickerKind::CommentAction));
-    assert_eq!(picker_rows(&state), 2, "reply and react only");
+    assert_eq!(picker_rows(&state), 3, "reply, react, and resolve");
 }
 
 #[test]
@@ -400,7 +402,7 @@ fn branch_name_is_copied_and_attachments_open_from_keys_and_mouse() {
         .iter()
         .any(|e| matches!(e, UiEffect::CopyClipboard(text) if text == "demo/eng-1")));
 
-    type_keys(&mut state, "Aj");
+    type_keys(&mut state, "Ajjj");
     assert_eq!(picker_kind(&state), Some(PickerKind::Attachment));
     press(&mut state, KeyCode::Enter);
 

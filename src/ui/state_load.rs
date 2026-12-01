@@ -49,6 +49,8 @@ impl TuiState {
             projects: Vec::new(),
             labels: Vec::new(),
             users: Vec::new(),
+            templates: Vec::new(),
+            activity: Default::default(),
             issues: Vec::new(),
             comments_by_issue: HashMap::new(),
             extras_by_issue: HashMap::new(),
@@ -171,6 +173,7 @@ impl TuiState {
             projects: storage.list_projects().unwrap_or_default(),
             labels: storage.list_labels(None).unwrap_or_default(),
             users: storage.list_users().unwrap_or_default(),
+            templates: storage.list_templates().ok(),
         };
         let issues = storage
             .list_issues_filtered(&crate::models::IssueFilter {
@@ -202,6 +205,14 @@ impl TuiState {
         self.projects = meta.projects;
         self.labels = meta.labels;
         self.users = meta.users;
+        if let Some(templates) = meta.templates {
+            self.templates = templates;
+            self.templates.sort_by(|a, b| {
+                a.sort_order
+                    .total_cmp(&b.sort_order)
+                    .then_with(|| a.name.cmp(&b.name))
+            });
+        }
         self.issues = issues;
         self.comments_by_issue = details.comments;
         self.extras_by_issue = details.extras;

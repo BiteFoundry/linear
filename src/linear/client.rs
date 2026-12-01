@@ -48,7 +48,7 @@ const DEFAULT_BACKOFF_BASE_MS: u64 = 2_000;
 /// Async Linear GraphQL API client.
 #[derive(Clone)]
 pub struct LinearClient {
-    http: reqwest::Client,
+    pub(super) http: reqwest::Client,
     endpoint: String,
     pub(super) auth: LinearAuthManager,
     rate_limit: Arc<RwLock<RateLimitSnapshot>>,

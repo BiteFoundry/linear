@@ -36,6 +36,7 @@ pub enum LinearActionId {
     MoveTeam,
     OpenCommentActions,
     OpenAttachments,
+    ToggleIssueHistory,
     ReactToIssue,
     ToggleMark,
     MarkAll,
@@ -67,6 +68,7 @@ pub enum LinearActionId {
     PostProjectUpdate,
     // `g` Go leader chords
     GoInbox,
+    GoCurrentBranch,
     GoMyIssues,
     GoTriage,
     GoActiveCycle,
@@ -171,7 +173,8 @@ const ACTIONS: &[Action] = &[
     action(Id::SetDueDate, &["Shift+D"], "Set due date", "Issues", 62),
     action(Id::SetEstimate, &["Shift+E"], "Set estimate", "Issues", 63),
     action(Id::OpenCommentActions, &["Shift+M"], "Comment: reply/edit/react", "Issues", 64),
-    action(Id::OpenAttachments, &["Shift+A"], "Open issue attachment", "Issues", 65),
+    action(Id::OpenAttachments, &["Shift+A"], "Open or add issue attachment", "Issues", 65),
+    action(Id::ToggleIssueHistory, &["Shift+I"], "Toggle issue activity", "Issues", 82),
     action(Id::ReactToIssue, &["+"], "React to issue", "Issues", 66),
     action(Id::ToggleMark, &["Space"], "Select issue (Esc clears)", "Issues", 67),
     action(Id::MarkAll, &["Ctrl+A"], "Select all issues in view", "Issues", 68),
@@ -207,6 +210,7 @@ const ACTIONS: &[Action] = &[
     action(Id::PostProjectUpdate, &["u"], "Post project status update", "Projects", 36),
     // `g` Go leader chords
     chord(Id::GoInbox, &["g", "i"], "Go to Inbox", "Go (g)", 39),
+    chord(Id::GoCurrentBranch, &["g", "."], "Go to current branch issue", "Go (g)", 50),
     chord(Id::GoMyIssues, &["g", "m"], "Go to My Issues", "Go (g)", 40),
     chord(Id::GoTriage, &["g", "t"], "Go to Triage", "Go (g)", 41),
     chord(Id::GoActiveCycle, &["g", "c"], "Go to Active Cycle", "Go (g)", 42),

@@ -51,6 +51,7 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
         }
         OverlayState::CommentComposer(modal) => {
             modal.body.push_str(text);
+            modal.update_mention(text.contains('@'));
             true
         }
         OverlayState::Prompt(modal) => {
@@ -422,16 +423,14 @@ fn handle_create_issue_key(
         KeyCode::BackTab => modal.field = modal.field.prev(),
         KeyCode::Enter => return submit_create_issue(state, modal),
         KeyCode::Left => match modal.field {
-            CreateField::Team if !modal.teams.is_empty() => {
-                modal.team_idx = (modal.team_idx + modal.teams.len() - 1) % modal.teams.len();
-            }
+            CreateField::Team => modal.step_team(-1, state),
+            CreateField::Template => modal.step_template(-1, state),
             CreateField::Priority => modal.priority = (modal.priority + 4) % 5,
             _ => {}
         },
         KeyCode::Right => match modal.field {
-            CreateField::Team if !modal.teams.is_empty() => {
-                modal.team_idx = (modal.team_idx + 1) % modal.teams.len();
-            }
+            CreateField::Team => modal.step_team(1, state),
+            CreateField::Template => modal.step_template(1, state),
             CreateField::Priority => modal.priority = (modal.priority + 1) % 5,
             _ => {}
         },
@@ -476,6 +475,8 @@ fn submit_create_issue(state: &mut TuiState, modal: &CreateIssueModal) -> bool {
         title: title.clone(),
         description,
         priority: Some(modal.priority),
+        template_id: modal.template_id.clone(),
+        labels: modal.labels.clone(),
         ..Default::default()
     }));
     state.toast_info(format!("Creating issue: {title}"));
@@ -486,6 +487,9 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
     if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
     {
         return false;
+    }
+    if modal.handle_mention_key(key, &state.users) {
+        return true;
     }
     let submit = key.code == KeyCode::Enter
         || (key.modifiers.contains(KeyModifiers::CONTROL)
@@ -528,10 +532,12 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
         KeyCode::Esc => return false,
         KeyCode::Backspace => {
             modal.body.pop();
+            modal.update_mention(false);
         }
         _ => {
             if let Some(ch) = printable_text_char(key) {
                 modal.body.push(ch);
+                modal.update_mention(ch == '@');
             }
         }
     }

@@ -62,6 +62,7 @@ async fn tool_create_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         "due_date",
     ])?;
     let req = CreateIssueRequest {
+        template_id: None,
         team: args.required_str("team")?,
         title: args.required_str("title")?,
         description: args.optional_text("description")?,

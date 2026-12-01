@@ -31,6 +31,7 @@ pub mod selection;
 pub mod state;
 pub mod state_catalog;
 pub mod state_detail;
+pub(crate) mod state_detail_v03;
 pub mod state_inbox;
 pub mod state_knowledge;
 pub mod state_load;

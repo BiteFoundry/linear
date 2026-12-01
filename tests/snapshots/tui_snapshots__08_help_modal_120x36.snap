@@ -18,19 +18,19 @@ expression: buffer_to_text(&buf)
 │ ▣ Documents │ Shift+P         Move issue to Project                                                    │────────────││
 │ ▣ Initiative│ m               Add comment to issue         Go (g)                                      │            ││
 │─ TEAMS ─────│ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
-│ ■ ENG · Back│ e               Edit description or docum…   g m             Go to My Issues             │_api_...    ││
-│ ■ DES · Desi│ Shift+S         Create sub-issue             g t             Go to Triage                │            ││
-│─ PROJECTS ──│ Shift+R         Edit issue relations         g c             Go to Active Cycle          │            ││
-│ ◆ Offline SQ│ Shift+D         Set due date                 g a             Go to All Issues            │            ││
-│ ◆ Kanban Boa│ Shift+E         Set estimate                 g p             Go to Projects              │            ││
-│ ◆ AI Agent M│ Shift+M         Comment: reply/edit/react    g d             Go to Documents             │ and Bearer ││
-│             │ Shift+A         Open issue attachment        g n             Go to Initiatives           │            ││
+│ ■ ENG · Back│ e               Edit description or docum…   g .             Go to current branch issue  │_api_...    ││
+│ ■ DES · Desi│ Shift+S         Create sub-issue             g m             Go to My Issues             │            ││
+│─ PROJECTS ──│ Shift+R         Edit issue relations         g t             Go to Triage                │            ││
+│ ◆ Offline SQ│ Shift+D         Set due date                 g c             Go to Active Cycle          │            ││
+│ ◆ Kanban Boa│ Shift+E         Set estimate                 g a             Go to All Issues            │            ││
+│ ◆ AI Agent M│ Shift+M         Comment: reply/edit/react    g p             Go to Projects              │ and Bearer ││
+│             │ Shift+A         Open or add issue attachm…   g d             Go to Documents             │            ││
+│             │ Shift+I         Toggle issue activity        g n             Go to Initiatives           │            ││
 │             │ +               React to issue               g v             Switch cycle                │            ││
-│             │ Space           Select issue (Esc clears)    g b             Switch to Kanban Board      │            ││
-│             │ Ctrl+A          Select all issues in view    g l             Switch to Issue List        │elay cursor…││
-│             │ w               Toggle issue subscription    g g             Jump to top                 │            ││
-│             │ Shift+X         Delete issue                                                             │]           ││
-│             │ Shift+N         Remind me about issue        Yank (y)                                    │keys withou…││
+│             │ Space           Select issue (Esc clears)    g b             Switch to Kanban Board      │elay cursor…││
+│             │ Ctrl+A          Select all issues in view    g l             Switch to Issue List        │            ││
+│             │ w               Toggle issue subscription    g g             Jump to top                 │]           ││
+│             │ Shift+X         Delete issue                                                             │keys withou…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

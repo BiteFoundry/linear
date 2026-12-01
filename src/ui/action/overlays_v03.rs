@@ -5,10 +5,148 @@ use bitefoundry_tui_chrome::{
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use crate::{
-    models::{EstimationType, LinearIssue, LinearLabel, ProjectMilestone},
+    models::{
+        EstimationType, IssueTemplate, LinearIssue, LinearLabel, LinearUser, ProjectMilestone,
+    },
     service::{issue_ops::team_estimation_choices, UpdateIssueRequest},
-    ui::state::{OverlayState, PickerKind, PromptKind, PromptModal, TuiState, UiEffect},
+    ui::state::{
+        CommentModal, CommentTarget, CreateIssueModal, OverlayState, PickerKind, PromptKind,
+        PromptModal, TuiState, UiEffect,
+    },
 };
+
+impl CreateIssueModal {
+    pub(super) fn step_team(&mut self, delta: isize, state: &TuiState) {
+        if self.teams.is_empty() {
+            return;
+        }
+        self.team_idx =
+            (self.team_idx as isize + delta).rem_euclid(self.teams.len() as isize) as usize;
+        if !self
+            .available_templates(state)
+            .any(|t| Some(&t.id) == self.template_id.as_ref())
+        {
+            self.template_id = None;
+            self.labels = None;
+        }
+    }
+
+    pub(super) fn step_template(&mut self, delta: isize, state: &TuiState) {
+        let choices: Vec<_> = self.available_templates(state).collect();
+        let selected = choices
+            .iter()
+            .position(|t| Some(&t.id) == self.template_id.as_ref())
+            .map_or(0, |i| i + 1);
+        let next = (selected as isize + delta).rem_euclid((choices.len() + 1) as isize) as usize;
+        let choice = next.checked_sub(1).map(|index| choices[index]);
+        self.template_id = choice.map(|t| t.id.clone());
+        let defaults = choice.map(IssueTemplate::defaults).unwrap_or_default();
+        if let Some(title) = defaults.title {
+            self.title = title;
+        }
+        if let Some(description) = defaults.description {
+            self.description = description;
+        }
+        if let Some(priority) = defaults.priority {
+            self.priority = priority;
+        }
+        self.labels = defaults.label_ids;
+    }
+
+    fn available_templates<'a>(
+        &self,
+        state: &'a TuiState,
+    ) -> impl Iterator<Item = &'a IssueTemplate> {
+        let team_id = self
+            .teams
+            .get(self.team_idx)
+            .and_then(|(key, _)| state.teams.iter().find(|t| t.key == *key))
+            .map(|t| t.id.as_str());
+        state
+            .templates
+            .iter()
+            .filter(move |t| t.team_id.as_deref().is_none_or(|id| Some(id) == team_id))
+    }
+}
+
+impl CommentModal {
+    fn mention_token(&self) -> Option<(usize, &str)> {
+        let token = self
+            .body
+            .rsplit(char::is_whitespace)
+            .next()?
+            .strip_prefix('@')?;
+        (!token.contains('@') && !matches!(self.target, CommentTarget::ProjectUpdate(_)))
+            .then_some((self.body.len() - token.len() - 1, token))
+    }
+
+    pub(in crate::ui) fn mention_candidates<'a>(
+        &self,
+        users: &'a [LinearUser],
+    ) -> Vec<&'a LinearUser> {
+        let Some((_, prefix)) = self.mention_token() else {
+            return Vec::new();
+        };
+        let prefix = prefix.to_lowercase();
+        users
+            .iter()
+            .filter(|user| {
+                user.active
+                    && user.url.is_some()
+                    && [&user.display_name, &user.name]
+                        .iter()
+                        .any(|name| name.to_lowercase().starts_with(&prefix))
+            })
+            .collect()
+    }
+
+    pub(super) fn update_mention(&mut self, open: bool) {
+        if open || self.mention_selection.is_some() {
+            self.mention_selection = self.mention_token().map(|_| 0);
+        }
+    }
+
+    pub(super) fn handle_mention_key(&mut self, key: KeyEvent, users: &[LinearUser]) -> bool {
+        let Some(selected) = self.mention_selection else {
+            return false;
+        };
+        if key.code == KeyCode::Esc {
+            self.mention_selection = None;
+            return true;
+        }
+        if !matches!(
+            key.code,
+            KeyCode::Up | KeyCode::Down | KeyCode::Tab | KeyCode::Enter
+        ) {
+            return false;
+        }
+        let candidates = self.mention_candidates(users);
+        match key.code {
+            KeyCode::Up => self.mention_selection = Some(selected.saturating_sub(1)),
+            KeyCode::Down => {
+                self.mention_selection =
+                    Some((selected + 1).min(candidates.len().saturating_sub(1)))
+            }
+            KeyCode::Tab | KeyCode::Enter => {
+                let Some((start, _)) = self.mention_token() else {
+                    return false;
+                };
+                let Some(url) = candidates
+                    .get(selected)
+                    .and_then(|user| user.url.as_deref())
+                else {
+                    return false;
+                };
+                self.body.truncate(start);
+                self.body.push_str(url);
+                self.body.push(' ');
+                self.mention_selection = None;
+            }
+            _ => return false,
+        }
+        true
+    }
+}
 
 #[derive(Debug, Clone)]
 pub enum IssueOperation {

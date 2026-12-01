@@ -22,6 +22,68 @@ fn run(args: &[&str], succeeds: bool) -> Value {
 }
 
 #[test]
+fn stage3_commands_work_in_demo() {
+    let history = run(&["issues", "history", "ENG-1", "--limit", "1"], true);
+    assert_eq!(history["history"][0]["changes"], json!(["Created issue"]));
+    assert_eq!(
+        run(&["issues", "history", "ENG-1", "--limit", "0"], true)["history"],
+        json!([])
+    );
+    let templates = run(&["templates", "--team", "ENG"], true);
+    assert_eq!(templates["templates"][0]["id"], "tpl-bug");
+    assert_eq!(
+        run(&["templates", "--team", "DES"], true)["templates"],
+        json!([])
+    );
+    let issue = run(&["issues", "create", "--template", "bug report"], true);
+    assert_eq!(issue["issue"]["title"], "Report a bug");
+    assert_eq!(issue["issue"]["label_names"], json!(["bug"]));
+    let issue = run(
+        &[
+            "issues",
+            "create",
+            "--template",
+            "tpl-bug",
+            "--title",
+            "Custom",
+        ],
+        true,
+    );
+    assert_eq!(issue["issue"]["title"], "Custom");
+    let branch = run(&["issues", "current", "--branch", "demo/eng-1"], true);
+    assert_eq!(branch["issue"]["identifier"], "ENG-1");
+    let resolved = run(&["issues", "comments", "resolve", "cmt-1"], true);
+    assert_eq!(resolved["comment"]["resolving_user_name"], "Alex Kim");
+    let reopened = run(&["issues", "comments", "unresolve", "cmt-1"], true);
+    assert!(reopened["comment"]["resolved_at"].is_null());
+}
+
+#[test]
+fn stage3_file_and_url_are_alternative_attachment_inputs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("fixture.txt");
+    std::fs::write(&path, "test").unwrap();
+    let path = path.to_str().unwrap();
+    let file = run(&["issues", "attach", "ENG-1", "--file", path], true);
+    assert_eq!(file["attachment"]["title"], "fixture.txt");
+    assert!(file["attachment"]["url"]
+        .as_str()
+        .unwrap()
+        .starts_with("file:"));
+    let url = "https://example.test/attachment";
+    assert_eq!(
+        run(&["issues", "attach", "ENG-1", url], true)["attachment"]["url"],
+        url
+    );
+    for args in [
+        vec!["issues", "attach", "ENG-1"],
+        vec!["issues", "attach", "ENG-1", url, "--file", path],
+    ] {
+        assert_eq!(run(&args, false)["error"]["code"], "invalid_argument");
+    }
+}
+
+#[test]
 fn issue_write_commands_support_names_and_identifiers() {
     let subscribed = run(&["issues", "subscribe", "ENG-1"], true);
     assert_eq!(subscribed["issue"]["subscriber_names"], json!(["Alex Kim"]));

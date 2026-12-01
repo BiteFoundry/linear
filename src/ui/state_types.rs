@@ -64,6 +64,7 @@ pub enum CreateField {
     Team,
     Priority,
     Description,
+    Template,
 }
 
 impl CreateField {
@@ -72,13 +73,15 @@ impl CreateField {
             Self::Title => Self::Team,
             Self::Team => Self::Priority,
             Self::Priority => Self::Description,
-            Self::Description => Self::Title,
+            Self::Description => Self::Template,
+            Self::Template => Self::Title,
         }
     }
 
     pub const fn prev(self) -> Self {
         match self {
-            Self::Title => Self::Description,
+            Self::Title => Self::Template,
+            Self::Template => Self::Description,
             Self::Team => Self::Title,
             Self::Priority => Self::Team,
             Self::Description => Self::Priority,
@@ -91,6 +94,8 @@ impl CreateField {
 pub struct CreateIssueModal {
     pub teams: Vec<(String, String)>, // (key, name)
     pub team_idx: usize,
+    pub template_id: Option<String>,
+    pub labels: Option<Vec<String>>,
     pub title: String,
     pub priority: i32,
     pub description: String,
@@ -126,6 +131,7 @@ pub struct CommentModal {
     pub title: String,
     pub body: String,
     pub target: CommentTarget,
+    pub mention_selection: Option<usize>,
 }
 
 impl CommentModal {
@@ -141,6 +147,8 @@ pub enum PromptKind {
     DueDate,
     Reminder,
     RestoreIssue,
+    AttachFile,
+    AttachUrl,
     /// Title of a new sub-issue.
     SubIssue,
     /// Identifier of the issue to relate to, read from the open issue's side.
@@ -180,6 +188,12 @@ pub enum DetailRequest {
     DeleteComment {
         comment_id: String,
     },
+    SetCommentResolved {
+        comment_id: String,
+        resolved: bool,
+    },
+    AttachFile(std::path::PathBuf),
+    AttachUrl(String),
     React {
         comment_id: Option<String>,
         emoji: String,
@@ -296,8 +310,14 @@ pub enum InboxWrite {
 /// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.
 #[derive(Debug, Clone)]
 pub enum UiEffect {
-    SyncWorkspace,
+    SyncWorkspace {
+        open_branch: bool,
+    },
     SearchRemote(std::sync::Arc<str>),
+    LoadIssueHistory(String),
+    CurrentBranchIssue {
+        quiet: bool,
+    },
     IssueOperation(String, super::action::overlays_v03::IssueOperation),
     CreateIssue(CreateIssueRequest),
     UpdateIssue {

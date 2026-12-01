@@ -73,6 +73,8 @@ mutation EditComment($id: String!, $input: CommentUpdateInput!) {
       createdAt
       updatedAt
       editedAt
+      resolvedAt
+      resolvingUser { name displayName }
       parent { id }
       user { id name displayName }
     }

@@ -81,6 +81,7 @@ pub(crate) struct WorkspaceMetadataData {
     pub issue_labels: NodeConnection<WireLabel>,
     #[serde(default)]
     pub users: NodeConnection<WireUser>,
+    pub templates: Option<Vec<crate::linear::issue_stage3::WireTemplate>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -241,6 +242,7 @@ pub(crate) struct WireLabel {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WireUser {
+    pub url: Option<String>,
     pub id: String,
     #[serde(default)]
     pub name: String,
@@ -324,9 +326,13 @@ impl From<WorkspaceMetadataData> for WorkspaceMetadata {
                         display_name,
                         email: u.email,
                         active: u.active,
+                        url: u.url,
                     }
                 })
                 .collect(),
+            templates: raw
+                .templates
+                .map(|templates| templates.into_iter().map(Into::into).collect()),
         }
     }
 }

@@ -102,7 +102,8 @@ async fn bootstrap_tui(
 ) -> Result<(Option<Arc<LinearService>>, TuiState)> {
     if opts.demo {
         let svc = Arc::new(LinearService::demo()?);
-        let state = TuiState::new_demo(theme_id, opts.no_color, opts.no_nerd_fonts);
+        let mut state = TuiState::new_demo(theme_id, opts.no_color, opts.no_nerd_fonts);
+        state.push_effect(crate::ui::UiEffect::CurrentBranchIssue { quiet: true });
         return Ok((Some(svc), state));
     }
 
@@ -122,9 +123,11 @@ async fn bootstrap_tui(
         TuiState::new_unauthenticated(theme_id, opts.no_color, opts.no_nerd_fonts, false);
     let viewer = svc.whoami().await.ok();
     state.load_from_storage(&svc, viewer);
-    if state.issues.is_empty() {
+    if state.issues.is_empty() || state.users.iter().all(|u| u.url.is_none()) {
         state.syncing = true;
-        state.push_effect(crate::ui::UiEffect::SyncWorkspace);
+        state.push_effect(crate::ui::UiEffect::SyncWorkspace { open_branch: true });
+    } else {
+        state.push_effect(crate::ui::UiEffect::CurrentBranchIssue { quiet: true });
     }
     Ok((Some(svc), state))
 }

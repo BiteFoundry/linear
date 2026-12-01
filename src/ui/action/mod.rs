@@ -61,6 +61,10 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::SetEstimate => state.open_estimate_picker(),
         LinearActionId::OpenCommentActions => state.open_comment_picker(),
         LinearActionId::OpenAttachments => state.open_attachment_picker(),
+        LinearActionId::ToggleIssueHistory => state.toggle_issue_history(),
+        LinearActionId::GoCurrentBranch => {
+            state.push_effect(UiEffect::CurrentBranchIssue { quiet: false })
+        }
         LinearActionId::ReactToIssue => state.open_issue_reaction_picker(),
         LinearActionId::ToggleMark => state.toggle_mark(true),
         LinearActionId::MarkAll => state.mark_all_visible(),
@@ -79,7 +83,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::SyncWorkspace => {
             state.syncing = true;
             state.toast_info("Syncing Linear workspace…");
-            state.push_effect(UiEffect::SyncWorkspace);
+            state.push_effect(UiEffect::SyncWorkspace { open_branch: false });
         }
         LinearActionId::ToggleZoom => {
             if state.zoomed_pane.is_some() {

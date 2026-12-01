@@ -25,6 +25,7 @@ pub async fn create_issue_handler(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     require_json_content_type(&headers)?;
     let req = CreateIssueRequest {
+        template_id: None,
         team: body.team,
         title: body.title,
         description: body.description,

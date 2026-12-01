@@ -10,7 +10,7 @@ use super::{
         print_comment, print_issue_detail, print_issues, print_json, print_projects, OutputOptions,
     },
     format_extra::print_documents,
-    issue_extras as extras,
+    issue_extras as extras, issue_stage3 as stage3,
 };
 use crate::{
     models::CodedError,
@@ -90,8 +90,31 @@ pub async fn handle_issues(
         IssuesAction::Attach {
             id_or_key,
             url,
+            file,
             title,
-        } => extras::cmd_attach(service, &id_or_key, &url, title.as_deref(), out).await,
+        } => {
+            let attachment = if let Some(path) = file {
+                service
+                    .upload_attachment(&id_or_key, &path, title.as_deref())
+                    .await?
+            } else {
+                service
+                    .attach_link(
+                        &id_or_key,
+                        url.as_deref().unwrap_or_default(),
+                        title.as_deref(),
+                    )
+                    .await?
+            };
+            stage3::print_attachment(&id_or_key, &attachment, out)
+        }
+        IssuesAction::History { id_or_key, limit } => {
+            stage3::cmd_history(service, &id_or_key, limit, out).await
+        }
+        IssuesAction::Current { branch } => {
+            stage3::cmd_current(service, branch.as_deref(), out).await
+        }
+        IssuesAction::Comments { action } => stage3::cmd_comments(service, action, out).await,
         IssuesAction::React { id_or_key, emoji } => {
             extras::cmd_react(service, &id_or_key, &emoji, out).await
         }
@@ -174,17 +197,25 @@ async fn cmd_create(
     args: IssueCreateArgs,
     out: OutputOptions,
 ) -> Result<()> {
+    let template =
+        stage3::find_template(service, args.team.as_deref(), args.template.as_deref()).await?;
+    let defaults = template.as_ref().map(|t| t.defaults()).unwrap_or_default();
+    let team = args
+        .team
+        .or_else(|| template.as_ref().and_then(|t| t.team_id.clone()))
+        .ok_or_else(|| CodedError::invalid_argument("Pass --team to use a workspace template"))?;
     let req = CreateIssueRequest {
-        team: args.team,
-        title: args.title,
-        description: args.description,
-        priority: args.priority,
+        template_id: template.map(|t| t.id),
+        team,
+        title: args.title.or(defaults.title).unwrap_or_default(),
+        description: args.description.or(defaults.description),
+        priority: args.priority.or(defaults.priority),
         state: args.state,
         assignee: args.assignee,
         cycle: args.cycle,
         project: args.project,
         parent: args.parent,
-        labels: args.labels,
+        labels: args.labels.or(defaults.label_ids),
         estimate: args.estimate,
         due_date: args.due,
     };

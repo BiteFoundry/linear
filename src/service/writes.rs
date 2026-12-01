@@ -123,6 +123,7 @@ impl LinearService {
             ServiceBackend::Live { client } => {
                 let label_ids = rel.labels.map(|(ids, _)| ids).filter(|v| !v.is_empty());
                 let input = CreateIssueInput {
+                    template_id: req.template_id.clone(),
                     team_id: team.id,
                     title: title.to_string(),
                     description: req.description.clone(),
@@ -260,7 +261,7 @@ impl LinearService {
 
         match &self.backend {
             ServiceBackend::Demo { seq, .. } => {
-                let mut updated = apply_demo_patch(existing, req, rel, due_date);
+                let mut updated = apply_demo_patch(existing.clone(), req, rel, due_date);
                 if let Some(until) = &req.snoozed_until_at {
                     updated.snoozed_until_at = Some(until.clone());
                 }
@@ -281,6 +282,7 @@ impl LinearService {
                 }
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
+                self.demo_history.record_update(&existing, &updated);
                 Ok(updated)
             }
             ServiceBackend::Live { client } => {
@@ -376,6 +378,8 @@ impl LinearService {
         match &self.backend {
             ServiceBackend::Demo { .. } => {
                 let archived = self.storage.set_issue_archived(&issue.id, true)?;
+                self.demo_history
+                    .record(&issue.id, vec!["Archived issue".into()]);
                 Ok(ArchiveOutcome {
                     id: issue.id,
                     identifier: issue.identifier,
@@ -413,6 +417,10 @@ impl LinearService {
         } else if let Some(issue) = cached {
             if restored {
                 self.storage.set_issue_archived(&issue.id, false)?;
+                if self.is_demo() && issue.archived {
+                    self.demo_history
+                        .record(&issue.id, vec!["Restored issue".into()]);
+                }
             }
             issue
         } else {

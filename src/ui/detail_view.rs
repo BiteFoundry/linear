@@ -68,6 +68,21 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let view_h = usize::from(area.height);
     let max_scroll = total_lines.saturating_sub(view_h);
     state.detail_max_scroll = max_scroll;
+    if state.activity.jump
+        && stream
+            .segments()
+            .last()
+            .is_some_and(|(segment, _)| *segment == DetailSegment::Activity)
+    {
+        state.activity.jump = false;
+        state.detail_scroll = stream
+            .prefix_sums()
+            .iter()
+            .rev()
+            .nth(1)
+            .copied()
+            .unwrap_or(0);
+    }
     if state.detail_scroll > max_scroll {
         state.detail_scroll = max_scroll;
     }
@@ -162,12 +177,20 @@ fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<Det
     };
     Some(cached_stream(state, key, |state| {
         let estimate = state.issue_estimate_label(&detail.issue);
-        build_detail_stream(
+        let activity = (state.activity.open.as_ref() == Some(&detail.issue.id)).then(|| {
+            state
+                .activity
+                .entries
+                .get(&detail.issue.id)
+                .map(Vec::as_slice)
+        });
+        build_issue_stream(
             &detail,
             usize::from(width),
             &state.palette,
             ascii,
             estimate.as_deref(),
+            activity,
         )
     }))
 }
@@ -194,6 +217,17 @@ pub fn build_detail_stream(
     palette: &LinearPalette,
     ascii: bool,
     estimate: Option<&str>,
+) -> DetailStream {
+    build_issue_stream(detail, width, palette, ascii, estimate, None)
+}
+
+fn build_issue_stream(
+    detail: &IssueDetail,
+    width: usize,
+    palette: &LinearPalette,
+    ascii: bool,
+    estimate: Option<&str>,
+    activity: Option<Option<&[crate::models::IssueHistoryEntry]>>,
 ) -> DetailStream {
     let mut builder = SegmentedLineStreamBuilder::new();
     let issue = &detail.issue;
@@ -295,6 +329,10 @@ pub fn build_detail_stream(
     builder.push_segment(DetailSegment::Text, Arc::from(desc_lines));
 
     push_extra_segments(&mut builder, detail, width, palette, ascii);
+    if let Some(history) = activity {
+        let lines = super::state_detail_v03::activity_lines(history, width, palette);
+        builder.push_segment(DetailSegment::Activity, Arc::from(lines));
+    }
     builder.build()
 }
 

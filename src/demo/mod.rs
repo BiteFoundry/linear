@@ -114,6 +114,7 @@ pub fn demo_workspace_metadata() -> WorkspaceMetadata {
         projects: projects::demo_projects(),
         labels: demo_labels(),
         users: demo_users(),
+        templates: Some(v03::templates()),
     }
 }
 
@@ -266,6 +267,10 @@ fn demo_users() -> Vec<LinearUser> {
         name: name.into(),
         display_name: name.into(),
         email: Some(email.into()),
+        url: Some(format!(
+            "https://linear.app/bitefoundry-demo/profiles/{}",
+            name.replace(' ', "-").to_lowercase()
+        )),
         active: true,
     })
     .collect()
@@ -519,6 +524,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                 updated_at: "2026-11-28T14:15:00Z".into(),
                 parent_id: None,
                 edited_at: None,
+                resolved_at: None,
+                resolving_user_name: None,
             }],
         ),
         (
@@ -534,6 +541,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                     updated_at: "2026-11-29T10:00:00Z".into(),
                     parent_id: None,
                     edited_at: None,
+                resolved_at: None,
+                resolving_user_name: None,
                 },
                 LinearComment {
                     id: "cmt-3".into(),
@@ -545,6 +554,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                     updated_at: "2026-11-30T08:30:00Z".into(),
                     parent_id: None,
                     edited_at: None,
+                resolved_at: None,
+                resolving_user_name: None,
                 },
             ],
         ),
@@ -560,6 +571,8 @@ fn demo_comments() -> Vec<(&'static str, Vec<LinearComment>)> {
                 updated_at: "2026-11-30T09:15:00Z".into(),
                 parent_id: None,
                 edited_at: None,
+                resolved_at: None,
+                resolving_user_name: None,
             }],
         ),
     ]

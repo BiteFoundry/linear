@@ -4,6 +4,7 @@ pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;
 mod issue_ops;
+mod issue_stage3;
 pub mod mutations;
 pub mod projects;
 pub mod queries;

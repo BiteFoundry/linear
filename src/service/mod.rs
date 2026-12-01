@@ -4,11 +4,13 @@
 //! zero-login `--demo` workspace fixture.
 
 pub mod batch;
+pub mod branch;
 pub mod documents;
 pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;
 pub mod issue_ops;
+pub mod issue_stage3;
 pub mod projects;
 pub mod reads;
 pub mod resolve;
@@ -59,6 +61,7 @@ pub struct IssueListQuery {
 /// High-level issue creation input accepting team keys, state names, assignee names, etc.
 #[derive(Debug, Clone, Default)]
 pub struct CreateIssueRequest {
+    pub template_id: Option<String>,
     pub team: String,
     pub title: String,
     pub description: Option<String>,
@@ -166,6 +169,7 @@ pub(super) enum ServiceBackend {
 pub struct LinearService {
     pub(super) backend: ServiceBackend,
     pub(super) storage: Storage,
+    demo_history: Arc<demo::v03::DemoHistory>,
 }
 
 impl LinearService {
@@ -177,6 +181,7 @@ impl LinearService {
                 seq: Arc::new(AtomicU64::new(100)),
                 archived_inbox: demo::inbox::archived_inbox(),
             },
+            demo_history: Default::default(),
             storage,
         })
     }
@@ -193,6 +198,7 @@ impl LinearService {
             backend: ServiceBackend::Live {
                 client: Box::new(client),
             },
+            demo_history: Default::default(),
             storage,
         })
     }
@@ -203,6 +209,7 @@ impl LinearService {
             backend: ServiceBackend::Live {
                 client: Box::new(client),
             },
+            demo_history: Default::default(),
             storage,
         }
     }

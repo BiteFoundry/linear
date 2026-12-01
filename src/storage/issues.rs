@@ -10,7 +10,8 @@ use super::{issue_extras::list_extras_conn, Storage};
 use crate::models::{IssueDetail, IssueFilter, LinearComment, LinearIssue, WorkflowStateType};
 
 pub(super) const COMMENT_SELECT_COLS: &str =
-    "id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at";
+    "id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at,
+     resolved_at, resolving_user_name";
 
 pub(crate) const ISSUE_SELECT_COLS: &str = "
     id, identifier, title, description, priority, estimate,
@@ -359,15 +360,18 @@ pub(super) fn upsert_comments_conn(
     {
         let mut stmt = conn.prepare_cached(
             "INSERT INTO issue_comments
-                (id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                (id, issue_id, body, user_id, user_name, created_at, updated_at, parent_id, edited_at,
+                 resolved_at, resolving_user_name)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
              ON CONFLICT(id) DO UPDATE SET
                body = excluded.body,
                user_id = excluded.user_id,
                user_name = excluded.user_name,
                updated_at = excluded.updated_at,
                parent_id = excluded.parent_id,
-               edited_at = excluded.edited_at",
+               edited_at = excluded.edited_at,
+               resolved_at = excluded.resolved_at,
+               resolving_user_name = excluded.resolving_user_name",
         )?;
         for c in comments {
             stmt.execute(params![
@@ -380,6 +384,8 @@ pub(super) fn upsert_comments_conn(
                 c.updated_at,
                 c.parent_id,
                 c.edited_at,
+                c.resolved_at,
+                c.resolving_user_name,
             ])?;
         }
     }
@@ -419,6 +425,8 @@ pub(super) fn map_comment_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Linea
         updated_at: row.get(6)?,
         parent_id: row.get(7)?,
         edited_at: row.get(8)?,
+        resolved_at: row.get(9)?,
+        resolving_user_name: row.get(10)?,
     })
 }
 
