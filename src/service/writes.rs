@@ -86,9 +86,11 @@ impl LinearService {
         })
     }
 
-    pub async fn create_issue(&self, req: &CreateIssueRequest) -> Result<LinearIssue> {
-        let title = req.title.trim();
-        if title.is_empty() {
+    pub(super) async fn resolve_create_issue(
+        &self,
+        req: &CreateIssueRequest,
+    ) -> Result<(LinearTeam, ResolvedRelations, Option<String>)> {
+        if req.title.trim().is_empty() {
             return Err(CodedError::invalid_argument("issue title must not be empty").into());
         }
         if let Some(p) = req.priority {
@@ -110,11 +112,15 @@ impl LinearService {
                 },
             )
             .await?;
+        Ok((team, rel, due_date))
+    }
 
+    pub async fn create_issue(&self, req: &CreateIssueRequest) -> Result<LinearIssue> {
+        let (team, rel, due_date) = self.resolve_create_issue(req).await?;
         match &self.backend {
             ServiceBackend::Demo { seq, .. } => {
                 let num = seq.fetch_add(1, Ordering::Relaxed);
-                let mut issue = self.build_demo_issue(num, &team, title, req, rel)?;
+                let mut issue = self.build_demo_issue(num, &team, req, rel)?;
                 issue.due_date = due_date;
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&issue))?;
@@ -125,7 +131,7 @@ impl LinearService {
                 let input = CreateIssueInput {
                     template_id: req.template_id.clone(),
                     team_id: team.id,
-                    title: title.to_string(),
+                    title: req.title.trim().to_string(),
                     description: req.description.clone(),
                     priority: req.priority,
                     estimate: req.estimate,
@@ -145,11 +151,10 @@ impl LinearService {
         }
     }
 
-    fn build_demo_issue(
+    pub(super) fn build_demo_issue(
         &self,
         num: u64,
         team: &LinearTeam,
-        title: &str,
         req: &CreateIssueRequest,
         rel: ResolvedRelations,
     ) -> Result<LinearIssue> {
@@ -174,7 +179,7 @@ impl LinearService {
         Ok(LinearIssue {
             id: format!("iss-demo-{num}"),
             identifier: identifier.clone(),
-            title: title.to_string(),
+            title: req.title.trim().to_string(),
             description: req.description.clone(),
             priority: req.priority.unwrap_or(0),
             estimate: req.estimate,

@@ -146,7 +146,7 @@ fn invariant_1_cli_subcommands_and_global_flags_are_documented_in_readme() {
 }
 
 // ---------------------------------------------------------------------------
-// Invariant 2: MCP tool catalog (49 tools) <-> docs/MCP.md & README.md
+// Invariant 2: MCP tool catalog (59 tools) <-> docs/MCP.md & README.md
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -154,8 +154,21 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
     let mcp_md = read_doc("docs/MCP.md");
     let readme = read_doc("README.md");
 
-    let rust_tools: BTreeSet<String> = mcp::tool_catalog()
-        .into_iter()
+    let catalog = mcp::tool_catalog();
+    let total = catalog.len();
+    let read_only = mcp::read_only_tool_catalog().len();
+    let write = total - read_only;
+    let destructive = catalog
+        .iter()
+        .filter(|tool| tool["annotations"]["destructiveHint"] == true)
+        .count();
+    assert_eq!((total, read_only, write, destructive), (59, 31, 28, 6));
+    assert!(mcp_md.contains(&format!(
+        "| {total} | {read_only} | {write} | {destructive} |"
+    )));
+
+    let rust_tools: BTreeSet<String> = catalog
+        .iter()
         .map(|tool| {
             tool.get("name")
                 .and_then(Value::as_str)
@@ -163,17 +176,17 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
                 .to_string()
         })
         .collect();
-    assert_eq!(rust_tools.len(), 49, "expected exactly 49 MCP tools");
+    assert_eq!(rust_tools.len(), total, "expected unique MCP tool names");
 
-    let doc_tools = parse_markdown_table_column(&mcp_md, "## Available Tools", 2);
+    let doc_tools = parse_markdown_table_column(&mcp_md, "### Tool Reference", 2);
     assert_eq!(
         rust_tools, doc_tools,
         "MCP tool names drifted between src/mcp and docs/MCP.md"
     );
 
     assert!(
-        mcp_md.contains("## Available Tools (49)"),
-        "docs/MCP.md missing exact heading `## Available Tools (49)`"
+        mcp_md.contains(&format!("## Available Tools ({total})")),
+        "docs/MCP.md missing exact heading `## Available Tools ({total})`"
     );
 
     let readme_tools = parse_readme_mcp_tools(&readme);

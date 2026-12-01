@@ -1,6 +1,6 @@
 //! Transactional issue & comment persistence, identifier/UUID resolution, and filtered queries.
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use rusqlite::{
     params, params_from_iter, types::Value as SqlValue, Connection, OptionalExtension,
     TransactionBehavior,
@@ -33,6 +33,19 @@ impl Storage {
     }
 
     pub(crate) fn upsert_issues(&self, issues: &[LinearIssue], subscribers: bool) -> Result<usize> {
+        self.write_issues_batch(issues, subscribers, true)
+    }
+
+    pub(crate) fn insert_issues_batch(&self, issues: &[LinearIssue]) -> Result<usize> {
+        self.write_issues_batch(issues, false, false)
+    }
+
+    fn write_issues_batch(
+        &self,
+        issues: &[LinearIssue],
+        subscribers: bool,
+        replace_existing: bool,
+    ) -> Result<usize> {
         if issues.is_empty() {
             return Ok(0);
         }
@@ -106,7 +119,8 @@ impl Storage {
                     completed_at = excluded.completed_at,
                     canceled_at = excluded.canceled_at,
                     subscriber_ids_json = CASE WHEN ?45 THEN excluded.subscriber_ids_json ELSE issues.subscriber_ids_json END,
-                    subscriber_names_json = CASE WHEN ?45 THEN excluded.subscriber_names_json ELSE issues.subscriber_names_json END",
+                    subscriber_names_json = CASE WHEN ?45 THEN excluded.subscriber_names_json ELSE issues.subscriber_names_json END
+                WHERE ?46",
             )?;
 
             for issue in issues {
@@ -114,7 +128,7 @@ impl Storage {
                     serde_json::to_string(&issue.label_ids).unwrap_or_else(|_| "[]".to_string());
                 let label_names_json =
                     serde_json::to_string(&issue.label_names).unwrap_or_else(|_| "[]".to_string());
-                upsert_stmt.execute(params![
+                let changed = upsert_stmt.execute(params![
                     issue.id,
                     issue.identifier,
                     issue.identifier.to_ascii_lowercase(),
@@ -160,7 +174,9 @@ impl Storage {
                     issue.completed_at,
                     issue.canceled_at,
                     subscribers,
+                    replace_existing,
                 ])?;
+                ensure!(changed == 1, "Issue ID already exists: {}", issue.id);
                 refresh_issue_fts(&tx, issue)?;
             }
         }

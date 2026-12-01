@@ -228,12 +228,17 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "create_document",
             "Create Document",
             false,
-            "Create a Markdown document in a project.",
-            object(&["title", "project"], json!({
-                "title": { "type": "string", "description": "Document title." },
-                "project": { "type": "string", "description": "Name or ID of the project the document belongs to." },
-                "content": { "type": "string", "description": "Optional Markdown content." }
-            })),
+            "Create a Markdown document on exactly one project or issue.",
+            {
+                let mut schema = object(&["title"], json!({
+                    "title": { "type": "string", "description": "Document title." },
+                    "project": { "type": "string", "description": "Project name or ID." },
+                    "issue": { "type": "string", "description": "Issue identifier or UUID." },
+                    "content": { "type": "string", "description": "Optional Markdown content." }
+                }));
+                schema["oneOf"] = json!([{ "required": ["project"] }, { "required": ["issue"] }]);
+                schema
+            },
         ),
         write(
             "update_document",

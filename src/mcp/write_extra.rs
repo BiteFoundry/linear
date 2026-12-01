@@ -10,7 +10,9 @@ use super::{
 };
 use crate::{
     models::{IssueRelationKind, ProjectHealth},
-    service::{CreateDocumentRequest, LinearService, UpdateDocumentRequest, UpdateIssueRequest},
+    service::{
+        documents::DocumentTarget, LinearService, UpdateDocumentRequest, UpdateIssueRequest,
+    },
 };
 
 /// Executes one of the v0.2.0 write tools. Returns `None` if `name` is not one of them.
@@ -158,13 +160,22 @@ async fn tool_post_project_update(
 }
 
 async fn tool_create_document(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
-    args.reject_unknown(&["title", "project", "content"])?;
-    let req = CreateDocumentRequest {
-        title: args.required_str("title")?,
-        project: args.required_str("project")?,
-        content: args.optional_text("content")?,
+    args.reject_unknown(&["title", "project", "issue", "content"])?;
+    let target = match (args.get("project"), args.get("issue")) {
+        (Some(_), None) => DocumentTarget::Project(args.required_str("project")?),
+        (None, Some(_)) => DocumentTarget::Issue(args.required_str("issue")?),
+        _ => {
+            return Err(McpError::invalid_params(
+                "provide exactly one of 'project' or 'issue'",
+            ))
+        }
     };
-    let document = service.create_document(&req).await.map_err(internal)?;
+    let title = args.required_str("title")?;
+    let content = args.optional_text("content")?;
+    let document = service
+        .create_document_for(&target, &title, content.as_deref())
+        .await
+        .map_err(internal)?;
     Ok(json!({ "ok": true, "document": document }))
 }
 

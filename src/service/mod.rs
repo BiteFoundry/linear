@@ -65,18 +65,26 @@ pub struct IssueListQuery {
 }
 
 /// High-level issue creation input accepting team keys, state names, assignee names, etc.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateIssueRequest {
     pub template_id: Option<String>,
+    #[serde(rename = "teamId")]
     pub team: String,
     pub title: String,
     pub description: Option<String>,
     pub priority: Option<i32>,
+    #[serde(rename = "stateId")]
     pub state: Option<String>,
+    #[serde(rename = "assigneeId")]
     pub assignee: Option<String>,
+    #[serde(rename = "cycleId")]
     pub cycle: Option<String>,
+    #[serde(rename = "projectId")]
     pub project: Option<String>,
+    #[serde(rename = "parentId")]
     pub parent: Option<String>,
+    #[serde(rename = "labelIds")]
     pub labels: Option<Vec<String>>,
     pub estimate: Option<f64>,
     /// Due date as `YYYY-MM-DD`.

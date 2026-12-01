@@ -1,3 +1,5 @@
+use std::future::Future;
+
 use anyhow::Result;
 
 use super::{LinearService, ServiceBackend};
@@ -51,10 +53,21 @@ impl LinearService {
     }
 
     pub async fn list_release_pipelines(&self) -> Result<Vec<ReleaseGroup>> {
+        self.list_release_pipelines_with_archived(false).await
+    }
+
+    pub(crate) async fn list_release_pipelines_with_archived(
+        &self,
+        include_archived: bool,
+    ) -> Result<Vec<ReleaseGroup>> {
         if let ServiceBackend::Live { client } = &self.backend {
-            return collect_pages(async |after| {
+            return collect_pages(|after| async move {
                 client
-                    .list_release_pipelines_page(RELEASE_PAGE_SIZE, after, false)
+                    .list_release_pipelines_page(
+                        RELEASE_PAGE_SIZE,
+                        after.as_deref(),
+                        include_archived,
+                    )
                     .await
             })
             .await;
@@ -68,9 +81,14 @@ impl LinearService {
         include_archived: bool,
     ) -> Result<Vec<Release>> {
         if let ServiceBackend::Live { client } = &self.backend {
-            return collect_pages(async |after| {
+            return collect_pages(|after| async move {
                 client
-                    .list_releases_page(pipeline, RELEASE_PAGE_SIZE, after, include_archived)
+                    .list_releases_page(
+                        pipeline,
+                        RELEASE_PAGE_SIZE,
+                        after.as_deref(),
+                        include_archived,
+                    )
                     .await
             })
             .await;
@@ -95,10 +113,26 @@ impl LinearService {
         pipeline: Option<&str>,
         release: Option<&str>,
     ) -> Result<Vec<ReleaseNote>> {
+        self.list_release_notes_with_archived(pipeline, release, false)
+            .await
+    }
+
+    pub(crate) async fn list_release_notes_with_archived(
+        &self,
+        pipeline: Option<&str>,
+        release: Option<&str>,
+        include_archived: bool,
+    ) -> Result<Vec<ReleaseNote>> {
         if let ServiceBackend::Live { client } = &self.backend {
-            return collect_pages(async |after| {
+            return collect_pages(|after| async move {
                 client
-                    .list_release_notes_page(pipeline, release, RELEASE_PAGE_SIZE, after, false)
+                    .list_release_notes_page(
+                        pipeline,
+                        release,
+                        RELEASE_PAGE_SIZE,
+                        after.as_deref(),
+                        include_archived,
+                    )
                     .await
             })
             .await;
@@ -120,13 +154,14 @@ impl LinearService {
     }
 }
 
-async fn collect_pages<T>(
-    mut fetch: impl AsyncFnMut(Option<&str>) -> Result<ReadPage<T>>,
-) -> Result<Vec<T>> {
+async fn collect_pages<T, F>(mut fetch: impl FnMut(Option<String>) -> F) -> Result<Vec<T>>
+where
+    F: Future<Output = Result<ReadPage<T>>>,
+{
     let mut nodes = Vec::new();
     let mut after = None;
     loop {
-        let page = fetch(after.as_deref()).await?;
+        let page = fetch(after).await?;
         nodes.extend(page.nodes);
         after = page
             .page_info

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use linear_cli::{
     auth::LinearCredentials,
+    mcp::{handle_json_line, server_config, LinearMcpHandler, McpRunOptions},
     models::{v04::AgentActivityContent, CodedError},
     service::LinearService,
     storage::Storage,
@@ -19,6 +20,46 @@ fn page(nodes: Value, next: Option<&str>) -> MockResponse {
         "nodes": nodes,
         "pageInfo": { "hasNextPage": next.is_some(), "endCursor": next }
     }))
+}
+
+#[tokio::test]
+async fn release_mcp_reads_forward_archived_filters() {
+    let server = MockGraphQlServer::start(Arc::new(|_| page(json!([]), None))).await;
+    let client = client_with_credentials(
+        &server.endpoint,
+        LinearCredentials::personal_api_key("mock"),
+    );
+    let handler = LinearMcpHandler::new(LinearService::live_with(
+        client,
+        Storage::open_in_memory().unwrap(),
+    ));
+    let config = server_config(McpRunOptions {
+        read_only: true,
+        ..Default::default()
+    });
+    for (name, args) in [
+        ("list_release_pipelines", json!({"include_archived": true})),
+        (
+            "list_release_notes",
+            json!({"include_archived": true, "release": "release-1"}),
+        ),
+    ] {
+        let request = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": { "name": name, "arguments": args } });
+        let response = handle_json_line(&request.to_string(), &config, &handler)
+            .await
+            .unwrap();
+        let response: Value = serde_json::from_str(&response).unwrap();
+        assert_eq!(response["result"]["isError"], false, "{response}");
+    }
+    let requests = server.requests();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].body["variables"]["includeArchived"], true);
+    assert_eq!(requests[1].body["variables"]["includeArchived"], true);
+    assert_eq!(
+        requests[1].body["variables"]["filter"]["release"]["id"]["eq"],
+        "release-1"
+    );
 }
 
 fn session() -> Value {
