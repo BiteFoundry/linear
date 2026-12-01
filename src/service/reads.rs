@@ -144,6 +144,7 @@ impl LinearService {
     ) -> Result<Option<Vec<String>>> {
         if query.triage {
             filter.state_type = Some(WorkflowStateType::Triage);
+            filter.triage_visible_at = Some(crate::sync::now_rfc3339());
             return Ok(None);
         }
         let Some(st_spec) = query

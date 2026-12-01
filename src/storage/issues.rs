@@ -223,6 +223,13 @@ impl Storage {
             clauses.push("state_type = ?".to_string());
             values.push(SqlValue::Text(state_type.as_str().to_string()));
         }
+        if let Some(now) = &filter.triage_visible_at {
+            clauses.push(
+                "(snoozed_until_at IS NULL OR julianday(snoozed_until_at) <= julianday(?))"
+                    .to_string(),
+            );
+            values.push(SqlValue::Text(now.clone()));
+        }
         if let Some(ref state_id) = filter.state_id {
             clauses.push("state_id = ?".to_string());
             values.push(SqlValue::Text(state_id.clone()));

@@ -8,7 +8,8 @@ use crate::models::LinearNotification;
 
 const NOTIFICATION_COLS: &str = "
     id, notification_type, read_at, snoozed_until_at, created_at, updated_at, actor_name,
-    issue_id, issue_identifier, issue_title, comment_id, comment_body, project_id, project_name
+    issue_id, issue_identifier, issue_title, comment_id, comment_body, project_id, project_name,
+    subject_kind, subject_id, subject_title, subject_url
 ";
 
 impl Storage {
@@ -103,7 +104,7 @@ impl Storage {
 fn upsert_notification_conn(conn: &Connection, n: &LinearNotification) -> Result<()> {
     conn.prepare_cached(&format!(
         "INSERT OR REPLACE INTO notifications ({NOTIFICATION_COLS})
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"
     ))?
     .execute(params![
         n.id,
@@ -120,6 +121,10 @@ fn upsert_notification_conn(conn: &Connection, n: &LinearNotification) -> Result
         n.comment_body,
         n.project_id,
         n.project_name,
+        n.subject_kind,
+        n.subject_id,
+        n.subject_title,
+        n.subject_url,
     ])?;
     Ok(())
 }
@@ -140,5 +145,9 @@ fn map_notification_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearNotif
         comment_body: row.get(11)?,
         project_id: row.get(12)?,
         project_name: row.get(13)?,
+        subject_kind: row.get(14)?,
+        subject_id: row.get(15)?,
+        subject_title: row.get(16)?,
+        subject_url: row.get(17)?,
     })
 }

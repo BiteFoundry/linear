@@ -226,6 +226,7 @@ async fn cmd_update(
         due_date: args.due,
         team: args.team,
         milestone: args.milestone,
+        snoozed_until_at: None,
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {

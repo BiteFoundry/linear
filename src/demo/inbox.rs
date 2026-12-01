@@ -1,6 +1,22 @@
 //! Deterministic inbox notifications for the demo workspace.
 
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
+
 use crate::models::LinearNotification;
+
+pub(crate) type ArchivedInbox = Arc<Mutex<HashMap<String, LinearNotification>>>;
+
+pub(crate) fn archived_inbox() -> ArchivedInbox {
+    let mut notification = demo_notifications().remove(0);
+    notification.id = "ntf-archived".into();
+    Arc::new(Mutex::new(HashMap::from([(
+        notification.id.clone(),
+        notification,
+    )])))
+}
 
 struct DemoNotificationSpec {
     id: &'static str,
@@ -104,6 +120,7 @@ pub fn demo_notifications() -> Vec<LinearNotification> {
             comment_body: s.comment.map(|(_, body)| body.into()),
             project_id: s.project.map(|(id, _)| id.into()),
             project_name: s.project.map(|(_, name)| name.into()),
+            ..Default::default()
         })
         .collect()
 }

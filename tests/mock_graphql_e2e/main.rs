@@ -11,3 +11,4 @@ mod knowledge;
 mod projects;
 mod search;
 mod support;
+mod triage_inbox;

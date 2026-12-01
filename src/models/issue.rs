@@ -145,6 +145,7 @@ pub struct IssueFilter {
     pub project_id: Option<String>,
     pub label_name: Option<String>,
     pub include_archived: bool,
+    pub triage_visible_at: Option<String>,
     pub limit: usize,
 }
 
@@ -160,6 +161,7 @@ impl Default for IssueFilter {
             project_id: None,
             label_name: None,
             include_archived: false,
+            triage_visible_at: None,
             limit: 100,
         }
     }
