@@ -6,8 +6,8 @@ use rusqlite::{params, OptionalExtension, TransactionBehavior};
 
 use super::{projects::upsert_project_conn, Storage};
 use crate::models::{
-    EstimationType, LinearCycle, LinearLabel, LinearTeam, LinearUser, WorkflowState,
-    WorkflowStateType, WorkspaceMetadata,
+    workspace::MemberWorkload, EstimationType, LinearCycle, LinearLabel, LinearTeam, LinearUser,
+    WorkflowState, WorkflowStateType, WorkspaceMetadata,
 };
 
 impl Storage {
@@ -269,6 +269,26 @@ impl Storage {
             }
         }
         Ok(out)
+    }
+
+    pub(crate) fn cached_members_workload(&self) -> Result<Vec<MemberWorkload>> {
+        let conn = self.pool.read_conn()?;
+        let mut stmt = conn.prepare_cached(
+            "SELECT u.id, u.name, u.display_name, u.active, COALESCE(open.count, 0) FROM users u
+             LEFT JOIN (SELECT assignee_id, COUNT(*) AS count FROM issues
+                 WHERE archived = 0 AND state_type NOT IN ('completed', 'canceled') GROUP BY assignee_id
+             ) open ON open.assignee_id = u.id ORDER BY u.display_name, u.id",
+        )?;
+        let members = stmt.query_map([], |row| {
+            Ok(MemberWorkload {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                display_name: row.get(2)?,
+                active: row.get(3)?,
+                cached_open_issues: row.get::<_, i64>(4)? as usize,
+            })
+        })?;
+        Ok(members.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn list_users(&self) -> Result<Vec<LinearUser>> {

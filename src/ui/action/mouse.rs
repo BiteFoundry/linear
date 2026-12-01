@@ -449,8 +449,8 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     ..
                 } => execute_archive_confirmed(state, &issue_id, &identifier),
                 OverlayState::ConfirmDeleteView { view_id, .. } => state.delete_view(view_id),
-                OverlayState::ConfirmCatalogDelete { catalog, id, .. } => {
-                    state.catalog_archive_action(catalog, id, false)
+                OverlayState::ConfirmCatalogDelete { target, .. } => {
+                    state.apply_catalog_delete(&target)
                 }
                 OverlayState::ConfirmDeleteIssue { issue_id, .. } => {
                     state.delete_issue_confirmed(&issue_id);

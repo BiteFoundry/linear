@@ -144,7 +144,10 @@ pub(super) fn spawn_document_request(
     tokio::spawn(async move {
         let result = match request {
             DocumentRequest::Refresh => svc.refresh_document(&document_id).await,
-            DocumentRequest::Create(req) => svc.create_document(&req).await,
+            DocumentRequest::Create(target, title, content) => {
+                svc.create_document_for(&target, &title, Some(&content))
+                    .await
+            }
             DocumentRequest::Delete => svc.delete_document(&document_id).await,
             DocumentRequest::Restore => svc.unarchive_document(&document_id).await,
             DocumentRequest::SetContent(content) => {
@@ -337,6 +340,9 @@ pub(super) fn spawn_detail_request(
                 }
                 DetailRequest::AttachUrl(url) => {
                     svc.attach_link(&issue_id, url, None).await?;
+                }
+                DetailRequest::AttachmentTitle(id, title) => {
+                    svc.update_attachment_title(id, title).await?;
                 }
                 DetailRequest::React { comment_id, emoji } => {
                     match comment_id {

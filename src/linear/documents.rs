@@ -5,14 +5,20 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{
-    types::{NodeConnection, PageInfo, WireProjectLead},
+    types::{NodeConnection, PageInfo, WireIssueParentRef, WireProjectLead},
     LinearClient,
 };
 use crate::models::LinearDocument;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DocumentTarget {
+    Project(String),
+    Issue(String),
+}
+
 pub(super) const DOCUMENT_FIELDS: &str =
     "id title content icon slugId url createdAt updatedAt archivedAt \
-     trashed creator { name displayName } project { id name } initiative { id name }";
+     trashed creator { name displayName } project { id name } issue { id identifier } initiative { id name }";
 
 /// One page of documents, most recently updated first.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -54,6 +60,7 @@ pub(crate) struct WireDocument {
     creator: Option<WireProjectLead>,
     #[serde(default)]
     project: Option<WireParent>,
+    issue: Option<WireIssueParentRef>,
     #[serde(default)]
     initiative: Option<WireParent>,
 }
@@ -77,6 +84,7 @@ impl From<WireDocument> for LinearDocument {
             icon: raw.icon,
             slug_id: raw.slug_id,
             url: raw.url,
+            issue_id: raw.issue.map(|issue| issue.id),
             project_id,
             project_name,
             initiative_id,
@@ -169,7 +177,7 @@ query {name}($first: Int!, $after: String{extra_var}) {{
         &self,
         title: &str,
         content: Option<&str>,
-        project_id: Option<&str>,
+        target: &DocumentTarget,
     ) -> Result<LinearDocument> {
         let query = format!(
             r#"
@@ -186,9 +194,11 @@ mutation CreateDocument($input: DocumentCreateInput!) {{
         if let Some(content) = content {
             input.insert("content".into(), json!(content));
         }
-        if let Some(project_id) = project_id {
-            input.insert("projectId".into(), json!(project_id));
-        }
+        let (field, id) = match target {
+            DocumentTarget::Project(id) => ("projectId", id),
+            DocumentTarget::Issue(id) => ("issueId", id),
+        };
+        input.insert(field.into(), json!(id));
         let document: WireDocument = self
             .mutate(
                 &query,

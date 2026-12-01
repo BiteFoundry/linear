@@ -237,6 +237,15 @@ pub struct LinearUser {
     pub active: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MemberWorkload {
+    pub id: String,
+    pub name: String,
+    pub display_name: String,
+    pub active: bool,
+    pub cached_open_issues: usize,
+}
+
 /// Full workspace metadata snapshot returned by bootstrap sync.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct WorkspaceMetadata {

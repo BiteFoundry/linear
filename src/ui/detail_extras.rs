@@ -52,6 +52,7 @@ pub(super) fn push_extra_segments(
     width: usize,
     palette: &LinearPalette,
     ascii: bool,
+    documents: &[crate::models::LinearDocument],
 ) {
     let title_width = width.saturating_sub(14);
     if !detail.sub_issues.is_empty() {
@@ -86,12 +87,13 @@ pub(super) fn push_extra_segments(
         let mut lines = section(heading, palette);
         let arrow = if ascii { ">" } else { "↗" };
         for att in &detail.attachments {
+            let badge = |source| format!("[{source}] ");
+            let source = att.source_type.as_deref().map(badge).unwrap_or_default();
+            let title = truncate_width(&att.title, width.saturating_sub(3 + source.len()));
             let mut spans = vec![
                 Span::styled(format!(" {arrow} "), palette.link()),
-                Span::styled(
-                    truncate_width(&att.title, width.saturating_sub(3)),
-                    palette.primary(),
-                ),
+                Span::styled(source, palette.muted()),
+                Span::styled(title, palette.primary()),
             ];
             if let Some(ref subtitle) = att.subtitle {
                 spans.push(Span::styled(format!(" · {subtitle}"), palette.muted()));
@@ -100,7 +102,17 @@ pub(super) fn push_extra_segments(
         }
         builder.push_segment(DetailSegment::Attachments, Arc::from(lines));
     }
-
+    let mut docs = section("Issue documents".into(), palette);
+    for doc in documents {
+        if doc.issue_id.as_deref() == Some(&detail.issue.id) {
+            let link = format!("{}  {}", doc.title, doc.url);
+            let rows = bitefoundry_tui_chrome::wrap_plain_text(&link, width);
+            docs.extend(rows.into_iter().map(Line::from));
+        }
+    }
+    if docs.len() > 2 {
+        builder.push_segment(DetailSegment::Text, Arc::from(docs));
+    }
     let comments = comment_lines(detail, width, palette, ascii);
     builder.push_segment(DetailSegment::Text, Arc::from(comments));
 }

@@ -24,6 +24,7 @@ pub enum PickerKind {
     Status,
     Priority,
     Assignee,
+    Members,
     Cycle,
     Project,
     Estimate,
@@ -202,6 +203,7 @@ pub enum DetailRequest {
     },
     AttachFile(std::path::PathBuf),
     AttachUrl(String),
+    AttachmentTitle(String, String),
     React {
         comment_id: Option<String>,
         emoji: String,
@@ -245,8 +247,7 @@ pub enum OverlayState {
     CreateIssue(CreateIssueModal),
     CatalogForm(super::action::overlays_projects::CatalogForm),
     ConfirmCatalogDelete {
-        catalog: super::state_catalog::Catalog,
-        id: String,
+        target: super::action::overlays_projects::CatalogDelete,
         spec: ConfirmSpec,
         layout: ConfirmModalLayout,
     },
@@ -394,7 +395,7 @@ pub enum UiEffect {
         document_id: String,
         request: DocumentRequest,
     },
-    CreateDocumentInEditor(crate::service::CreateDocumentRequest),
+    CreateDocumentInEditor(crate::service::documents::DocumentTarget, String),
     /// Edit a document's Markdown in `$EDITOR`, then save it.
     EditDocument {
         document_id: String,

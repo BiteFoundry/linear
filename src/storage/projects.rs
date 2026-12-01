@@ -5,8 +5,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 
 use super::Storage;
 use crate::models::{
-    LinearProject, ProjectDetail, ProjectHealth, ProjectLabel, ProjectMilestone, ProjectOverview,
-    ProjectUpdate,
+    LinearProject, ProjectDetail, ProjectHealth, ProjectLabel, ProjectLink, ProjectMilestone,
+    ProjectOverview, ProjectUpdate,
 };
 
 pub(super) const PROJECT_SELECT_COLS: &str = "id, name, state, progress, target_date, lead_name, \
@@ -275,6 +275,35 @@ pub(super) fn replace_project_labels(conn: &Connection, labels: &[ProjectLabel])
 }
 
 impl Storage {
+    pub(crate) fn change_project_link(
+        &self,
+        project_id: &str,
+        id: &str,
+        replacement: Option<&ProjectLink>,
+    ) -> Result<()> {
+        let payload = replacement.map(serde_json::to_string).transpose()?;
+        self.pool.write_conn().execute(
+            "UPDATE projects SET external_links_json = (
+                 SELECT CASE
+                     WHEN ?3 IS NULL THEN json_remove(external_links_json, path)
+                     ELSE json_set(external_links_json, path, json(?3))
+                 END
+                 FROM (SELECT COALESCE((SELECT '$[' || key || ']' FROM json_each(projects.external_links_json)
+                       WHERE json_extract(value, '$.id') = ?2 LIMIT 1), '$[#]') AS path)
+             ) WHERE id = ?1",
+            params![project_id, id, payload],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn upsert_project_label(&self, label: &ProjectLabel) -> Result<()> {
+        self.pool.write_conn().execute(
+            "INSERT OR REPLACE INTO project_labels (id, name, color, is_group) VALUES (?1, ?2, ?3, ?4)",
+            params![label.id, label.name, label.color, label.is_group],
+        )?;
+        Ok(())
+    }
+
     pub fn list_project_labels(&self) -> Result<Vec<ProjectLabel>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(

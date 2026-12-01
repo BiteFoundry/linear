@@ -8,7 +8,7 @@ use super::Storage;
 use crate::models::{DocumentSearchHit, LinearDocument};
 
 const DOCUMENT_COLS: &str = "id, title, icon, slug_id, url, project_id, project_name, \
-     initiative_id, initiative_name, creator_name, created_at, updated_at, archived";
+     initiative_id, initiative_name, creator_name, created_at, updated_at, archived, issue_id";
 const SNIPPET_MAX_CHARS: usize = 140;
 
 /// Maps [`DOCUMENT_COLS`] followed by one more column: the content, or `NULL` to leave it out.
@@ -27,7 +27,8 @@ fn map_document_row(row: &Row<'_>) -> rusqlite::Result<LinearDocument> {
         created_at: row.get(10)?,
         updated_at: row.get(11)?,
         archived: row.get(12)?,
-        content: row.get(13)?,
+        issue_id: row.get(13)?,
+        content: row.get(14)?,
     })
 }
 
@@ -40,7 +41,7 @@ impl Storage {
         {
             let mut stmt = tx.prepare_cached(&format!(
                 "INSERT OR REPLACE INTO documents ({DOCUMENT_COLS}, content)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"
             ))?;
             for d in documents {
                 stmt.execute(params![
@@ -57,6 +58,7 @@ impl Storage {
                     d.created_at,
                     d.updated_at,
                     d.archived,
+                    d.issue_id,
                     d.content.as_deref().unwrap_or_default(),
                 ])?;
             }

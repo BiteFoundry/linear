@@ -52,6 +52,19 @@ impl LinearService {
         self.storage.list_users()
     }
 
+    pub async fn list_members_workload(
+        &self,
+        user_filter: Option<&str>,
+    ) -> Result<Vec<crate::models::workspace::MemberWorkload>> {
+        self.ensure_issues_ready().await?;
+        let mut members = self.storage.cached_members_workload()?;
+        if let Some(user) = user_filter {
+            let id = resolve::resolve_user(&self.storage, user)?.id;
+            members.retain(|member| member.id == id);
+        }
+        Ok(members)
+    }
+
     pub async fn list_issues(&self, query: &IssueListQuery) -> Result<Vec<LinearIssue>> {
         let personal = query.created_by_me || query.subscribed;
         if personal {

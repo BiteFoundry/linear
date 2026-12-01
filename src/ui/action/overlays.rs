@@ -125,11 +125,8 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
         },
         OverlayState::LabelPicker(picker) => reopen = picker.handle_key(state, key),
         OverlayState::CatalogForm(form) => reopen = form.handle_key(state, key),
-        OverlayState::ConfirmCatalogDelete {
-            catalog, id, spec, ..
-        } => {
-            reopen =
-                super::overlays_projects::handle_catalog_delete_key(state, *catalog, id, spec, key);
+        OverlayState::ConfirmCatalogDelete { target, spec, .. } => {
+            reopen = super::overlays_projects::handle_catalog_delete_key(state, target, spec, key);
         }
         OverlayState::CreateIssue(modal) => {
             reopen = handle_create_issue_key(state, modal, key);
@@ -364,6 +361,7 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
                 state.update_issues(issue_id, summary, same_patch(patch));
             }
         }
+        PickerKind::Members => state.show_member_issues(option_id),
         PickerKind::Assignee => {
             let user = state.users.iter().find(|u| u.id == option_id);
             let summary = format!("Assigned to {}", user.map_or("User", |u| &u.display_name));

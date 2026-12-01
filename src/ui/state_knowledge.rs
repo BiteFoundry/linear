@@ -15,7 +15,7 @@ pub enum DocumentRequest {
     Refresh,
     /// Replace the Markdown body.
     SetContent(String),
-    Create(crate::service::CreateDocumentRequest),
+    Create(crate::service::documents::DocumentTarget, String, String),
     Delete,
     Restore,
 }
@@ -27,7 +27,7 @@ impl DocumentRequest {
         match self {
             Self::Refresh => None,
             Self::SetContent(_) => Some("Document saved"),
-            Self::Create(_) => Some("Document created"),
+            Self::Create(..) => Some("Document created"),
             Self::Delete => Some("Document deleted"),
             Self::Restore => Some("Document restored"),
         }

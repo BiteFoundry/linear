@@ -12,4 +12,5 @@ mod search;
 mod selection;
 mod support;
 mod triage;
+mod v04_links;
 mod views_favorites;

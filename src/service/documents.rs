@@ -2,6 +2,8 @@
 
 use anyhow::Result;
 
+pub use crate::linear::documents::DocumentTarget;
+
 use super::{issue_extras::demo_id, resolve, LinearService, ServiceBackend};
 use crate::{
     demo,
@@ -42,6 +44,23 @@ impl LinearService {
         self.storage.list_documents(project_id.as_deref())
     }
 
+    pub async fn list_documents_by_issue(&self, issue: &str) -> Result<Vec<LinearDocument>> {
+        self.list_documents_for(None, Some(issue)).await
+    }
+
+    pub async fn list_documents_for(
+        &self,
+        project: Option<&str>,
+        issue: Option<&str>,
+    ) -> Result<Vec<LinearDocument>> {
+        let mut documents = self.list_documents(project).await?;
+        if let Some(issue) = issue {
+            let id = self.get_issue(issue).await?.issue.id;
+            documents.retain(|doc| doc.issue_id.as_deref() == Some(id.as_str()));
+        }
+        Ok(documents)
+    }
+
     /// Returns a cached document with its content.
     pub async fn get_document(&self, spec: &str) -> Result<LinearDocument> {
         self.ensure_knowledge_ready().await?;
@@ -75,26 +94,51 @@ impl LinearService {
     }
 
     pub async fn create_document(&self, req: &CreateDocumentRequest) -> Result<LinearDocument> {
-        let title = req.title.trim();
+        let target = DocumentTarget::Project(req.project.clone());
+        self.create_document_for(&target, &req.title, req.content.as_deref())
+            .await
+    }
+
+    pub async fn create_document_for(
+        &self,
+        target: &DocumentTarget,
+        title: &str,
+        content: Option<&str>,
+    ) -> Result<LinearDocument> {
+        let title = title.trim();
         if title.is_empty() {
             return Err(CodedError::invalid_argument("document title must not be empty").into());
         }
-        self.ensure_metadata_ready().await?;
-        let project = resolve::resolve_project(&self.storage, &req.project)?;
+        let (target, project_name) = match target {
+            DocumentTarget::Project(spec) => {
+                self.ensure_metadata_ready().await?;
+                let project = resolve::resolve_project(&self.storage, spec)?;
+                (DocumentTarget::Project(project.id), Some(project.name))
+            }
+            DocumentTarget::Issue(spec) => {
+                let id = self.get_issue(spec).await?.issue.id;
+                (DocumentTarget::Issue(id), None)
+            }
+        };
         let document = match &self.backend {
             ServiceBackend::Demo { seq, .. } => {
                 let id = demo_id("doc", seq);
                 let now = now_rfc3339();
+                let (project_id, issue_id) = match target {
+                    DocumentTarget::Project(id) => (Some(id), None),
+                    DocumentTarget::Issue(id) => (None, Some(id)),
+                };
                 LinearDocument {
                     archived: false,
                     url: format!("https://linear.app/bitefoundry-demo/document/{id}"),
                     slug_id: id.clone(),
                     id,
                     title: title.to_string(),
-                    content: Some(req.content.clone().unwrap_or_default()),
+                    content: Some(content.unwrap_or_default().into()),
                     icon: None,
-                    project_id: Some(project.id),
-                    project_name: Some(project.name),
+                    issue_id,
+                    project_id,
+                    project_name,
                     initiative_id: None,
                     initiative_name: None,
                     creator_name: Some(demo::demo_viewer_context().viewer.display_name),
@@ -103,9 +147,7 @@ impl LinearService {
                 }
             }
             ServiceBackend::Live { client } => {
-                client
-                    .create_document(title, req.content.as_deref(), Some(&project.id))
-                    .await?
+                client.create_document(title, content, &target).await?
             }
         };
         self.storage

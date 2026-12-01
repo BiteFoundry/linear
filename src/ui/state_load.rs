@@ -145,9 +145,10 @@ impl TuiState {
         self.viewer = Some(demo::demo_viewer_context());
         let meta = demo::demo_workspace_metadata();
         let issues = demo::demo_issues();
-        let details = demo::load_demo_storage()
-            .map(|storage| CachedDetails::load(&storage, &issues))
-            .unwrap_or_default();
+        let storage = demo::load_demo_storage().ok();
+        let load = |storage| CachedDetails::load(storage, &issues);
+        let details = storage.as_ref().map(load).unwrap_or_default();
+        self.view_pref_storage = storage;
         self.apply_workspace_snapshot(
             meta,
             issues,

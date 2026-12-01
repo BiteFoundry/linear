@@ -144,6 +144,7 @@ impl TuiState {
             | PickerKind::CommentAction
             | PickerKind::TriageDuplicate
             | PickerKind::TriageSnooze
+            | PickerKind::Members
             | PickerKind::Reaction => (String::new(), Vec::new(), Vec::new(), 0),
         }
     }

@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{
     models::LinearDocument,
-    service::{CreateDocumentRequest, LinearService, UpdateDocumentRequest},
+    service::{documents::DocumentTarget, LinearService, UpdateDocumentRequest},
 };
 
 /// Dispatches `linear documents [subcommand]`; no subcommand lists the documents.
@@ -26,6 +26,7 @@ pub async fn handle_documents(
 ) -> Result<()> {
     let action = cmd.action.unwrap_or(DocumentsAction::List {
         project: cmd.project,
+        issue: None,
     });
     match action {
         DocumentsAction::Delete { document, confirm } => {
@@ -37,8 +38,10 @@ pub async fn handle_documents(
             let document = service.unarchive_document(&document).await?;
             report_document(&document, Some("Restored"), out)
         }
-        DocumentsAction::List { project } => {
-            let documents = service.list_documents(project.as_deref()).await?;
+        DocumentsAction::List { project, issue } => {
+            let documents = service
+                .list_documents_for(project.as_deref(), issue.as_deref())
+                .await?;
             if out.json {
                 print_json(&json!({
                     "ok": true,
@@ -75,14 +78,18 @@ pub async fn handle_documents(
         DocumentsAction::Create {
             title,
             project,
+            issue,
             body,
         } => {
-            let req = CreateDocumentRequest {
-                title,
-                content: read_body(&body)?,
-                project,
-            };
-            let document = service.create_document(&req).await?;
+            let target = issue
+                .map(DocumentTarget::Issue)
+                .or_else(|| project.map(DocumentTarget::Project))
+                .ok_or_else(|| {
+                    crate::models::CodedError::invalid_argument("Pass --project or --issue")
+                })?;
+            let document = service
+                .create_document_for(&target, &title, read_body(&body)?.as_deref())
+                .await?;
             report_document(&document, Some("Created"), out)
         }
         DocumentsAction::Update {

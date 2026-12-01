@@ -105,6 +105,7 @@ async fn bootstrap_tui(
     if opts.demo {
         let svc = Arc::new(LinearService::demo()?);
         let mut state = TuiState::new_demo(theme_id, opts.no_color, opts.no_nerd_fonts);
+        state.view_pref_storage = Some(svc.storage().clone());
         state.push_effect(crate::ui::UiEffect::CurrentBranchIssue { quiet: true });
         return Ok((Some(svc), state));
     }

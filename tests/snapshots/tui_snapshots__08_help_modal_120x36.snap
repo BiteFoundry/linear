@@ -20,17 +20,17 @@ expression: buffer_to_text(&buf)
 │ ▣ Projects  │ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
 │ ▣ Documents │ e               Edit description or docum…   g .             Go to current branch issue  │_api_...    ││
 │ ▣ Initiative│ Shift+S         Create sub-issue             g m             Go to My Issues             │            ││
-│─ TEAMS ─────│ Shift+R         Edit issue relations         g t             Go to Triage                │            ││
-│ ■ ENG · Back│ Shift+D         Set due date                 g c             Go to Active Cycle          │            ││
-│ ■ DES · Desi│ Shift+E         Set estimate                 g a             Go to All Issues            │            ││
-│─ PROJECTS ──│ Shift+M         Comment: reply/edit/react    g p             Go to Projects              │ and Bearer ││
-│ ◆ Offline SQ│ Shift+A         Open or add issue attachm…   g d             Go to Documents             │            ││
-│ ◆ Kanban Boa│ Shift+I         Toggle issue activity        g n             Go to Initiatives           │            ││
-│ ◆ AI Agent M│ +               React to issue               g v             Switch cycle                │            ││
-│             │ Space           Select issue (Esc clears)    g b             Switch to Kanban Board      │elay cursor…││
-│             │ Ctrl+A          Select all issues in view    g l             Switch to Issue List        │            ││
-│             │ w               Toggle issue subscription    g g             Jump to top                 │]           ││
-│             │ Shift+X         Delete issue                                                             │keys withou…││
+│─ TEAMS ─────│ Shift+R         Edit issue relations         g u             Members workload            │            ││
+│ ■ ENG · Back│ Shift+D         Set due date                 g t             Go to Triage                │            ││
+│ ■ DES · Desi│ Shift+E         Set estimate                 g c             Go to Active Cycle          │            ││
+│─ PROJECTS ──│ Shift+M         Comment: reply/edit/react    g a             Go to All Issues            │ and Bearer ││
+│ ◆ Offline SQ│ Shift+A         Open or add issue attachm…   g p             Go to Projects              │            ││
+│ ◆ Kanban Boa│ Shift+I         Toggle issue activity        g d             Go to Documents             │            ││
+│ ◆ AI Agent M│ +               React to issue               g n             Go to Initiatives           │            ││
+│             │ Space           Select issue (Esc clears)    g v             Switch cycle                │elay cursor…││
+│             │ Ctrl+A          Select all issues in view    g b             Switch to Kanban Board      │            ││
+│             │ w               Toggle issue subscription    g l             Switch to Issue List        │]           ││
+│             │ Shift+X         Delete issue                 g g             Jump to top                 │lin_api_ ke…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

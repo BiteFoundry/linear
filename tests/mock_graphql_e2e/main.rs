@@ -15,5 +15,6 @@ mod search;
 mod search_batch_v04;
 mod support;
 mod triage_inbox;
+mod v04_links;
 mod v04_reads;
 mod views_favorites;

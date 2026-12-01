@@ -224,10 +224,11 @@ query IssueDetail($id: String!) {{
       nodes {{ id type issue {{ id identifier title }} }}
     }}
     attachments(first: 50) {{
-      nodes {{ id title subtitle url sourceType createdAt }}
+      nodes {{ {attachment_fields} }}
     }}
   }}
 }}
-"#
+"#,
+        attachment_fields = super::issue_extras::ATTACHMENT_FIELDS
     )
 }

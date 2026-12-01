@@ -141,6 +141,7 @@ pub(crate) fn local_attachment(
         .ok()
         .context("Could not open the local file URL")?;
     Ok(IssueAttachment {
+        metadata_json: None,
         id,
         issue_id: issue.into(),
         title: title.into(),

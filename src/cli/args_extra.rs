@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
 
 #[derive(Debug, Subcommand)]
 pub enum AgentAction {
@@ -157,8 +157,13 @@ pub enum ProjectsAction {
     },
     /// Restore a trashed project.
     Unarchive { project: String },
-    /// List workspace project labels.
-    Labels,
+    /// List or create workspace project labels.
+    Labels {
+        #[command(subcommand)]
+        action: Option<ProjectLabelsAction>,
+    },
+    /// Add, edit, or delete a project external link.
+    Link(ProjectLinkArgs),
     /// Add a label to a project.
     AddLabel { project: String, label: String },
     /// Remove a label from a project.
@@ -176,6 +181,37 @@ pub enum ProjectsAction {
         #[arg(long)]
         health: Option<String>,
     },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ProjectLabelsAction {
+    Create {
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        color: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum LinkAction {
+    Add,
+    Edit,
+    Delete,
+}
+
+#[derive(Debug, Args)]
+pub struct ProjectLinkArgs {
+    pub action: LinkAction,
+    pub project: String,
+    #[arg(required_if_eq_any([("action", "edit"), ("action", "delete")]))]
+    pub link_id: Option<String>,
+    #[arg(long, required_if_eq("action", "add"))]
+    pub label: Option<String>,
+    #[arg(long, required_if_eq("action", "add"))]
+    pub url: Option<String>,
+    #[arg(long)]
+    pub confirm: bool,
 }
 
 #[derive(Debug, Subcommand)]
@@ -291,6 +327,8 @@ pub enum DocumentsAction {
         /// Only documents of this project (name or ID).
         #[arg(long)]
         project: Option<String>,
+        #[arg(long)]
+        issue: Option<String>,
     },
     /// Show a document with its Markdown content.
     Get {
@@ -307,13 +345,15 @@ pub enum DocumentsAction {
         #[arg(long, default_value_t = 20)]
         limit: usize,
     },
-    /// Create a document in a project.
+    /// Create a document on a project or issue.
     Create {
         #[arg(long)]
         title: String,
         /// Project the document belongs to (name or ID).
+        #[arg(long, required_unless_present = "issue", conflicts_with = "issue")]
+        project: Option<String>,
         #[arg(long)]
-        project: String,
+        issue: Option<String>,
         #[command(flatten)]
         body: DocumentBodyArgs,
     },
@@ -331,10 +371,18 @@ pub enum DocumentsAction {
 #[derive(Debug, Args, Default)]
 pub struct DocumentBodyArgs {
     /// Markdown content.
-    #[arg(long, conflicts_with = "content_file")]
+    #[arg(
+        long = "body",
+        visible_alias = "content",
+        conflicts_with = "content_file"
+    )]
     pub content: Option<String>,
     /// Read the Markdown content from a file (`-` reads stdin).
-    #[arg(long, value_name = "PATH")]
+    #[arg(
+        long = "body-file",
+        visible_alias = "content-file",
+        value_name = "PATH"
+    )]
     pub content_file: Option<PathBuf>,
 }
 

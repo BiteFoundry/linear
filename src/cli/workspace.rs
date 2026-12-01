@@ -30,6 +30,25 @@ pub async fn handle_search(
     Ok(())
 }
 
+pub async fn handle_members(
+    service: &LinearService,
+    user: Option<&str>,
+    out: OutputOptions,
+) -> Result<()> {
+    let members = service.list_members_workload(user).await?;
+    if out.json {
+        return print_json(&json!({ "ok": true, "count": members.len(), "members": members }));
+    }
+    for member in members {
+        let status = if member.active { "active" } else { "inactive" };
+        println!(
+            "{}  {}  {}  cached_open_issues={}",
+            member.id, member.display_name, status, member.cached_open_issues
+        );
+    }
+    Ok(())
+}
+
 pub async fn handle_teams(service: &LinearService, out: OutputOptions) -> Result<()> {
     let teams = service.list_teams().await?;
     if out.json {

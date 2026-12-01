@@ -215,14 +215,13 @@ pub(super) fn dispatch_catalog_effect(
         } => {
             spawn_document_request(state, service, document_id, request, tx);
         }
-        UiEffect::CreateDocumentInEditor(mut request) => {
+        UiEffect::CreateDocumentInEditor(target, title) => {
             if let Some(content) = edit_in_editor(state, term, "") {
-                request.content = Some(content);
                 spawn_document_request(
                     state,
                     service,
                     String::new(),
-                    DocumentRequest::Create(request),
+                    DocumentRequest::Create(target, title, content),
                     tx,
                 );
             }

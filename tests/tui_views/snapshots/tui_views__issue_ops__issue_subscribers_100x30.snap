@@ -28,7 +28,7 @@ expression: detail
 │  Blocks ENG-2 Implement Relay cursor incremental delta sync via updatedAt                        │
 │                                                                                                  │
 │ Attachments (2)  [A: open]                                                                       │
-│  ↗ #42 Send raw lin_api_ keys without the Bearer prefix · Merged                                 │
+│  ↗ [github] #42 Send raw lin_api_ keys without the Bearer prefix · Merged                        │
 │  ↗ Linear API authentication                                                                     │
 │ ZOOM:Detail · API 2500/2500 · Id… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

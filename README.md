@@ -64,14 +64,15 @@ linear search "cursor pagination" --remote --scope issues --json
 | Command | Description |
 | :--- | :--- |
 | `linear` | Launch the interactive 60fps Linear TUI (`1` List / `2` Kanban Board, `Ctrl+K` Command Palette, drag-and-drop). |
-| `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `batch`, `move`, `comment`, `archive --confirm`, `unarchive`, `branch`, `sub-issues`, `link`, `unlink`, `attach`, `react`. |
+| `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `batch`, `move`, `comment`, `archive --confirm`, `unarchive`, `branch`, `sub-issues`, `link`, `unlink`, `attach`, `from-url`, `attachment-title`, `react`. |
 | `linear inbox` | List notifications (`--unread`, `--snoozed`, `--refresh`). Actions include `read`, `unread`, `snooze --for 3h`, `unsnooze`, `archive --confirm`, `read-all`, and `archive-all --confirm`. |
 | `linear search` | Search cached issues with SQLite FTS5 (`--team`, `--limit`) or search Linear's issues, projects, and documents with `--remote` and optional `--scope`. |
 | `linear teams` | List workspace teams. |
+| `linear members [USER]` | List workspace members and their `cached_open_issues` counts. |
 | `linear states` | List workflow states (`--team <KEY>`). |
 | `linear cycles` | List sprint cycles (`--team <KEY>`). |
-| `linear projects` | List projects or use `get`, `create`, `update`, `delete --confirm`, `milestones`, `updates`, and `post-update --health`. |
-| `linear documents` | List project documents (`--project`) or use `get`, `search`, `create`, `update` (`--content`, `--content-file`), and `delete --confirm`. |
+| `linear projects` | List projects or use `get`, `create`, `update`, `delete --confirm`, `milestones`, `updates`, `post-update --health`, `link add/edit/delete`, and `labels create`. |
+| `linear documents` | List documents by `--project` or `--issue`, or use `get`, `search`, `create`, `update` (`--body`, `--body-file`), and `delete --confirm`. |
 | `linear agent sessions` | Use `list [--limit 20] [--include-archived]` or `get <ID_OR_SLUG> [--activities-limit 20]`. |
 | `linear releases` | Use `pipelines`, `list [--pipeline ID] [--include-archived]`, `get <ID_OR_SLUG>`, `notes [--pipeline ID] [--release ID]`, or `note <ID_OR_SLUG> [--print]`. |
 | `linear initiatives` | List initiatives; `get` shows one with its projects. |

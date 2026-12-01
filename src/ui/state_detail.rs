@@ -101,6 +101,7 @@ impl DetailRequest {
                 resolved: false, ..
             } => Some("Thread reopened"),
             Self::AttachFile(_) => Some("File attached"),
+            Self::AttachmentTitle(..) => Some("Attachment renamed"),
             Self::AttachUrl(_) => Some("URL attached"),
             Self::React { .. } => Some("Reaction added"),
             Self::Unreact { .. } => Some("Reaction removed"),
@@ -187,7 +188,7 @@ impl TuiState {
         });
     }
 
-    fn open_picker(
+    pub(super) fn open_picker(
         &mut self,
         kind: PickerKind,
         issue_id: &str,
@@ -204,7 +205,7 @@ impl TuiState {
     }
 
     /// The selected issue, or a toast saying there is none.
-    fn detail_target(&mut self) -> Option<LinearIssue> {
+    pub(super) fn detail_target(&mut self) -> Option<LinearIssue> {
         let issue = self.selected_issue();
         if issue.is_none() {
             self.toast_warn("No issue selected");
@@ -520,6 +521,9 @@ impl TuiState {
             PickerKind::Attachment => match option {
                 "attach-file" => self.open_prompt(PromptKind::AttachFile),
                 "attach-url" => self.open_prompt(PromptKind::AttachUrl),
+                edit if edit.starts_with("edit:") => {
+                    self.open_attachment_title(issue_id, &edit[5..])
+                }
                 url => self.push_effect(UiEffect::OpenUrl(url.to_string())),
             },
             PickerKind::Comment => self.open_comment_actions(issue_id, option),
