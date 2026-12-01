@@ -29,6 +29,7 @@ use crate::{
         registry::LinearActionId,
         state_catalog::{Catalog, ProjectExtras, ProjectRequest},
         state_knowledge::DocumentRequest,
+        state_search::ServerSearch,
         state_views::SavedViews,
         theme::LinearPalette,
     },
@@ -410,6 +411,7 @@ pub enum InboxWrite {
 #[derive(Debug, Clone)]
 pub enum UiEffect {
     SyncWorkspace,
+    SearchRemote(std::sync::Arc<str>),
     CreateIssue(CreateIssueRequest),
     UpdateIssue {
         issue_id: String,
@@ -561,6 +563,8 @@ pub struct TuiState {
     pub detail_max_scroll: usize,
     pub search_query: String,
     pub search_active: bool,
+    pub(crate) server_search: Option<ServerSearch>,
+    pub(crate) revealed_issue: Option<String>,
 
     // Appearance & caches
     pub palette: LinearPalette,

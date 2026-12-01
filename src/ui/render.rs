@@ -27,6 +27,7 @@ use crate::ui::{
     list_view::render_list_view,
     nav_pane::render_nav_pane,
     overlays::{render_onboarding, render_overlay},
+    overlays_extra::render_server_search,
     registry::{leader_title, responsive_hint_tiers, LINEAR_ACTIONS},
     state::{FocusPane, TuiState, ViewMode},
 };
@@ -212,7 +213,9 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
         main_rect
     };
 
-    if state.zoomed_pane == Some(FocusPane::Detail) {
+    if let Some(server) = &state.server_search {
+        render_server_search(buf, content_main, state, server);
+    } else if state.zoomed_pane == Some(FocusPane::Detail) {
         render_detail_view(buf, main_rect, state);
     } else if state.zoomed_pane == Some(FocusPane::Nav) {
         render_nav_pane(buf, main_rect, state);
@@ -337,11 +340,21 @@ fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
 fn render_search_bar(buf: &mut ratatui::buffer::Buffer, rect: Rect, state: &mut TuiState) {
     let w = usize::from(rect.width);
     let cursor = if state.search_active { "▏" } else { "" };
-    let text = if state.search_query.is_empty() {
-        format!(" / Search issues (identifier, title, 한글 FTS5)…{cursor}")
-    } else {
-        format!(" / {}{cursor}  [Esc clear]", state.search_query)
+    let (mode, query, placeholder) = match &state.server_search {
+        Some(server) => (
+            "Server",
+            server.query.as_str(),
+            "Issues, projects, and documents",
+        ),
+        None => ("Local", state.search_query.as_str(), "Search this view"),
     };
+    let input = if query.is_empty() { placeholder } else { query };
+    let hint = if state.search_active {
+        "Tab switch"
+    } else {
+        "Esc clear"
+    };
+    let text = format!(" / [{mode}] {input}{cursor}  [{hint}]");
     let style = if state.search_active {
         state.palette.selected()
     } else {

@@ -30,6 +30,16 @@ impl Storage {
         team_key: Option<&str>,
         limit: usize,
     ) -> Result<Vec<IssueSearchHit>> {
+        self.search_cached_issues(raw_query, team_key, limit, false)
+    }
+
+    pub(crate) fn search_cached_issues(
+        &self,
+        raw_query: &str,
+        team_key: Option<&str>,
+        limit: usize,
+        include_archived: bool,
+    ) -> Result<Vec<IssueSearchHit>> {
         let query = raw_query.trim();
         let cap = limit.clamp(1, 200);
         if query.is_empty() {
@@ -41,7 +51,7 @@ impl Storage {
         let mut seen: HashSet<String> = HashSet::new();
 
         // 1. Exact identifier match (case-insensitive) always ranks first.
-        if let Some(exact) = find_exact_identifier(&conn, query, team_key)? {
+        if let Some(exact) = find_exact_identifier(&conn, query, team_key, include_archived)? {
             let snippet = build_issue_snippet(&conn, &exact, query);
             seen.insert(exact.id.clone());
             hits.push(IssueSearchHit {
@@ -58,7 +68,8 @@ impl Storage {
         let use_like = should_use_like_fallback(query, self.fts_tokenizer);
         if !use_like {
             if let Some(fts_expr) = build_fts5_query(query) {
-                let fts_hits = search_via_fts5(&conn, &fts_expr, query, team_key, cap)?;
+                let fts_hits =
+                    search_via_fts5(&conn, &fts_expr, query, team_key, cap, include_archived)?;
                 for hit in fts_hits {
                     if seen.insert(hit.issue.id.clone()) {
                         hits.push(hit);
@@ -72,7 +83,7 @@ impl Storage {
 
         // 3. LIKE fallback for short queries, CJK compound queries, or when FTS5 had 0 matches.
         if use_like || hits.is_empty() || contains_cjk(query) {
-            let like_hits = search_via_like(&conn, query, team_key, cap)?;
+            let like_hits = search_via_like(&conn, query, team_key, cap, include_archived)?;
             for hit in like_hits {
                 if seen.insert(hit.issue.id.clone()) {
                     hits.push(hit);
@@ -91,14 +102,18 @@ fn find_exact_identifier(
     conn: &Connection,
     query: &str,
     team_key: Option<&str>,
+    include_archived: bool,
 ) -> Result<Option<LinearIssue>> {
     let mut sql = format!(
         "SELECT {ISSUE_SELECT_COLS} FROM issues
-         WHERE identifier_lower = ?1 AND archived = 0"
+         WHERE identifier_lower = ?1 AND (archived = 0 OR ?2)"
     );
-    let mut vals = vec![SqlValue::Text(query.to_ascii_lowercase())];
+    let mut vals = vec![
+        SqlValue::Text(query.to_ascii_lowercase()),
+        SqlValue::from(include_archived),
+    ];
     if let Some(team) = team_key.map(str::trim).filter(|s| !s.is_empty()) {
-        sql.push_str(" AND lower(team_key) = lower(?2)");
+        sql.push_str(" AND lower(team_key) = lower(?3)");
         vals.push(SqlValue::Text(team.to_string()));
     }
     sql.push_str(" LIMIT 1");
@@ -117,15 +132,19 @@ fn search_via_fts5(
     raw_query: &str,
     team_key: Option<&str>,
     limit: usize,
+    include_archived: bool,
 ) -> Result<Vec<IssueSearchHit>> {
     let mut sql = format!(
         "SELECT {cols}, bm25(issues_fts) AS rank
          FROM issues_fts
          JOIN issues i ON i.id = issues_fts.issue_id
-         WHERE issues_fts MATCH ? AND i.archived = 0",
+         WHERE issues_fts MATCH ? AND (i.archived = 0 OR ?)",
         cols = prefixed_issue_cols("i")
     );
-    let mut vals: Vec<SqlValue> = vec![SqlValue::Text(fts_expr.to_string())];
+    let mut vals = vec![
+        SqlValue::Text(fts_expr.to_string()),
+        SqlValue::from(include_archived),
+    ];
     if let Some(team) = team_key.map(str::trim).filter(|s| !s.is_empty()) {
         sql.push_str(" AND lower(i.team_key) = lower(?)");
         vals.push(SqlValue::Text(team.to_string()));
@@ -157,14 +176,15 @@ fn search_via_like(
     raw_query: &str,
     team_key: Option<&str>,
     limit: usize,
+    include_archived: bool,
 ) -> Result<Vec<IssueSearchHit>> {
     let tokens: Vec<&str> = raw_query.split_whitespace().collect();
     if tokens.is_empty() {
         return Ok(Vec::new());
     }
 
-    let mut clauses = vec!["i.archived = 0".to_string()];
-    let mut vals: Vec<SqlValue> = Vec::new();
+    let mut clauses = vec!["(i.archived = 0 OR ?)".to_string()];
+    let mut vals = vec![SqlValue::from(include_archived)];
 
     if let Some(team) = team_key.map(str::trim).filter(|s| !s.is_empty()) {
         clauses.push("lower(i.team_key) = lower(?)".to_string());

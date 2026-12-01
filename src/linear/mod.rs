@@ -6,6 +6,7 @@ pub mod issue_extras;
 pub mod mutations;
 pub mod projects;
 pub mod queries;
+mod search;
 pub mod types;
 pub mod views;
 

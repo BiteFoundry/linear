@@ -11,6 +11,7 @@ pub mod issue_extras;
 pub mod projects;
 pub mod reads;
 pub mod resolve;
+pub mod search;
 pub mod views;
 pub mod writes;
 

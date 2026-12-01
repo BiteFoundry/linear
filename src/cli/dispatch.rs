@@ -82,9 +82,19 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             issues::handle_issues(&service, action, out).await
         }
-        Command::Search { query, team, limit } => {
+        Command::Search {
+            query,
+            team,
+            remote,
+            scope,
+            limit,
+        } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
-            workspace::handle_search(&service, &query, team.as_deref(), limit, out).await
+            if remote {
+                issues::handle_remote_search(&service, &query, scope, limit, out).await
+            } else {
+                workspace::handle_search(&service, &query, team.as_deref(), limit, out).await
+            }
         }
         Command::Teams => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;

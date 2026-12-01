@@ -9,7 +9,7 @@ pub use super::args_extra::{
     DocumentBodyArgs, DocumentsAction, DocumentsCmd, InboxAction, InboxCmd, InboxListArgs,
     InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction, ViewsAction,
 };
-use crate::config::DEFAULT_HTTP_PORT;
+use crate::{config::DEFAULT_HTTP_PORT, service::search::SearchScope};
 
 /// Fast Linear terminal client & AI agent toolkit (CLI, TUI, HTTP API, MCP).
 #[derive(Debug, Parser)]
@@ -59,14 +59,20 @@ pub enum Command {
         #[command(subcommand)]
         action: IssuesAction,
     },
-    /// Search cached issues offline via SQLite FTS5 + CJK/short-token fallback.
+    /// Search cached issues or search the workspace on Linear's servers.
     Search {
         /// Search query (identifier like ENG-12, title, description, comment, or label).
         query: String,
-        /// Restrict results to a team key (e.g. ENG).
-        #[arg(long)]
+        /// Restrict local results to a team key (e.g. ENG).
+        #[arg(long, conflicts_with = "remote")]
         team: Option<String>,
-        /// Maximum number of matches to return.
+        /// Search Linear for issues, projects, and documents.
+        #[arg(long)]
+        remote: bool,
+        /// Restrict server search to one kind of result.
+        #[arg(long, value_enum, default_value = "all", requires = "remote")]
+        scope: SearchScope,
+        /// Maximum number of matches per kind.
         #[arg(long, default_value_t = 25)]
         limit: usize,
     },

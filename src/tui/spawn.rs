@@ -9,7 +9,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::effects::{AsyncResult, SyncSnapshot};
 use crate::{
     models::{LinearIssue, WorkspaceMetadata},
-    service::{LinearService, UpdateDocumentRequest, UpdateIssueRequest},
+    service::{search::SearchScope, LinearService, UpdateDocumentRequest, UpdateIssueRequest},
     sync::now_rfc3339,
     ui::{
         state::{DetailRequest, InboxWrite},
@@ -19,6 +19,24 @@ use crate::{
         TuiState,
     },
 };
+
+pub(super) fn spawn_remote_search(
+    service: Option<&Arc<LinearService>>,
+    term: Arc<str>,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(service) = service.cloned() else {
+        return;
+    };
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = service
+            .search_remote(&term, SearchScope::All, 25)
+            .await
+            .map_err(|e| e.to_string());
+        let _ = tx.send(AsyncResult::RemoteSearchLoaded { term, result });
+    });
+}
 
 pub(super) fn spawn_sync(
     state: &mut TuiState,

@@ -67,7 +67,7 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
             true
         }
         OverlayState::None if state.search_active => {
-            state.search_query.push_str(single.trim());
+            state.search_text_mut().push_str(single.trim());
             state.selected_issue_idx = 0;
             state.clamp_selections();
             true

@@ -110,7 +110,9 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
     let Some(target) = hit else {
         return false;
     };
-    state.search_active = matches!(target, HitTarget::SearchBar);
+    if !matches!(target, HitTarget::SearchBar) {
+        state.close_search();
+    }
 
     match target {
         HitTarget::Tab(idx) => {
@@ -124,6 +126,7 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
         }
         HitTarget::Button(btn) => handle_button_click(state, btn),
         HitTarget::NavRow(idx) => {
+            state.revealed_issue = None;
             state.focus = FocusPane::Nav;
             state.selected_nav = idx;
             state.selected_issue_idx = 0;

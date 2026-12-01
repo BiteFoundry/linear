@@ -6,5 +6,6 @@ mod issue_detail;
 mod knowledge;
 mod projects;
 mod saved_views;
+mod search;
 mod selection;
 mod support;

@@ -19,8 +19,78 @@ use crate::{
             CommentModal, CommentTarget, CreateField, CreateIssueModal, PromptKind, PromptModal,
             TuiState,
         },
+        state_search::{SearchStatus, ServerSearch},
     },
 };
+
+pub(crate) fn render_server_search(
+    buf: &mut Buffer,
+    rect: Rect,
+    state: &TuiState,
+    server: &ServerSearch,
+) {
+    let mut lines = Vec::new();
+    let mut selected_y = 0;
+    let mut row = 0;
+    let palette = &state.palette;
+    let mut section = |heading: &str, labels: Vec<String>| {
+        if labels.is_empty() {
+            return;
+        }
+        lines.push((format!(" {heading}"), palette.primary_bold()));
+        for label in labels {
+            let style = if row == server.selected {
+                selected_y = lines.len();
+                palette.selected()
+            } else {
+                palette.canvas()
+            };
+            lines.push((format!("   {label}"), style));
+            row += 1;
+        }
+    };
+    let message = match &server.status {
+        SearchStatus::Editing => " Press Enter to search Linear",
+        SearchStatus::Loading(_) => " Searching Linear…",
+        SearchStatus::Ready(results) => {
+            section(
+                "Issues",
+                results
+                    .issues
+                    .iter()
+                    .map(|issue| {
+                        let archived = if issue.archived { " [archived]" } else { "" };
+                        format!("{}{archived}  {}", issue.identifier, issue.title)
+                    })
+                    .collect(),
+            );
+            section(
+                "Projects",
+                results.projects.iter().map(|p| p.name.clone()).collect(),
+            );
+            section(
+                "Documents",
+                results.documents.iter().map(|d| d.title.clone()).collect(),
+            );
+            " No matches found"
+        }
+    };
+    if lines.is_empty() {
+        lines.push((message.to_string(), palette.muted()));
+    }
+    let width = usize::from(rect.width);
+    let height = usize::from(rect.height);
+    let first = selected_y.saturating_add(1).saturating_sub(height);
+    for (offset, (line, style)) in lines.into_iter().skip(first).take(height).enumerate() {
+        buf.set_stringn(
+            rect.x,
+            rect.y + offset as u16,
+            truncate_width(&line, width),
+            width,
+            style,
+        );
+    }
+}
 
 /// Renders the `c` Create Issue modal (team, title, priority, description).
 pub fn render_create_issue_modal(

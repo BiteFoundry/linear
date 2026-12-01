@@ -19,8 +19,8 @@ use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
         spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
-        spawn_document_request, spawn_inbox_write, spawn_project_request, spawn_sync,
-        spawn_update_issue, spawn_view_issues,
+        spawn_document_request, spawn_inbox_write, spawn_project_request, spawn_remote_search,
+        spawn_sync, spawn_update_issue, spawn_view_issues,
     },
 };
 use crate::{
@@ -30,7 +30,7 @@ use crate::{
         IssueDetail, LinearComment, LinearDocument, LinearIssue, LinearNotification, ProjectDetail,
         RateLimitSnapshot, ViewerContext, WorkspaceMetadata,
     },
-    service::{LinearService, UpdateIssueRequest},
+    service::{search::RemoteSearchResults, LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
     ui::{
         detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails,
@@ -50,6 +50,10 @@ pub struct SyncSnapshot {
 
 /// Result delivered asynchronously from a background `tokio::spawn` task back to the TUI loop.
 pub enum AsyncResult {
+    RemoteSearchLoaded {
+        term: Arc<str>,
+        result: Result<RemoteSearchResults, String>,
+    },
     SyncCompleted {
         task_id: String,
         result: Result<Box<SyncSnapshot>, String>,
@@ -200,6 +204,10 @@ pub fn dispatch_effects(
                 spawn_sync(state, service, async_tx);
                 mutated = true;
             }
+            UiEffect::SearchRemote(term) => {
+                spawn_remote_search(service, term, async_tx);
+                mutated = true;
+            }
             UiEffect::InboxWrite(write) => {
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
@@ -252,6 +260,9 @@ pub fn apply_async_result(
     msg: AsyncResult,
 ) {
     match msg {
+        AsyncResult::RemoteSearchLoaded { term, result } => {
+            state.complete_server_search(term, result);
+        }
         AsyncResult::SyncCompleted { task_id, result } => {
             apply_sync_result(state, &task_id, result);
         }

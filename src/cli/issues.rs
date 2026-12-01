@@ -6,13 +6,58 @@ use serde_json::json;
 
 use super::{
     args::{IssueCreateArgs, IssueListArgs, IssueMoveArgs, IssueUpdateArgs, IssuesAction},
-    format::{print_comment, print_issue_detail, print_issues, print_json, OutputOptions},
+    format::{
+        print_comment, print_issue_detail, print_issues, print_json, print_projects, OutputOptions,
+    },
+    format_extra::print_documents,
     issue_extras as extras,
 };
 use crate::{
     models::CodedError,
-    service::{CreateIssueRequest, IssueListQuery, LinearService, UpdateIssueRequest},
+    service::{
+        search::SearchScope, CreateIssueRequest, IssueListQuery, LinearService, UpdateIssueRequest,
+    },
 };
+
+pub async fn handle_remote_search(
+    service: &LinearService,
+    query: &str,
+    scope: SearchScope,
+    limit: usize,
+    out: OutputOptions,
+) -> Result<()> {
+    let results = service.search_remote(query, scope, limit).await?;
+    let count = results.issues.len() + results.projects.len() + results.documents.len();
+    if out.json {
+        return print_json(&json!({
+            "ok": true,
+            "query": query,
+            "count": count,
+            "issues": results.issues,
+            "projects": results.projects,
+            "documents": results.documents,
+        }));
+    }
+    if count == 0 {
+        println!("No matches found.");
+    }
+    if !results.issues.is_empty() {
+        println!("Issues");
+        for issue in results.issues {
+            let archived = if issue.archived { " [archived]" } else { "" };
+            println!("{:<12} {}{archived}", issue.identifier, issue.title);
+        }
+    }
+    if !results.projects.is_empty() {
+        println!("Projects");
+        print_projects(&results.projects);
+    }
+    if !results.documents.is_empty() {
+        println!("Documents");
+        print_documents(&results.documents);
+    }
+    Ok(())
+}
 
 /// Dispatches `linear issues <subcommand>`.
 pub async fn handle_issues(

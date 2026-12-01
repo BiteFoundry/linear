@@ -103,6 +103,25 @@ impl Storage {
         limit: usize,
     ) -> Result<Vec<DocumentSearchHit>> {
         let query = raw_query.trim();
+        Ok(self
+            .find_documents(query, limit)?
+            .into_iter()
+            .map(|mut document| {
+                let content = document.content.take().unwrap_or_default();
+                DocumentSearchHit {
+                    snippet: build_contextual_snippet(&content, query, SNIPPET_MAX_CHARS),
+                    document,
+                }
+            })
+            .collect())
+    }
+
+    pub(crate) fn find_documents(
+        &self,
+        raw_query: &str,
+        limit: usize,
+    ) -> Result<Vec<LinearDocument>> {
+        let query = raw_query.trim();
         if query.is_empty() {
             return Ok(Vec::new());
         }
@@ -128,15 +147,6 @@ impl Storage {
         let documents = stmt
             .query_map(params_from_iter(vals), map_document_row)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(documents
-            .into_iter()
-            .map(|mut document| {
-                let content = document.content.take().unwrap_or_default();
-                DocumentSearchHit {
-                    snippet: build_contextual_snippet(&content, query, SNIPPET_MAX_CHARS),
-                    document,
-                }
-            })
-            .collect())
+        Ok(documents)
     }
 }
