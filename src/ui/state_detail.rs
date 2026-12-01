@@ -13,6 +13,7 @@ use crate::{
         CommentModal, CommentTarget, DetailRequest, FocusPane, IssueExtras, NavItem, OverlayState,
         PickerKind, PromptKind, PromptModal, TuiState, UiEffect, ViewMode,
     },
+    ui::state_views::SavedViews,
 };
 
 /// Reactions offered by the picker: the emoji sent to Linear and the shortcode it stores.
@@ -33,18 +34,23 @@ const RELATION_KINDS: [IssueRelationKind; 4] = [
     IssueRelationKind::DuplicateOf,
 ];
 
-/// Comments and extras of a set of issues, keyed by issue id.
+/// What the cache holds beside the issues themselves: their comments and extras, keyed by
+/// issue id, and the saved views.
 #[derive(Debug, Default)]
 pub struct CachedDetails {
     pub comments: HashMap<String, Vec<LinearComment>>,
     pub extras: HashMap<String, IssueExtras>,
+    pub views: SavedViews,
 }
 
 impl CachedDetails {
     /// Reads what the cache holds for `issues`; issues it holds nothing for are left out.
     #[must_use]
     pub fn load(storage: &Storage, issues: &[LinearIssue]) -> Self {
-        let mut out = Self::default();
+        let mut out = Self {
+            views: SavedViews::load(storage),
+            ..Self::default()
+        };
         for issue in issues {
             let Ok(Some(detail)) = storage.get_issue_detail(&issue.id) else {
                 continue;

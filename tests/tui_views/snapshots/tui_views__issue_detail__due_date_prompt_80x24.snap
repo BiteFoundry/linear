@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage         2│ ▂ ◐ ENG-3  Add trigram FTS5…│ personal keys             ││
 │ ⟳ Active Cycle  15│ ▂ ● ENG-4  Parse X-RateLimi…│ ──────────────────────────││
 │┃☰  All Issues   20│ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
-│─ TEAMS ───────────│ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
-│ ■ ENG · ╭ Due date · ENG-1 ────────────────────────────────────────╮        ││
-│ ■ DES · │ YYYY-MM-DD, or empty to clear                            │ — Offli││
-│─ PROJECT│                                                          │SQLite S││
-│ ◆ Offlin│ 2026-12▏                                                 │y  #bug  │
-│ ◆ Kanban│                                                          │         │
-│ ◆ AI Age│ Enter Save · Esc Cancel                                  │         │
-│         ╰──────────────────────────────────────────────────────────╯──────── │
-│                   │ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
-│                   │ ▂ ◐ DES-1  Design 3-pane Li…│                            │
-│                   │ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
+│─ SAVED VIEWS ─────│ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
+│ ◇ Bugs  ╭ Due date · ENG-1 ────────────────────────────────────────╮        ││
+│ ◇ My iss│ YYYY-MM-DD, or empty to clear                            │ — Offli││
+│ ◇ Urgent│                                                          │SQLite S││
+│─ TEAMS ─│ 2026-12▏                                                 │y  #bug  │
+│ ■ ENG · │                                                          │         │
+│ ■ DES · │ Enter Save · Esc Cancel                                  │         │
+│─ PROJECT╰──────────────────────────────────────────────────────────╯──────── │
+│ ◆ Offline SQLi… 10│ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
+│ ◆ Kanban Board … 6│ ▂ ◐ DES-1  Design 3-pane Li…│                            │
+│ ◆ AI Agent MCP … 4│ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
 │                   │ ▪ ◐ DES-3  Create `linear-d…│ lin_api_... with HTTP 401. │
 │                   │ ▂ ○ DES-4  Wire Ctrl+K comm…│                            │
 │                   │ ▂ ◈ DES-5  Zero-CPU idle lo…│ Fix                        │

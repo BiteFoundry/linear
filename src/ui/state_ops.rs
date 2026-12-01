@@ -16,7 +16,9 @@ pub const BOARD_COLUMNS: &[(&str, WorkflowStateType)] = &[
 ];
 
 impl TuiState {
+    /// Rebuilds the Left Rail, keeping the selection on the entry it was on.
     pub fn rebuild_nav_items(&mut self) {
+        let active = self.active_nav().clone();
         let mut items = vec![
             NavItem::Inbox,
             NavItem::MyIssues,
@@ -24,6 +26,12 @@ impl TuiState {
             NavItem::ActiveCycle,
             NavItem::AllIssues,
         ];
+        for view in &self.saved_views.views {
+            items.push(NavItem::SavedView {
+                id: view.id.clone(),
+                name: view.name.clone(),
+            });
+        }
         for team in &self.teams {
             items.push(NavItem::Team {
                 id: team.id.clone(),
@@ -38,7 +46,9 @@ impl TuiState {
             });
         }
         self.nav_items = items;
-        if self.selected_nav >= self.nav_items.len() {
+        if let Some(idx) = self.nav_items.iter().position(|item| *item == active) {
+            self.selected_nav = idx;
+        } else if self.selected_nav >= self.nav_items.len() {
             self.selected_nav = self.nav_items.len().saturating_sub(1);
         }
     }
@@ -78,6 +88,7 @@ impl TuiState {
                 self.cycles.iter().any(|c| c.is_active && c.id == cid)
             }
             NavItem::AllIssues => true,
+            NavItem::SavedView { id, .. } => self.saved_views.lists(id, &issue.id),
             NavItem::Team { id, .. } => issue.team_id == *id,
             NavItem::Project { id, .. } => issue.project_id.as_deref() == Some(id.as_str()),
         }

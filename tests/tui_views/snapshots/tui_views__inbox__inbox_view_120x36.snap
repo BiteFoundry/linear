@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage             2│ ● DES-4    Wire Ctrl+K command palette with…  Mention│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│   ENG-3    Add trigram FTS5 index wi…  Status changed│ Status    Done                       ││
 │ ☰  All Issues       20│   Project  Offline SQLite Sync         Update created│ Priority  ▲ Urgent                   ││
-│─ TEAMS ───────────────│                                                      │ Assignee  Alex Kim                   ││
-│ ■ ENG · Backend & … 14│                                                      │ Cycle     Cycle 14 — Offline Engine  ││
-│ ■ DES · Design Syst… 6│                                                      │ Project   Offline SQLite Sync        ││
-│─ PROJECTS ────────────│                                                      │ Labels    #security  #bug            ││
-│ ◆ Offline SQLite S… 10│                                                      │ Estimate  2 pts                      ││
-│ ◆ Kanban Board & Dr… 6│                                                      │ Reactions :tada: 1                   ││
-│ ◆ AI Agent MCP Suite 4│                                                      │ ─────────────────────────────────────││
-│                       │                                                      │ Problem                              ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Linear rejects Bearer lin_api_...    ││
-│                       │                                                      │ with HTTP 401.                       ││
+│─ SAVED VIEWS ─────────│                                                      │ Assignee  Alex Kim                   ││
+│ ◇ Bugs               2│                                                      │ Cycle     Cycle 14 — Offline Engine  ││
+│ ◇ My issues          5│                                                      │ Project   Offline SQLite Sync        ││
+│ ◇ Urgent             4│                                                      │ Labels    #security  #bug            ││
+│─ TEAMS ───────────────│                                                      │ Estimate  2 pts                      ││
+│ ■ ENG · Backend & … 14│                                                      │ Reactions :tada: 1                   ││
+│ ■ DES · Design Syst… 6│                                                      │ ─────────────────────────────────────││
+│─ PROJECTS ────────────│                                                      │ Problem                              ││
+│ ◆ Offline SQLite S… 10│                                                      │                                      ││
+│ ◆ Kanban Board & Dr… 6│                                                      │ Linear rejects Bearer lin_api_...    ││
+│ ◆ AI Agent MCP Suite 4│                                                      │ with HTTP 401.                       ││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Fix                                  ││
 │                       │                                                      │                                      ││

@@ -9,6 +9,10 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage         2│ ● DES-4    Wire Ctrl+K comm…│                            │
 │ ⟳ Active Cycle  15│   ENG-3    Add trigram FTS5…│                            │
 │ ☰  All Issues   20│▸  Project  Offline SQLite S…│                            │
+│─ SAVED VIEWS ─────│                             │                            │
+│ ◇ Bugs           2│                             │                            │
+│ ◇ My issues      5│                             │                            │
+│ ◇ Urgent         4│                             │                            │
 │─ TEAMS ───────────│                             │                            │
 │ ■ ENG · Backen… 14│                             │                            │
 │ ■ DES · Design … 6│                             │                            │
@@ -16,10 +20,6 @@ expression: buffer_to_text(&buf)
 │ ◆ Offline SQLi… 10│                             │                            │
 │ ◆ Kanban Board … 6│                             │                            │
 │ ◆ AI Agent MCP … 4│                             │                            │
-│                   │                             │                            │
-│                   │                             │                            │
-│                   │                             │                            │
-│                   │                             │                            │
 │                   │                             │                            │
 │                   │                             │                            │
 │                   │                             │                            │

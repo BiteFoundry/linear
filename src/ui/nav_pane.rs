@@ -1,4 +1,5 @@
-//! Left Rail navigation pane (`Inbox`, `My Issues`, `Triage`, `Active Cycle`, `All Issues`, `Teams`, `Projects`).
+//! Left Rail navigation pane (`Inbox`, `My Issues`, `Triage`, `Active Cycle`, `All Issues`,
+//! `Saved Views`, `Teams`, `Projects`).
 
 use bitefoundry_tui_chrome::{
     render_section_header, selection_offset, truncate_width, ASCII_ICONS,
@@ -79,12 +80,17 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
 }
 
 fn build_rail_lines(items: &[NavItem]) -> Vec<RailLine> {
-    let mut rows = Vec::with_capacity(items.len() + 3);
+    let mut rows = Vec::with_capacity(items.len() + 4);
     rows.push(RailLine::Header("VIEWS"));
+    let mut added_views = false;
     let mut added_teams = false;
     let mut added_projects = false;
     for (idx, item) in items.iter().enumerate() {
         match item {
+            NavItem::SavedView { .. } if !added_views => {
+                added_views = true;
+                rows.push(RailLine::Header("SAVED VIEWS"));
+            }
             NavItem::Team { .. } if !added_teams => {
                 added_teams = true;
                 rows.push(RailLine::Header("TEAMS"));
@@ -165,6 +171,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
             NavItem::Triage => "!",
             NavItem::ActiveCycle => "*",
             NavItem::AllIssues => "#",
+            NavItem::SavedView { .. } => "V",
             NavItem::Team { .. } => "T",
             NavItem::Project { .. } => "P",
         };
@@ -175,6 +182,7 @@ fn nav_glyph(item: &NavItem, ascii: bool) -> &'static str {
         NavItem::Triage => "◈",
         NavItem::ActiveCycle => "⟳",
         NavItem::AllIssues => "☰",
+        NavItem::SavedView { .. } => "◇",
         NavItem::Team { .. } => "■",
         NavItem::Project { .. } => "◆",
     }

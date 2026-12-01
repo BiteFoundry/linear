@@ -3,7 +3,7 @@
 use anyhow::Result;
 
 use crate::{
-    models::{CustomView, LinearDocument, LinearInitiative, ProjectHealth},
+    models::{CustomView, LinearDocument, LinearInitiative, LinearIssue, ProjectHealth},
     storage::Storage,
 };
 
@@ -47,6 +47,21 @@ pub(super) fn seed_demo_knowledge(storage: &Storage) -> Result<()> {
     storage.upsert_documents(&demo_documents())?;
     storage.replace_initiatives(&demo_initiatives())?;
     storage.replace_custom_views(&demo_custom_views())?;
+    // What each demo view lists, as `LinearService::get_view_issues` answers for it.
+    let issues = super::demo_issues();
+    type Lists = fn(&LinearIssue) -> bool;
+    let lists: [(&str, Lists); 3] = [
+        ("view-mine", |i| {
+            i.assignee_id.as_deref() == Some("usr-alex")
+        }),
+        ("view-urgent", |i| i.priority == 1),
+        ("view-bugs", |i| i.label_names.iter().any(|l| l == "bug")),
+    ];
+    for (view_id, lists_issue) in lists {
+        let listed = issues.iter().filter(|i| !i.archived && lists_issue(i));
+        let ids: Vec<&str> = listed.map(|i| i.id.as_str()).collect();
+        storage.store_view_issues(view_id, &ids)?;
+    }
     Ok(())
 }
 

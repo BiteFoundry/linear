@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │┃◈ Triage             2│                                                      │ ───────────────────────────────────── │
 │ ⟳ Active Cycle      15│                                                      │ Status    Triage                      │
 │ ☰  All Issues       20│                                                      │ Priority  ▲ Urgent                    │
-│─ TEAMS ───────────────│                                                      │ Assignee  Unassigned                  │
-│ ■ ENG · Backend & … 14│                                                      │ Project   Offline SQLite Sync         │
-│ ■ DES · Design Syst… 6│                                                      │ Labels    #bug  #perf                 │
-│─ PROJECTS ────────────│                                                      │ ───────────────────────────────────── │
-│ ◆ Offline SQLite S… 10│                                                      │ Triage report: initial sync on large  │
-│ ◆ Kanban Board & Dr… 6│                                                      │ workspaces hits 30s timeout if first: │
-│ ◆ AI Agent MCP Suite 4│                                                      │ 250 includes deeply nested comments.  │
-│                       │                                                      │                                       │
-│                       │                                                      │ Comments (0)  [m: add · M: more]      │
-│                       │                                                      │   No comments yet.                    │
-│                       │                                                      │                                       │
+│─ SAVED VIEWS ─────────│                                                      │ Assignee  Unassigned                  │
+│ ◇ Bugs               2│                                                      │ Project   Offline SQLite Sync         │
+│ ◇ My issues          5│                                                      │ Labels    #bug  #perf                 │
+│ ◇ Urgent             4│                                                      │ ───────────────────────────────────── │
+│─ TEAMS ───────────────│                                                      │ Triage report: initial sync on large  │
+│ ■ ENG · Backend & … 14│                                                      │ workspaces hits 30s timeout if first: │
+│ ■ DES · Design Syst… 6│                                                      │ 250 includes deeply nested comments.  │
+│─ PROJECTS ────────────│                                                      │                                       │
+│ ◆ Offline SQLite S… 10│                                                      │ Comments (0)  [m: add · M: more]      │
+│ ◆ Kanban Board & Dr… 6│                                                      │   No comments yet.                    │
+│ ◆ AI Agent MCP Suite 4│                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │

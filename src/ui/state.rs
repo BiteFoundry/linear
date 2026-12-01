@@ -26,6 +26,7 @@ use crate::{
         filter_bar::{FilterDim, ViewOptions},
         hitmap::{DividerId, LinearHitMap, ScrollbarId},
         registry::LinearActionId,
+        state_views::SavedViews,
         theme::LinearPalette,
     },
 };
@@ -74,6 +75,11 @@ pub enum NavItem {
     Triage,
     ActiveCycle,
     AllIssues,
+    /// A custom view saved in Linear; see `state_views.rs`.
+    SavedView {
+        id: String,
+        name: String,
+    },
     Team {
         id: String,
         key: String,
@@ -94,7 +100,7 @@ impl NavItem {
             Self::ActiveCycle => "Active Cycle".to_string(),
             Self::AllIssues => "All Issues".to_string(),
             Self::Team { key, name, .. } => format!("{key} · {name}"),
-            Self::Project { name, .. } => name.clone(),
+            Self::SavedView { name, .. } | Self::Project { name, .. } => name.clone(),
         }
     }
 }
@@ -425,6 +431,10 @@ pub enum UiEffect {
     SubmitApiKeyLogin(String),
     StartBrowserLogin,
     InboxWrite(InboxWrite),
+    /// Ask Linear which issues a saved view lists now.
+    LoadView {
+        view_id: String,
+    },
     Detail {
         issue_id: String,
         request: DetailRequest,
@@ -488,6 +498,7 @@ pub struct TuiState {
     pub issues: Vec<LinearIssue>,
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
     pub extras_by_issue: HashMap<String, IssueExtras>,
+    pub saved_views: SavedViews,
     /// Inbox notifications that are not snoozed, newest first.
     pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
@@ -609,8 +620,10 @@ impl TuiState {
         self.pending_effects.push(effect);
     }
 
-    /// Drains all pending side effects.
+    /// Drains all pending side effects, first queueing the fetch a newly selected saved view
+    /// needs: the Left Rail selection changes in too many places to hook each one.
     pub fn take_effects(&mut self) -> Vec<UiEffect> {
+        self.request_active_view();
         std::mem::take(&mut self.pending_effects)
     }
 
