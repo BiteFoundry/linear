@@ -6,8 +6,8 @@ use rusqlite::{params, OptionalExtension, TransactionBehavior};
 
 use super::{projects::upsert_project_conn, Storage};
 use crate::models::{
-    LinearCycle, LinearLabel, LinearTeam, LinearUser, WorkflowState, WorkflowStateType,
-    WorkspaceMetadata,
+    EstimationType, LinearCycle, LinearLabel, LinearTeam, LinearUser, WorkflowState,
+    WorkflowStateType, WorkspaceMetadata,
 };
 
 impl Storage {
@@ -20,16 +20,36 @@ impl Storage {
 
         {
             let mut stmt = tx.prepare_cached(
-                "INSERT INTO teams (id, key, name, description, color)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
+                "INSERT INTO teams (id, key, name, description, color, cycles_enabled,
+                    triage_enabled, issue_estimation_type, issue_estimation_allow_zero,
+                    issue_estimation_extended, default_issue_state_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
                  ON CONFLICT(id) DO UPDATE SET
                    key = excluded.key,
                    name = excluded.name,
                    description = excluded.description,
-                   color = excluded.color",
+                   color = excluded.color,
+                   cycles_enabled = excluded.cycles_enabled,
+                   triage_enabled = excluded.triage_enabled,
+                   issue_estimation_type = excluded.issue_estimation_type,
+                   issue_estimation_allow_zero = excluded.issue_estimation_allow_zero,
+                   issue_estimation_extended = excluded.issue_estimation_extended,
+                   default_issue_state_id = excluded.default_issue_state_id",
             )?;
             for t in &meta.teams {
-                stmt.execute(params![t.id, t.key, t.name, t.description, t.color])?;
+                stmt.execute(params![
+                    t.id,
+                    t.key,
+                    t.name,
+                    t.description,
+                    t.color,
+                    t.cycles_enabled,
+                    t.triage_enabled,
+                    t.estimation_type.as_str(),
+                    t.estimation_allow_zero,
+                    t.estimation_extended,
+                    t.default_issue_state_id
+                ])?;
             }
         }
 
@@ -130,7 +150,9 @@ impl Storage {
     pub fn list_teams(&self) -> Result<Vec<LinearTeam>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(
-            "SELECT id, key, name, description, color FROM teams ORDER BY key ASC",
+            "SELECT id, key, name, description, color, cycles_enabled, triage_enabled,
+                issue_estimation_type, issue_estimation_allow_zero, issue_estimation_extended,
+                default_issue_state_id FROM teams ORDER BY key ASC",
         )?;
         let rows = stmt.query_map([], |row| {
             Ok(LinearTeam {
@@ -139,6 +161,12 @@ impl Storage {
                 name: row.get(2)?,
                 description: row.get(3)?,
                 color: row.get(4)?,
+                cycles_enabled: row.get(5)?,
+                triage_enabled: row.get(6)?,
+                estimation_type: EstimationType::from_wire(row.get_ref(7)?.as_str()?),
+                estimation_allow_zero: row.get(8)?,
+                estimation_extended: row.get(9)?,
+                default_issue_state_id: row.get(10)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -192,6 +220,16 @@ impl Storage {
             }
         }
         Ok(out)
+    }
+
+    pub(crate) fn upsert_label(&self, label: &LinearLabel) -> Result<()> {
+        self.pool.write_conn().execute(
+            "INSERT INTO labels (id, name, color, team_id) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(id) DO UPDATE SET name = excluded.name, color = excluded.color,
+                 team_id = excluded.team_id",
+            params![label.id, label.name, label.color, label.team_id],
+        )?;
+        Ok(())
     }
 
     pub fn list_labels(&self, team_id: Option<&str>) -> Result<Vec<LinearLabel>> {

@@ -14,6 +14,7 @@ mod extras;
 mod inbox;
 mod knowledge;
 mod projects;
+pub(crate) mod v03;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -124,6 +125,12 @@ fn demo_teams() -> Vec<LinearTeam> {
             name: "Backend & Core".into(),
             description: Some("GraphQL sync, SQLite FTS5, daemon IPC, and MCP tools".into()),
             color: Some("#5E6AD2".into()),
+            cycles_enabled: true,
+            triage_enabled: true,
+            estimation_type: crate::models::EstimationType::Fibonacci,
+            estimation_allow_zero: true,
+            estimation_extended: false,
+            default_issue_state_id: Some("st-eng-backlog".into()),
         },
         LinearTeam {
             id: "team-des".into(),
@@ -131,6 +138,12 @@ fn demo_teams() -> Vec<LinearTeam> {
             name: "Design Systems".into(),
             description: Some("TUI Kanban layout, themes, keyboard UX, and icons".into()),
             color: Some("#E5484D".into()),
+            cycles_enabled: true,
+            triage_enabled: true,
+            estimation_type: crate::models::EstimationType::TShirt,
+            estimation_allow_zero: false,
+            estimation_extended: false,
+            default_issue_state_id: Some("st-des-backlog".into()),
         },
     ]
 }
@@ -480,6 +493,13 @@ fn build_issue(s: &DemoIssueSpec) -> LinearIssue {
         due_date: None,
         branch_name: Some(format!("demo/{}", s.identifier.to_ascii_lowercase())),
         sort_order: 0.0,
+        creator_id: Some("usr-alex".into()),
+        creator_name: Some("Alex Kim".into()),
+        project_milestone_id: None,
+        project_milestone_name: None,
+        snoozed_until_at: None,
+        subscriber_ids: Vec::new(),
+        subscriber_names: Vec::new(),
     }
 }
 

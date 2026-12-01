@@ -117,6 +117,11 @@ pub(crate) struct WireIssue {
     pub branch_name: Option<String>,
     #[serde(default)]
     pub sort_order: f64,
+    pub creator: Option<WireIssueUserRef>,
+    pub project_milestone: Option<WireIssueProjectRef>,
+    pub snoozed_until_at: Option<String>,
+    pub subscribers: Option<NodeConnection<WireIssueUserRef>>,
+    pub trashed: Option<bool>,
 }
 
 impl From<WireIssue> for LinearIssue {
@@ -172,6 +177,20 @@ impl From<WireIssue> for LinearIssue {
             None => (Vec::new(), Vec::new()),
         };
 
+        let (subscriber_ids, subscriber_names) = raw
+            .subscribers
+            .into_iter()
+            .flat_map(|conn| conn.nodes)
+            .map(|user| (user.id, user.display_name.unwrap_or(user.name)))
+            .unzip();
+        let (creator_id, creator_name) = raw
+            .creator
+            .map(|user| (Some(user.id), Some(user.display_name.unwrap_or(user.name))))
+            .unwrap_or_default();
+        let (project_milestone_id, project_milestone_name) = raw
+            .project_milestone
+            .map(|milestone| (Some(milestone.id), Some(milestone.name)))
+            .unwrap_or_default();
         Self {
             id: raw.id,
             identifier: raw.identifier,
@@ -195,12 +214,19 @@ impl From<WireIssue> for LinearIssue {
             label_ids,
             label_names,
             url: raw.url,
-            archived: raw.archived_at.is_some(),
+            archived: raw.archived_at.is_some() || raw.trashed.unwrap_or(false),
             created_at: raw.created_at,
             updated_at: raw.updated_at,
             due_date: raw.due_date,
             branch_name: raw.branch_name.filter(|b| !b.trim().is_empty()),
             sort_order: raw.sort_order,
+            creator_id,
+            creator_name,
+            project_milestone_id,
+            project_milestone_name,
+            snoozed_until_at: raw.snoozed_until_at,
+            subscriber_ids,
+            subscriber_names,
         }
     }
 }
@@ -377,4 +403,5 @@ pub(crate) struct IssueUnarchiveData {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IssueArchivePayload {
     pub success: bool,
+    pub entity: Option<WireIssue>,
 }

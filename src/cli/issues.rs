@@ -208,6 +208,7 @@ async fn cmd_update(
         labels: args.labels,
         estimate: args.estimate,
         due_date: args.due,
+        ..Default::default()
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {

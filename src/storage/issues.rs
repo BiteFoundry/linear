@@ -18,12 +18,18 @@ pub(crate) const ISSUE_SELECT_COLS: &str = "
     assignee_id, assignee_name, cycle_id, cycle_name,
     project_id, project_name, parent_id, parent_identifier,
     label_ids_json, label_names_json, url, archived,
-    created_at, updated_at, due_date, branch_name, sort_order
+    created_at, updated_at, due_date, branch_name, sort_order,
+    creator_id, creator_name, project_milestone_id, project_milestone_name, snoozed_until_at,
+    subscriber_ids_json, subscriber_names_json
 ";
 
 impl Storage {
     /// Atomically upserts a batch of issues and refreshes their `issues_fts` index rows.
     pub fn upsert_issues_batch(&self, issues: &[LinearIssue]) -> Result<usize> {
+        self.upsert_issues(issues, false)
+    }
+
+    pub(super) fn upsert_issues(&self, issues: &[LinearIssue], subscribers: bool) -> Result<usize> {
         if issues.is_empty() {
             return Ok(0);
         }
@@ -40,14 +46,16 @@ impl Storage {
                     assignee_id, assignee_name, cycle_id, cycle_name,
                     project_id, project_name, parent_id, parent_identifier,
                     label_ids_json, label_names_json, url, archived,
-                    created_at, updated_at, due_date, branch_name, sort_order
+                    created_at, updated_at, due_date, branch_name, sort_order,
+                    creator_id, creator_name, project_milestone_id, project_milestone_name,
+                    snoozed_until_at, subscriber_ids_json, subscriber_names_json
                 ) VALUES (
                     ?1, ?2, ?3, ?4, ?5, ?6, ?7,
                     ?8, ?9, ?10, ?11, ?12,
                     ?13, ?14, ?15, ?16,
                     ?17, ?18, ?19, ?20,
                     ?21, ?22, ?23, ?24,
-                    ?25, ?26, ?27, ?28, ?29
+                    ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36
                 )
                 ON CONFLICT(id) DO UPDATE SET
                     identifier = excluded.identifier,
@@ -77,7 +85,14 @@ impl Storage {
                     updated_at = excluded.updated_at,
                     due_date = excluded.due_date,
                     branch_name = excluded.branch_name,
-                    sort_order = excluded.sort_order",
+                    sort_order = excluded.sort_order,
+                    creator_id = excluded.creator_id,
+                    creator_name = excluded.creator_name,
+                    project_milestone_id = excluded.project_milestone_id,
+                    project_milestone_name = excluded.project_milestone_name,
+                    snoozed_until_at = excluded.snoozed_until_at,
+                    subscriber_ids_json = CASE WHEN ?37 THEN excluded.subscriber_ids_json ELSE issues.subscriber_ids_json END,
+                    subscriber_names_json = CASE WHEN ?37 THEN excluded.subscriber_names_json ELSE issues.subscriber_names_json END",
             )?;
 
             for issue in issues {
@@ -115,6 +130,14 @@ impl Storage {
                     issue.due_date,
                     issue.branch_name,
                     issue.sort_order,
+                    issue.creator_id,
+                    issue.creator_name,
+                    issue.project_milestone_id,
+                    issue.project_milestone_name,
+                    issue.snoozed_until_at,
+                    serde_json::to_string(&issue.subscriber_ids)?,
+                    serde_json::to_string(&issue.subscriber_names)?,
+                    subscribers,
                 ])?;
                 refresh_issue_fts(&tx, issue)?;
             }
@@ -255,6 +278,11 @@ impl Storage {
         Ok(usize::try_from(count).unwrap_or(0))
     }
 
+    pub(crate) fn upsert_issue_with_subscribers(&self, issue: &LinearIssue) -> Result<()> {
+        self.upsert_issues(std::slice::from_ref(issue), true)?;
+        Ok(())
+    }
+
     /// Sets the archived flag of a cached issue; returns whether a row matched.
     pub fn set_issue_archived(&self, id_or_identifier: &str, archived: bool) -> Result<bool> {
         let mut conn = self.pool.write_conn();
@@ -305,6 +333,13 @@ pub(crate) fn map_issue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearI
         due_date: row.get(25)?,
         branch_name: row.get(26)?,
         sort_order: row.get(27)?,
+        creator_id: row.get(28)?,
+        creator_name: row.get(29)?,
+        project_milestone_id: row.get(30)?,
+        project_milestone_name: row.get(31)?,
+        snoozed_until_at: row.get(32)?,
+        subscriber_ids: serde_json::from_str(row.get_ref(33)?.as_str()?).unwrap_or_default(),
+        subscriber_names: serde_json::from_str(row.get_ref(34)?.as_str()?).unwrap_or_default(),
     })
 }
 

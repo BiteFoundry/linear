@@ -32,6 +32,10 @@ impl Storage {
         upsert_notification_conn(&self.pool.write_conn(), notification)
     }
 
+    pub(crate) fn insert_notification(&self, notification: &LinearNotification) -> Result<()> {
+        self.upsert_notification(notification)
+    }
+
     /// Lists cached notifications, newest first. Entries snoozed past `now` (RFC 3339 UTC)
     /// are left out unless `include_snoozed` is set.
     pub fn list_notifications(

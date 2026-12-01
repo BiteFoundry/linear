@@ -8,6 +8,7 @@ pub mod documents;
 pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;
+pub mod issue_ops;
 pub mod projects;
 pub mod reads;
 pub mod resolve;
@@ -87,6 +88,9 @@ pub struct UpdateIssueRequest {
     pub estimate: Option<f64>,
     /// Due date as `YYYY-MM-DD`, or `none` to clear it.
     pub due_date: Option<String>,
+    pub milestone: Option<String>,
+    pub team: Option<String>,
+    pub clear_estimate: bool,
 }
 
 impl UpdateIssueRequest {
@@ -102,6 +106,9 @@ impl UpdateIssueRequest {
             && self.labels.is_none()
             && self.estimate.is_none()
             && self.due_date.is_none()
+            && self.milestone.is_none()
+            && self.team.is_none()
+            && !self.clear_estimate
     }
 }
 

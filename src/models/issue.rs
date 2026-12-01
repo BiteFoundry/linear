@@ -45,9 +45,33 @@ pub struct LinearIssue {
     /// Manual ordering position within Linear lists and boards.
     #[serde(default)]
     pub sort_order: f64,
+    pub creator_id: Option<String>,
+    pub creator_name: Option<String>,
+    pub project_milestone_id: Option<String>,
+    pub project_milestone_name: Option<String>,
+    pub snoozed_until_at: Option<String>,
+    #[serde(default)]
+    pub subscriber_ids: Vec<String>,
+    #[serde(default)]
+    pub subscriber_names: Vec<String>,
 }
 
 impl LinearIssue {
+    pub(crate) fn set_label(&mut self, label: &super::workspace::LinearLabel, add: bool) -> bool {
+        match (add, self.label_ids.iter().position(|id| id == &label.id)) {
+            (true, None) => {
+                self.label_ids.push(label.id.clone());
+                self.label_names.push(label.name.clone());
+            }
+            (false, Some(index)) => {
+                self.label_ids.remove(index);
+                self.label_names.remove(index);
+            }
+            _ => return false,
+        }
+        true
+    }
+
     /// Human-readable Linear priority label.
     pub const fn priority_label(&self) -> &'static str {
         priority_label(self.priority)
@@ -174,4 +198,9 @@ pub struct UpdateIssueInput {
     pub label_ids: Option<Vec<String>>,
     /// Due date as `YYYY-MM-DD`; an empty string clears it.
     pub due_date: Option<String>,
+    pub project_milestone_id: Option<String>,
+    pub team_id: Option<String>,
+    pub snoozed_until_at: Option<String>,
+    #[serde(default)]
+    pub clear_estimate: bool,
 }

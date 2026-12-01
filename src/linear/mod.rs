@@ -3,6 +3,7 @@ pub mod documents;
 pub mod inbox;
 pub mod initiatives;
 pub mod issue_extras;
+mod issue_ops;
 pub mod mutations;
 pub mod projects;
 pub mod queries;

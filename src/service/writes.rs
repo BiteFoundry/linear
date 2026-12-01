@@ -6,8 +6,8 @@ use anyhow::Result;
 use chrono::Utc;
 
 use super::{
-    issue_extras, resolve, ArchiveOutcome, CreateIssueRequest, LinearService, ServiceBackend,
-    UpdateIssueRequest,
+    issue_extras, issue_ops, resolve, ArchiveOutcome, CreateIssueRequest, LinearService,
+    ServiceBackend, UpdateIssueRequest,
 };
 use crate::models::{
     CodedError, CreateIssueInput, LinearComment, LinearCycle, LinearIssue, LinearProject,
@@ -201,6 +201,13 @@ impl LinearService {
             due_date: None,
             branch_name: Some(format!("demo/{}", identifier.to_ascii_lowercase())),
             sort_order: 0.0,
+            creator_id: Some(crate::demo::demo_viewer_context().viewer.id),
+            creator_name: Some(crate::demo::demo_viewer_context().viewer.display_name),
+            project_milestone_id: None,
+            project_milestone_name: None,
+            snoozed_until_at: None,
+            subscriber_ids: Vec::new(),
+            subscriber_names: Vec::new(),
         })
     }
 
@@ -221,20 +228,68 @@ impl LinearService {
         let due_date = resolve::parse_due_date(req.due_date.as_deref())?;
         self.ensure_metadata_ready().await?;
         let existing = self.get_issue(id_or_key).await?.issue;
-        let rel = self
-            .resolve_relations(&existing.team_id, RelationSpecs::of_update(req))
+        let team = req
+            .team
+            .as_deref()
+            .map(|spec| resolve::resolve_team(&self.storage, spec))
+            .transpose()?;
+        let team_id = team
+            .as_ref()
+            .map_or(existing.team_id.as_str(), |t| t.id.as_str());
+        let mut rel = self
+            .resolve_relations(team_id, RelationSpecs::of_update(req))
             .await?;
+        if let Some(team) = team.as_ref().filter(|t| t.id != existing.team_id) {
+            if rel.state.is_none() {
+                rel.state = issue_ops::moved_issue_state(&self.storage, &existing, team)?;
+            }
+        }
+        let milestone = match req.milestone.as_deref() {
+            Some(spec) => {
+                self.resolve_issue_milestone(
+                    rel.project
+                        .as_ref()
+                        .map(|p| p.id.as_str())
+                        .or(existing.project_id.as_deref()),
+                    spec,
+                )
+                .await?
+            }
+            None => None,
+        };
 
         match &self.backend {
-            ServiceBackend::Demo { .. } => {
-                let updated = apply_demo_patch(existing, req, rel, due_date);
+            ServiceBackend::Demo { seq } => {
+                let mut updated = apply_demo_patch(existing, req, rel, due_date);
+                if let Some(team) = team.filter(|t| t.id != updated.team_id) {
+                    if req.cycle.is_none() {
+                        updated.cycle_id = None;
+                        updated.cycle_name = None;
+                    }
+                    crate::demo::v03::move_team(
+                        &mut updated,
+                        team,
+                        seq.fetch_add(1, Ordering::Relaxed),
+                    );
+                }
+                if req.milestone.is_some() {
+                    updated.project_milestone_id = milestone.as_ref().map(|m| m.id.clone());
+                    updated.project_milestone_name = milestone.map(|m| m.name);
+                }
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
                 Ok(updated)
             }
             ServiceBackend::Live { client } => {
-                let input = update_input(req, rel, due_date);
-                let updated = client.update_issue(&existing.id, &input).await?;
+                let mut input = update_input(req, rel, due_date);
+                input.team_id = team.map(|t| t.id);
+                input.project_milestone_id = req
+                    .milestone
+                    .as_ref()
+                    .map(|_| milestone.map(|m| m.id).unwrap_or_default());
+                let mut updated = client.update_issue(&existing.id, &input).await?;
+                updated.subscriber_ids = existing.subscriber_ids;
+                updated.subscriber_names = existing.subscriber_names;
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
                 Ok(updated)
@@ -341,14 +396,24 @@ impl LinearService {
 impl LinearService {
     /// Restores an archived issue; Linear restores its sub-issues along with it.
     pub async fn unarchive_issue(&self, id_or_key: &str) -> Result<ArchiveOutcome> {
-        let issue = self.get_issue(id_or_key).await?.issue;
-        let restored = match &self.backend {
-            ServiceBackend::Demo { .. } => true,
-            ServiceBackend::Live { client } => client.unarchive_issue(&issue.id).await?,
+        let cached = self.storage.get_issue(id_or_key)?;
+        let id = cached.as_ref().map_or(id_or_key, |issue| issue.id.as_str());
+        let (restored, entity) = match &self.backend {
+            ServiceBackend::Demo { .. } => (true, None),
+            ServiceBackend::Live { client } => client.unarchive_issue_entity(id).await?,
         };
-        if restored {
-            self.storage.set_issue_archived(&issue.id, false)?;
-        }
+        let issue = if let Some(entity) = entity {
+            self.storage
+                .upsert_issues_batch(std::slice::from_ref(&entity))?;
+            entity
+        } else if let Some(issue) = cached {
+            if restored {
+                self.storage.set_issue_archived(&issue.id, false)?;
+            }
+            issue
+        } else {
+            self.get_issue(id).await?.issue
+        };
         Ok(ArchiveOutcome {
             id: issue.id,
             identifier: issue.identifier,
@@ -376,6 +441,8 @@ pub(super) fn update_input(
         parent_id: rel.parent.map(|p| p.id),
         label_ids: rel.labels.map(|(ids, _)| ids),
         due_date,
+        clear_estimate: req.clear_estimate,
+        ..Default::default()
     }
 }
 
@@ -398,8 +465,8 @@ pub(super) fn apply_demo_patch(
     if let Some(p) = req.priority {
         updated.priority = p;
     }
-    if let Some(est) = req.estimate {
-        updated.estimate = Some(est);
+    if req.clear_estimate || req.estimate.is_some() {
+        updated.estimate = req.estimate.filter(|_| !req.clear_estimate);
     }
     if let Some(st) = rel.state {
         updated.state_id = st.id;

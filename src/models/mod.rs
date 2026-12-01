@@ -20,7 +20,7 @@ pub use project::{
     ProjectDetail, ProjectHealth, ProjectInput, ProjectMilestone, ProjectStatus, ProjectUpdate,
 };
 pub use workspace::{
-    LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam, LinearUser,
-    LinearViewer, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+    EstimationType, LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam,
+    LinearUser, LinearViewer, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
     WorkspaceMetadata,
 };
