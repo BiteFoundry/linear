@@ -3,7 +3,10 @@
 use serde::Deserialize;
 
 use super::NodeConnection;
-use crate::models::{IssueDetail, LinearComment, LinearIssue, WorkflowStateType};
+use crate::{
+    linear::issue_extras::{WireAttachment, WireReaction, WireRelation},
+    models::{IssueDetail, IssueReaction, LinearComment, LinearIssue, WorkflowStateType},
+};
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -213,6 +216,17 @@ pub(crate) struct WireComment {
     pub created_at: String,
     #[serde(default)]
     pub updated_at: String,
+    #[serde(default)]
+    pub edited_at: Option<String>,
+    #[serde(default)]
+    pub parent: Option<WireNodeRef>,
+    #[serde(default)]
+    pub reactions: Vec<WireReaction>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireNodeRef {
+    pub id: String,
 }
 
 impl WireComment {
@@ -229,6 +243,8 @@ impl WireComment {
             user_name,
             created_at: self.created_at,
             updated_at: self.updated_at,
+            parent_id: self.parent.map(|p| p.id),
+            edited_at: self.edited_at,
         }
     }
 }
@@ -242,29 +258,64 @@ pub(crate) struct WireIssueDetail {
     pub comments: Option<NodeConnection<WireComment>>,
     #[serde(default)]
     pub children: Option<NodeConnection<WireIssue>>,
+    #[serde(default)]
+    pub reactions: Vec<WireReaction>,
+    #[serde(default)]
+    pub relations: Option<NodeConnection<WireRelation>>,
+    #[serde(default)]
+    pub inverse_relations: Option<NodeConnection<WireRelation>>,
+    #[serde(default)]
+    pub attachments: Option<NodeConnection<WireAttachment>>,
 }
 
 impl From<WireIssueDetail> for IssueDetail {
     fn from(raw: WireIssueDetail) -> Self {
         let issue: LinearIssue = raw.base.into();
         let issue_id = issue.id.clone();
-        let comments = raw
-            .comments
-            .map(|c| {
-                c.nodes
+        let mut reactions: Vec<IssueReaction> = raw
+            .reactions
+            .into_iter()
+            .map(|r| r.into_model(&issue_id, None))
+            .collect();
+        let mut comments = Vec::new();
+        for mut comment in raw.comments.map(|c| c.nodes).unwrap_or_default() {
+            let on_comment = std::mem::take(&mut comment.reactions);
+            reactions.extend(
+                on_comment
                     .into_iter()
-                    .map(|comment| comment.into_model(&issue_id))
-                    .collect()
-            })
-            .unwrap_or_default();
+                    .map(|r| r.into_model(&issue_id, Some(&comment.id))),
+            );
+            comments.push(comment.into_model(&issue_id));
+        }
         let sub_issues = raw
             .children
             .map(|c| c.nodes.into_iter().map(LinearIssue::from).collect())
             .unwrap_or_default();
+        let outgoing = raw.relations.map(|c| c.nodes).unwrap_or_default();
+        let incoming = raw.inverse_relations.map(|c| c.nodes).unwrap_or_default();
+        let relations = outgoing
+            .into_iter()
+            .filter_map(|r| r.into_model(&issue_id, true))
+            .chain(
+                incoming
+                    .into_iter()
+                    .filter_map(|r| r.into_model(&issue_id, false)),
+            )
+            .collect();
+        let attachments = raw
+            .attachments
+            .map(|c| c.nodes)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|a| a.into_model(&issue_id))
+            .collect();
         Self {
             issue,
             comments,
             sub_issues,
+            relations,
+            attachments,
+            reactions,
         }
     }
 }

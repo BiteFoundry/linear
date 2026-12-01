@@ -390,11 +390,7 @@ async fn run_issue_detail_step(
     match client.get_issue_detail(id_or_identifier).await {
         Ok(detail) => {
             breaker.record_success(&SyncLane::IssueDetail);
-            let _ = storage.upsert_issues_batch(std::slice::from_ref(&detail.issue));
-            if !detail.sub_issues.is_empty() {
-                let _ = storage.upsert_issues_batch(&detail.sub_issues);
-            }
-            let _ = storage.upsert_comments(&detail.issue.id, &detail.comments);
+            let _ = storage.store_issue_detail(&detail);
             let _ = event_tx.send(SyncEvent::IssueDetailRefreshed {
                 issue_id: detail.issue.id,
                 identifier: detail.issue.identifier,

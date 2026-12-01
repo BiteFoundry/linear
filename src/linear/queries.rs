@@ -158,7 +158,8 @@ query ListIssuesPage($first: Int!, $after: String) {{
     }
 }
 
-/// Fetches a single issue (by UUID or identifier like `ENG-123`) together with comments and sub-issues.
+/// Fetches a single issue (by UUID or identifier like `ENG-123`) together with its comments,
+/// sub-issues, relations, attachments, and reactions.
 pub fn build_issue_detail_query() -> String {
     format!(
         r#"
@@ -171,13 +172,26 @@ query IssueDetail($id: String!) {{
         body
         createdAt
         updatedAt
+        editedAt
+        parent {{ id }}
         user {{ id name displayName }}
+        reactions {{ id emoji user {{ id name displayName }} }}
       }}
     }}
     children(first: 100) {{
       nodes {{
         {ISSUE_FIELDS}
       }}
+    }}
+    reactions {{ id emoji user {{ id name displayName }} }}
+    relations(first: 50) {{
+      nodes {{ id type relatedIssue {{ id identifier title }} }}
+    }}
+    inverseRelations(first: 50) {{
+      nodes {{ id type issue {{ id identifier title }} }}
+    }}
+    attachments(first: 50) {{
+      nodes {{ id title subtitle url sourceType createdAt }}
     }}
   }}
 }}

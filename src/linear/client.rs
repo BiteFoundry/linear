@@ -203,17 +203,26 @@ impl LinearClient {
 
     /// Adds a Markdown comment to an issue via `commentCreate`.
     pub async fn add_comment(&self, issue_id: &str, body: &str) -> Result<LinearComment> {
+        self.create_comment(issue_id, None, body).await
+    }
+
+    /// Adds a comment, as a reply inside `parent_id`'s thread when one is given.
+    pub async fn create_comment(
+        &self,
+        issue_id: &str,
+        parent_id: Option<&str>,
+        body: &str,
+    ) -> Result<LinearComment> {
         if issue_id.trim().is_empty() || body.trim().is_empty() {
             return Err(
                 CodedError::invalid_argument("issue_id and comment body are required").into(),
             );
         }
-        let variables = json!({
-            "input": {
-                "issueId": issue_id.trim(),
-                "body": body,
-            }
-        });
+        let mut input = json!({ "issueId": issue_id.trim(), "body": body });
+        if let Some(parent_id) = parent_id {
+            input["parentId"] = json!(parent_id);
+        }
+        let variables = json!({ "input": input });
         let data: CommentCreateData = self
             .execute_graphql(MUTATION_COMMENT_CREATE, Some(variables))
             .await?;

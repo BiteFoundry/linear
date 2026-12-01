@@ -6,14 +6,12 @@ use anyhow::Result;
 use chrono::Utc;
 
 use super::{
-    resolve, ArchiveOutcome, CreateIssueRequest, LinearService, ServiceBackend, UpdateIssueRequest,
+    issue_extras, resolve, ArchiveOutcome, CreateIssueRequest, LinearService, ServiceBackend,
+    UpdateIssueRequest,
 };
-use crate::{
-    demo,
-    models::{
-        CodedError, CreateIssueInput, LinearComment, LinearCycle, LinearIssue, LinearProject,
-        LinearTeam, LinearUser, UpdateIssueInput, WorkflowState, WorkflowStateType,
-    },
+use crate::models::{
+    CodedError, CreateIssueInput, LinearComment, LinearCycle, LinearIssue, LinearProject,
+    LinearTeam, LinearUser, UpdateIssueInput, WorkflowState, WorkflowStateType,
 };
 
 struct RelationSpecs<'a> {
@@ -311,18 +309,7 @@ impl LinearService {
         let issue = self.get_issue(id_or_key).await?.issue;
         match &self.backend {
             ServiceBackend::Demo { seq } => {
-                let viewer = demo::demo_viewer_context().viewer;
-                let now = Utc::now().to_rfc3339();
-                let id = format!("cmt-demo-{}", seq.fetch_add(1, Ordering::Relaxed));
-                let comment = LinearComment {
-                    id,
-                    issue_id: issue.id.clone(),
-                    body: trimmed_body.to_string(),
-                    user_id: Some(viewer.id),
-                    user_name: Some(viewer.display_name),
-                    created_at: now.clone(),
-                    updated_at: now,
-                };
+                let comment = issue_extras::demo_comment(seq, &issue.id, None, trimmed_body);
                 self.storage
                     .upsert_comments(&issue.id, std::slice::from_ref(&comment))?;
                 Ok(comment)

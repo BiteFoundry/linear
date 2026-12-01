@@ -4,6 +4,7 @@
 //! zero-login `--demo` workspace fixture.
 
 pub mod inbox;
+pub mod issue_extras;
 pub mod reads;
 pub mod resolve;
 pub mod writes;

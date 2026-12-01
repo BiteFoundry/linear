@@ -47,6 +47,8 @@ mutation AddComment($input: CommentCreateInput!) {
       body
       createdAt
       updatedAt
+      editedAt
+      parent { id }
       user { id name displayName }
     }
   }

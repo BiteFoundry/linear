@@ -2,7 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::workspace::WorkflowStateType;
+use super::{
+    issue_extras::{IssueAttachment, IssueReaction, IssueRelation},
+    workspace::WorkflowStateType,
+};
 
 /// Linear issue record stored locally in SQLite and displayed across CLI, TUI, HTTP, and MCP.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -72,14 +75,30 @@ pub struct LinearComment {
     pub user_name: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    /// Top-level comment this one replies to.
+    #[serde(default)]
+    pub parent_id: Option<String>,
+    /// When the body was last edited, if it ever was.
+    #[serde(default)]
+    pub edited_at: Option<String>,
 }
 
-/// Expanded issue payload including comments and child sub-issues.
+/// Expanded issue payload: comments, sub-issues, relations, attachments, and reactions.
+///
+/// Relations, attachments, and reactions are only known once the issue was opened
+/// (see `LinearService::refresh_issue`); until then they are empty.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IssueDetail {
     pub issue: LinearIssue,
     pub comments: Vec<LinearComment>,
     pub sub_issues: Vec<LinearIssue>,
+    #[serde(default)]
+    pub relations: Vec<IssueRelation>,
+    #[serde(default)]
+    pub attachments: Vec<IssueAttachment>,
+    /// Reactions on the issue itself and on its comments.
+    #[serde(default)]
+    pub reactions: Vec<IssueReaction>,
 }
 
 /// Local SQLite FTS5 / CJK fallback search hit with contextual snippet.
