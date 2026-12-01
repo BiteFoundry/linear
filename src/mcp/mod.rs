@@ -1,21 +1,30 @@
-//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 20 safe tools),
+//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 38 safe tools),
 //! powered by [`bitefoundry_mcp`].
 //!
-//! - **12 Read-Only tools**: `whoami`, `list_teams`, `list_workflow_states`, `list_cycles`,
+//! - **20 Read-Only tools**: `whoami`, `list_teams`, `list_workflow_states`, `list_cycles`,
 //!   `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`,
-//!   `get_issue`, `search_issues`, `get_rate_limit_status`.
-//! - **8 Write tools**: `create_issue`, `update_issue`, `transition_issue`, `assign_issue`,
-//!   `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `archive_issue`
-//!   (`confirm: true`).
+//!   `get_issue`, `search_issues`, `get_rate_limit_status`, `list_inbox`, `get_project`,
+//!   `list_documents`, `get_document`, `search_documents`, `list_initiatives`,
+//!   `list_custom_views`, `get_view_issues`.
+//! - **18 Write tools**: `create_issue`, `update_issue`, `transition_issue`, `assign_issue`,
+//!   `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `update_issues`,
+//!   `unarchive_issue`, `link_issues`, `attach_link`, `mark_notification_read`,
+//!   `post_project_update`, `create_document`, `update_document`, and three that need
+//!   `confirm: true`: `archive_issue`, `unlink_issues`, `archive_notification`.
 //! - Lazy backend initialization via [`LazyMcpHandler`] ensures `initialize`, `ping`, `tools/list`,
 //!   and policy rejections never touch keychain, SQLite, or the network.
 
 pub mod catalog;
+pub mod catalog_extra;
 pub mod read;
+pub mod read_extra;
 pub mod write;
+pub mod write_extra;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_v02;
 
 use std::path::PathBuf;
 
@@ -31,7 +40,7 @@ use serde_json::Value;
 use crate::{config::AppConfig, service::LinearService};
 
 const SERVER_NAME: &str = "@bitefoundry/linear";
-const SERVER_INSTRUCTIONS: &str = "Linear issue, cycle, project, triage, and offline SQLite FTS5 search tools. Pass issue identifiers like ENG-12 (case-insensitive) or UUIDs. Destructive tool archive_issue requires literal confirm: true.";
+const SERVER_INSTRUCTIONS: &str = "Linear issue, cycle, project, document, initiative, saved view, inbox, triage, and offline search tools. Pass issue identifiers like ENG-12 (case-insensitive) or UUIDs; projects, documents, and views go by name or ID. Destructive tools archive_issue, unlink_issues, and archive_notification require literal confirm: true.";
 
 /// Runtime options for `linear mcp`.
 #[derive(Debug, Clone, Copy)]
@@ -56,7 +65,7 @@ pub fn tool_catalog() -> Vec<Value> {
     bitefoundry_mcp::tool_catalog(&catalog::tool_defs(), false)
 }
 
-/// Returns the JSON tool catalog filtered for `--read-only` mode (12 read-only tools).
+/// Returns the JSON tool catalog filtered for `--read-only` mode (20 read-only tools).
 pub fn read_only_tool_catalog() -> Vec<Value> {
     bitefoundry_mcp::tool_catalog(&catalog::tool_defs(), true)
 }
@@ -97,11 +106,18 @@ impl McpHandler for LinearMcpHandler {
     ) -> BoxFuture<'a, Result<ToolCallOutput, McpError>> {
         Box::pin(async move {
             let args = Args::new(&args_val)?;
-            let outcome = if let Some(res) =
-                read::dispatch_read_tool(&self.service, name, &args).await
+            let service = &self.service;
+            let outcome = if let Some(res) = read::dispatch_read_tool(service, name, &args).await {
+                res
+            } else if let Some(res) = write::dispatch_write_tool(service, name, &args).await {
+                res
+            } else if let Some(res) =
+                read_extra::dispatch_extra_read_tool(service, name, &args).await
             {
                 res
-            } else if let Some(res) = write::dispatch_write_tool(&self.service, name, &args).await {
+            } else if let Some(res) =
+                write_extra::dispatch_extra_write_tool(service, name, &args).await
+            {
                 res
             } else {
                 return Err(McpError::unknown_tool(name));

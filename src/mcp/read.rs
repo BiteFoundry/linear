@@ -1,4 +1,5 @@
-//! Dispatchers for the 12 read-only Linear MCP tools.
+//! Dispatchers for the 12 read-only Linear MCP tools of v0.1; the 8 added in v0.2.0 are in
+//! [`super::read_extra`].
 
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
@@ -149,17 +150,22 @@ async fn tool_list_triage(service: &LinearService, args: &Args<'_>) -> Result<Va
 }
 
 async fn tool_get_issue(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
-    args.reject_unknown(&["issue"])?;
+    args.reject_unknown(&["issue", "refresh"])?;
     let key = args.required_str("issue")?;
-    let detail = service
-        .get_issue(&key)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let detail = if args.optional_bool("refresh")?.unwrap_or(false) {
+        service.refresh_issue(&key).await
+    } else {
+        service.get_issue(&key).await
+    }
+    .map_err(|e| McpError::internal(format!("{e:#}")))?;
     Ok(json!({
         "ok": true,
         "issue": detail.issue,
         "comments": detail.comments,
         "sub_issues": detail.sub_issues,
+        "relations": detail.relations,
+        "attachments": detail.attachments,
+        "reactions": detail.reactions,
     }))
 }
 
