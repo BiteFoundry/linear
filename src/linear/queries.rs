@@ -58,10 +58,13 @@ query WorkspaceMetadata {
     nodes {
       id
       name
-      state
-      progress
-      targetDate
       description
+      progress
+      health
+      targetDate
+      startDate
+      url
+      status { name type }
       lead { name displayName }
     }
   }

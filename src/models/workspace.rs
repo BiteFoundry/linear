@@ -5,6 +5,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::project::ProjectHealth;
+
 /// Authenticated Linear viewer profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinearViewer {
@@ -141,11 +143,22 @@ impl LinearCycle {
 pub struct LinearProject {
     pub id: String,
     pub name: String,
+    /// Status category: `backlog`, `planned`, `started`, `paused`, `completed`, or `canceled`.
     pub state: String,
     pub progress: f64,
     pub target_date: Option<String>,
     pub lead_name: Option<String>,
     pub description: Option<String>,
+    /// The workspace's own name for the status (e.g. `In Progress`).
+    #[serde(default)]
+    pub status_name: Option<String>,
+    #[serde(default)]
+    pub health: Option<ProjectHealth>,
+    /// Start date as `YYYY-MM-DD`.
+    #[serde(default)]
+    pub start_date: Option<String>,
+    #[serde(default)]
+    pub url: Option<String>,
 }
 
 /// Workspace or team-scoped issue label.

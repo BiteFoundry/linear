@@ -5,7 +5,8 @@ use serde::Deserialize;
 use super::NodeConnection;
 use crate::models::{
     LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam, LinearUser,
-    LinearViewer, ViewerContext, WorkflowState, WorkflowStateType, WorkspaceMetadata,
+    LinearViewer, ProjectHealth, ViewerContext, WorkflowState, WorkflowStateType,
+    WorkspaceMetadata,
 };
 
 #[derive(Debug, Deserialize)]
@@ -147,15 +148,57 @@ pub(crate) struct WireProject {
     pub id: String,
     pub name: String,
     #[serde(default)]
-    pub state: String,
+    pub status: Option<WireProjectStatus>,
     #[serde(default)]
     pub progress: f64,
     #[serde(default)]
+    pub health: Option<String>,
+    #[serde(default)]
     pub target_date: Option<String>,
+    #[serde(default)]
+    pub start_date: Option<String>,
+    #[serde(default)]
+    pub url: Option<String>,
     #[serde(default)]
     pub lead: Option<WireProjectLead>,
     #[serde(default)]
     pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireProjectStatus {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(rename = "type", default)]
+    pub status_type: String,
+}
+
+impl WireProjectLead {
+    pub(crate) fn into_name(self) -> Option<String> {
+        self.display_name.or(self.name)
+    }
+}
+
+impl From<WireProject> for LinearProject {
+    fn from(p: WireProject) -> Self {
+        let (state, status_name) = match p.status {
+            Some(status) => (status.status_type, status.name),
+            None => (String::new(), None),
+        };
+        Self {
+            id: p.id,
+            name: p.name,
+            state,
+            progress: p.progress,
+            target_date: p.target_date,
+            lead_name: p.lead.and_then(WireProjectLead::into_name),
+            description: p.description.filter(|d| !d.trim().is_empty()),
+            status_name,
+            health: p.health.as_deref().and_then(ProjectHealth::parse),
+            start_date: p.start_date,
+            url: p.url,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -230,15 +273,7 @@ impl From<WorkspaceMetadataData> for WorkspaceMetadata {
                 .projects
                 .nodes
                 .into_iter()
-                .map(|p| LinearProject {
-                    id: p.id,
-                    name: p.name,
-                    state: p.state,
-                    progress: p.progress,
-                    target_date: p.target_date,
-                    lead_name: p.lead.and_then(|l| l.display_name.or(l.name)),
-                    description: p.description,
-                })
+                .map(LinearProject::from)
                 .collect(),
             labels: raw
                 .issue_labels

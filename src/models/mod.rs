@@ -2,6 +2,7 @@ pub mod errors;
 pub mod inbox;
 pub mod issue;
 pub mod issue_extras;
+pub mod project;
 pub mod workspace;
 
 pub use errors::{classify_anyhow, is_unauthenticated_error, CodedError};
@@ -11,6 +12,9 @@ pub use issue::{
     LinearIssue, UpdateIssueInput,
 };
 pub use issue_extras::{IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind};
+pub use project::{
+    ProjectDetail, ProjectHealth, ProjectInput, ProjectMilestone, ProjectStatus, ProjectUpdate,
+};
 pub use workspace::{
     LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam, LinearUser,
     LinearViewer, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,

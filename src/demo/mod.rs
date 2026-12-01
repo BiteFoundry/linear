@@ -12,20 +12,22 @@
 
 mod extras;
 mod inbox;
+mod projects;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     models::{
-        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearOrganization, LinearProject,
-        LinearTeam, LinearUser, LinearViewer, ViewerContext, WorkflowState, WorkflowStateType,
+        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearOrganization, LinearTeam,
+        LinearUser, LinearViewer, ViewerContext, WorkflowState, WorkflowStateType,
         WorkspaceMetadata,
     },
     storage::Storage,
 };
 
 pub use inbox::demo_notifications;
+pub use projects::demo_project_statuses;
 
 /// Summary returned by `linear demo` smoke-checks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +77,7 @@ pub fn seed_demo_storage(storage: &Storage) -> Result<()> {
         storage.upsert_comments(issue_id, &comments)?;
     }
     extras::seed_demo_issue_extras(storage)?;
+    projects::seed_demo_project_details(storage)?;
     storage.replace_notifications(&demo_notifications())?;
     storage.set_sync_cursor(
         crate::sync::ISSUES_UPDATED_AT_CURSOR_KEY,
@@ -105,7 +108,7 @@ pub fn demo_workspace_metadata() -> WorkspaceMetadata {
         teams: demo_teams(),
         workflow_states: demo_workflow_states(),
         cycles: demo_cycles(),
-        projects: demo_projects(),
+        projects: projects::demo_projects(),
         labels: demo_labels(),
         users: demo_users(),
     }
@@ -210,38 +213,6 @@ fn demo_cycles() -> Vec<LinearCycle> {
             progress: 0.55,
             is_active: true,
             team_id: "team-des".into(),
-        },
-    ]
-}
-
-fn demo_projects() -> Vec<LinearProject> {
-    vec![
-        LinearProject {
-            id: "proj-sqlite".into(),
-            name: "Offline SQLite Sync".into(),
-            state: "started".into(),
-            progress: 0.72,
-            target_date: Some("2026-12-15".into()),
-            lead_name: Some("Alex Kim".into()),
-            description: Some("2-lane GraphQL delta sync and trigram FTS5 search.".into()),
-        },
-        LinearProject {
-            id: "proj-kanban".into(),
-            name: "Kanban Board & Drag-Drop".into(),
-            state: "started".into(),
-            progress: 0.58,
-            target_date: Some("2026-12-20".into()),
-            lead_name: Some("Minji Park".into()),
-            description: Some("60fps TUI Kanban board with optimistic drag-and-drop.".into()),
-        },
-        LinearProject {
-            id: "proj-mcp".into(),
-            name: "AI Agent MCP Suite".into(),
-            state: "planned".into(),
-            progress: 0.35,
-            target_date: Some("2027-01-10".into()),
-            lead_name: Some("Jordan Lee".into()),
-            description: Some("20 hardened stdio MCP tools + local HTTP API on :8794.".into()),
         },
     ]
 }
