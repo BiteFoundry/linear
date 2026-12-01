@@ -453,6 +453,9 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     identifier,
                     ..
                 } => execute_archive_confirmed(state, &issue_id, &identifier),
+                OverlayState::ConfirmDeleteIssue { issue_id, .. } => {
+                    state.delete_issue_confirmed(&issue_id);
+                }
                 OverlayState::ConfirmDeleteComment {
                     issue_id,
                     comment_id,

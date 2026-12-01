@@ -4,6 +4,7 @@ pub mod drag_drop;
 pub mod keyboard;
 pub mod mouse;
 pub mod overlays;
+pub mod overlays_v03;
 
 use bitefoundry_tui_mouse::encode_osc52_auto;
 
@@ -44,13 +45,19 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::OpenAssigneePicker => state.open_property_picker(PickerKind::Assignee),
         LinearActionId::OpenCyclePicker => state.open_property_picker(PickerKind::Cycle),
         LinearActionId::OpenProjectPicker => state.open_property_picker(PickerKind::Project),
-        LinearActionId::OpenLabelPicker => state.open_property_picker(PickerKind::Label),
+        LinearActionId::OpenLabelPicker => state.open_label_picker(),
+        LinearActionId::SubscribeIssue => state.toggle_issue_subscription(),
+        LinearActionId::DeleteIssue => state.open_delete_issue_confirm(),
+        LinearActionId::RestoreIssue => state.open_restore_issue_prompt(),
+        LinearActionId::RemindIssue => state.open_issue_reminder(),
+        LinearActionId::SetMilestone => state.open_milestone_picker(),
+        LinearActionId::MoveTeam => state.open_move_team_picker(),
         LinearActionId::OpenCommentComposer => state.open_comment_modal(),
         LinearActionId::ArchiveIssue => state.open_archive_confirm(),
         LinearActionId::CreateSubIssue => state.open_prompt(PromptKind::SubIssue),
         LinearActionId::OpenRelationPicker => state.open_relation_picker(),
         LinearActionId::SetDueDate => state.open_prompt(PromptKind::DueDate),
-        LinearActionId::SetEstimate => state.open_prompt(PromptKind::Estimate),
+        LinearActionId::SetEstimate => state.open_estimate_picker(),
         LinearActionId::OpenCommentActions => state.open_comment_picker(),
         LinearActionId::OpenAttachments => state.open_attachment_picker(),
         LinearActionId::ReactToIssue => state.open_issue_reaction_picker(),

@@ -1,0 +1,28 @@
+---
+source: tests/tui_views/issue_ops.rs
+expression: snapshot
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ● ENG-1  [ENG]                ││
+│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
+│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
+│ ◈ Triage         2│ ▂ ◐ ENG-3  Add trigram FTS5 index wi… C14 MP│ keys                          ││
+│ ⟳ Active Cycle  15│ ▂ ● ENG-4  Parse X-RateLimit-Request… C14 JL│ ──────────────────────────────││
+│┃☰  All Issues   20│ ▂ ◐ ENG-5  Add 429 exponential backo… C14 JL│ Status    Done                ││
+│─ SAVED VIEWS ─────│ ▂ ◐ ENG-6  Wire single-instance loca… C14 AK│ Priority  ▲ Urgent            ││
+│ ◇ Bugs           2│ ▂ ○ ENG-7  Implement 20 stdio MCP to… C14 JL│ Assignee  Alex Kim            ││
+│ ◇ My issues      5│ ▂ ○ ENG-╭─ Delete ENG-1? ──────────────────────╮cle     Cycle 14 — Offline E││
+│ ◇ Urgent         4│ ▪ ● ENG-│                                      │oject   Offline SQLite Sync ││
+│─ WORKSPACE ───────│ ▲ ◈ ENG-│ Move this issue to trash.            │bels    #security  #bug     ││
+│ ▣ Projects       3│ ▪ ● ENG-│──────────────────────────────────────│timate  2 pts                │
+│ ▣ Documents      3│ ▪ ● ENG-│ [Enter/y] Confirm   [Esc/n] Cancel   │actions :tada: 1             │
+│ ▣ Initiatives    2│ ▫ ◌ ENG-╰──────────────────────────────────────╯──────────────────────────── │
+│─ TEAMS ───────────│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self…│ Problem                        │
+│ ■ ENG · Backen… 14│ ▂ ◐ DES-1  Design 3-pane Linear TUI … C14 MP│                                │
+│ ■ DES · Design … 6│ ▲ ○ DES-2  Optimistic drag-and-drop … C14 MP│ Linear rejects Bearer          │
+│─ PROJECTS ────────│ ▪ ◐ DES-3  Create `linear-dark` and … C14 ST│ lin_api_... with HTTP 401.     │
+│ ◆ Offline SQLi… 10│ ▂ ○ DES-4  Wire Ctrl+K command palet… C14 ST│                                │
+│ ◆ Kanban Board … 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification …│ Fix                            │
+│ ◆ AI Agent MCP … 4│ ▪ ◌ DES-6  Capture 12 deterministic inst… ST│                                │
+│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

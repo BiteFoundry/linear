@@ -206,8 +206,8 @@ impl TuiState {
 
     /// Opens the one-line prompt for a property of the selected issue.
     pub fn open_prompt(&mut self, kind: PromptKind) {
-        // Due date and estimate reach every marked issue; the other prompts are about one.
-        let batch = matches!(kind, PromptKind::DueDate | PromptKind::Estimate);
+        // Due date reaches every marked issue; the other prompts are about one.
+        let batch = kind == PromptKind::DueDate;
         let marked = self.action_issue().filter(|_| batch);
         let Some(issue) = marked.or_else(|| self.detail_target()) else {
             return;
@@ -219,8 +219,10 @@ impl TuiState {
         };
         let value = match kind {
             PromptKind::DueDate => issue.due_date.unwrap_or_default(),
-            PromptKind::Estimate => issue.estimate.map(|e| e.to_string()).unwrap_or_default(),
-            PromptKind::SubIssue | PromptKind::Relate(_) => String::new(),
+            PromptKind::SubIssue
+            | PromptKind::Relate(_)
+            | PromptKind::Reminder
+            | PromptKind::RestoreIssue => String::new(),
         };
         self.open_overlay(OverlayState::Prompt(PromptModal {
             kind,
@@ -251,17 +253,8 @@ impl TuiState {
                 };
                 self.update_issues(&modal.issue_id, summary, |_, _| Some(patch.clone()));
             }
-            PromptKind::Estimate => {
-                let Some(points) = value.parse::<f64>().ok().filter(|p| *p >= 0.0) else {
-                    self.toast_warn("Estimate must be a number of points");
-                    return false;
-                };
-                let patch = UpdateIssueRequest {
-                    estimate: Some(points),
-                    ..Default::default()
-                };
-                let summary = format!("Estimate {points} pts");
-                self.update_issues(&modal.issue_id, summary, |_, _| Some(patch.clone()));
+            PromptKind::Reminder | PromptKind::RestoreIssue => {
+                return self.submit_issue_op_prompt(modal)
             }
             PromptKind::SubIssue => {
                 let Some(parent) = self.issues.iter().find(|i| i.id == modal.issue_id) else {

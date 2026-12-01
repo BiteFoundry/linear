@@ -14,7 +14,7 @@ use crate::{
     models::{priority_label, LinearIssue},
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
-        action::{copy_text_with_toast, execute_action_id},
+        action::{copy_text_with_toast, execute_action_id, overlays_v03},
         state::{
             CommentModal, CommentTarget, ContextAction, CreateField, CreateIssueModal,
             DetailRequest, OverlayState, PickerKind, PromptModal, TuiState, UiEffect,
@@ -30,6 +30,10 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
     match &mut state.overlay {
         OverlayState::CommandPalette { state: pal, .. } => {
             pal.handle_paste(&single);
+            true
+        }
+        OverlayState::LabelPicker(picker) => {
+            picker.paste(&single);
             true
         }
         OverlayState::ThemePicker { state: picker, .. } => {
@@ -114,6 +118,7 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
             ListModalOutcome::Closed => reopen = false,
             ListModalOutcome::Secondary(_) | ListModalOutcome::Handled => {}
         },
+        OverlayState::LabelPicker(picker) => reopen = picker.handle_key(state, key),
         OverlayState::CreateIssue(modal) => {
             reopen = handle_create_issue_key(state, modal, key);
         }
@@ -122,6 +127,9 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
         }
         OverlayState::Prompt(modal) => {
             reopen = handle_prompt_key(state, modal, key);
+        }
+        OverlayState::ConfirmDeleteIssue { issue_id, spec, .. } => {
+            reopen = overlays_v03::handle_delete_confirm(state, issue_id, spec, key);
         }
         OverlayState::ConfirmDeleteComment {
             issue_id,
@@ -235,6 +243,7 @@ pub fn activate_overlay_item(state: &mut TuiState, idx: usize) {
                 reopen = activate_picker_row(state, kind_val, &iid, list_state, &opt_id, idx);
             }
         }
+        OverlayState::LabelPicker(picker) => reopen = picker.activate(state, idx),
         OverlayState::ContextMenu { actions, .. } => {
             if let Some(act) = actions.get(idx).cloned() {
                 run_context_action(state, act);
@@ -281,10 +290,6 @@ fn activate_picker_row(
     idx: usize,
 ) -> bool {
     match kind {
-        PickerKind::Label => {
-            toggle_issue_label(state, issue_id, option_id, list_state, idx);
-            true
-        }
         PickerKind::Filter | PickerKind::FilterValue(_) | PickerKind::Sort | PickerKind::Group => {
             let stays_open = state.apply_view_picker(kind, option_id);
             if let (true, Some(item)) = (stays_open, list_state.items.get_mut(idx)) {
@@ -372,12 +377,14 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
             };
             state.update_issues(issue_id, summary, same_patch(patch));
         }
-        // The checklists and view options are handled by `activate_picker_row`.
-        PickerKind::Label
-        | PickerKind::Filter
-        | PickerKind::FilterValue(_)
-        | PickerKind::Sort
-        | PickerKind::Group => {}
+        PickerKind::Estimate
+        | PickerKind::Reminder
+        | PickerKind::Milestone
+        | PickerKind::MoveTeam => {
+            state.apply_issue_ops_picker(kind, issue_id, option_id);
+        }
+        // The view options are handled by `activate_picker_row`.
+        PickerKind::Filter | PickerKind::FilterValue(_) | PickerKind::Sort | PickerKind::Group => {}
         PickerKind::ProjectHealth => state.compose_project_update(issue_id, option_id),
         PickerKind::CycleView => state.view_cycle(option_id),
         PickerKind::Snooze => {
@@ -391,42 +398,6 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
         | PickerKind::CommentAction
         | PickerKind::Reaction => state.apply_detail_picker(kind, issue_id, option_id),
     }
-}
-
-/// Adds the label to every target when the picker's issue lacks it, and removes it otherwise.
-fn toggle_issue_label(
-    state: &mut TuiState,
-    issue_id: &str,
-    label_id: &str,
-    list_state: &mut bitefoundry_tui_chrome::ListModalState,
-    row_idx: usize,
-) {
-    let Some(issue) = state.issues.iter().find(|i| i.id == issue_id) else {
-        return;
-    };
-    let now_checked = !issue.label_ids.iter().any(|id| id == label_id);
-    if let Some(item) = list_state.items.get_mut(row_idx) {
-        item.checked = Some(now_checked);
-    }
-    let summary = if now_checked {
-        "Added label"
-    } else {
-        "Removed label"
-    };
-    state.update_issues(issue_id, summary, |_, issue| {
-        let mut ids = issue.label_ids.clone();
-        match (ids.iter().position(|id| id == label_id), now_checked) {
-            (None, true) => ids.push(label_id.to_string()),
-            (Some(pos), false) => {
-                ids.remove(pos);
-            }
-            _ => return None,
-        }
-        Some(UpdateIssueRequest {
-            labels: Some(ids),
-            ..Default::default()
-        })
-    });
 }
 
 fn handle_create_issue_key(

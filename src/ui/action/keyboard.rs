@@ -326,14 +326,8 @@ fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
             move_horizontal(state, -1);
             true
         }
-        KeyCode::Char('l') | KeyCode::Right => {
-            if state.focus == FocusPane::Main && state.view_mode == ViewMode::Board {
-                move_horizontal(state, 1);
-            } else if code == KeyCode::Char('l') {
-                execute_action_id(state, LinearActionId::OpenLabelPicker);
-            } else {
-                move_horizontal(state, 1);
-            }
+        KeyCode::Right => {
+            move_horizontal(state, 1);
             true
         }
         KeyCode::Enter => {
@@ -391,6 +385,12 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         'R' => Id::OpenRelationPicker,
         'D' => Id::SetDueDate,
         'E' => Id::SetEstimate,
+        'l' => Id::OpenLabelPicker,
+        'w' => Id::SubscribeIssue,
+        'X' => Id::DeleteIssue,
+        'N' => Id::RemindIssue,
+        'W' => Id::SetMilestone,
+        'T' => Id::MoveTeam,
         'A' => Id::OpenAttachments,
         '+' => Id::ReactToIssue,
         ' ' => Id::ToggleMark,

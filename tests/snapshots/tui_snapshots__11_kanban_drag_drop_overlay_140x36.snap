@@ -3,7 +3,7 @@ source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ All Issues · Kanban (20)  [h/l cols · j/k cards · drag card -> column/sidebar]│ ○ ENG-7  [ENG]                   │
+│─ VIEWS ───────────────│ All Issues · Kanban (20)  [Left/Right cols · j/k cards · drag card -> column/…│ ○ ENG-7  [ENG]                   │
 │ ▤ Inbox              3│ ◌ Backlog (5)     │ ○ Todo (4)        │ ◐ In Progr ↳ Drop │ ◐ In Review (3)   │ Implement 20 stdio MCP tools     │
 │ ◎ My Issues          5│───────────────────│───────────────────│───────────────────│───────────────────│ with confirm:true guard for      │
 │ ◈ Triage             2││ ▲ ENG-10         │┃ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ archive_issue                    │

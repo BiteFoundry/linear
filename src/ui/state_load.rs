@@ -99,6 +99,7 @@ impl TuiState {
             leader: None,
             overlay: OverlayState::None,
             pending_effects: Vec::new(),
+            label_tasks: HashMap::new(),
             should_quit: false,
             hitmap: LinearHitMap::new(),
             link_hits: LinkHitMap::new(),

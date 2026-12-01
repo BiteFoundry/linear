@@ -123,8 +123,8 @@ impl TuiState {
                 })
                 .collect();
         }
-        if let Some(est) = patch.estimate {
-            next.estimate = Some(est);
+        if patch.clear_estimate || patch.estimate.is_some() {
+            next.estimate = patch.estimate.filter(|_| !patch.clear_estimate);
         }
         if let Some(ref due) = patch.due_date {
             // An empty date clears it, as in the service.

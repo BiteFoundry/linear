@@ -128,9 +128,12 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             knowledge::handle_views(&service, action, out).await
         }
-        Command::Labels { team } => {
+        Command::Labels { team, action } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
-            workspace::handle_labels(&service, team.as_deref(), out).await
+            match action {
+                Some(action) => super::issue_ops::handle_labels(&service, action, out).await,
+                None => workspace::handle_labels(&service, team.as_deref(), out).await,
+            }
         }
         Command::Sync => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;

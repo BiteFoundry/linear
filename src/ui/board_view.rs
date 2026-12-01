@@ -46,7 +46,7 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let hint = if marked > 0 {
         format!(" · {marked} selected  [Esc: clear]")
     } else {
-        "  [h/l cols · j/k cards · drag card -> column/sidebar]".to_string()
+        "  [Left/Right cols · j/k cards · drag card -> column/sidebar]".to_string()
     };
     let header_txt = format!(
         " {} · Kanban ({total_issues}){hint}",

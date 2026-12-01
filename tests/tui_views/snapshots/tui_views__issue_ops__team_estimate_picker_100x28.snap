@@ -1,0 +1,32 @@
+---
+source: tests/tui_views/issue_ops.rs
+expression: snapshot
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ● ENG-1  [ENG]                ││
+│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
+│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
+│ ◈ Triage         2│ ▂ ◐ ENG-3  Add trigram FTS5 index wi… C14 MP│ keys                          ││
+│ ⟳ Active Cycle  15│ ▂ ● ENG-4  Parse X-RateLimit-Request… C14 JL│ ──────────────────────────────││
+│┃☰  All Issues   20│ ▂ ◐ ENG-5  Add 429 exponential backo… C14 JL│ Status    Done                ││
+│─ SAVED VIEWS ─────│ ▂ ◐ ENG-6  Wire single-instance loca… C14 AK│ Priority  ▲ Urgent            ││
+│ ◇ Bugs   ╭─ Estimate · ENG-1 ─────────────────────────────────────────────────────────╮         ││
+│ ◇ My issu│ 1. 0                                                                       │Offline E││
+│ ◇ Urgent │ 2. 1                                                                       │ite Sync ││
+│─ WORKSPAC│ 3. 2                                                                       │#bug     ││
+│ ▣ Project│ 4. 3                                                                       │         ││
+│ ▣ Documen│ 5. 5                                                                       │, Sam Exa││
+│ ▣ Initiat│ 6. 8                                                                       │         ││
+│─ TEAMS ──│ 7. Clear estimate                                                          │─────────││
+│ ■ ENG · B│                                                                            │          │
+│ ■ DES · D│ [Enter] Select   [Esc] Close                                               │          │
+│─ PROJECTS╰────────────────────────────────────────────────────────────────────────────╯          │
+│ ◆ Offline SQLi… 10│ ▂ ○ DES-4  Wire Ctrl+K command palet… C14 ST│ lin_api_... with HTTP 401.     │
+│ ◆ Kanban Board … 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification …│                                │
+│ ◆ AI Agent MCP … 4│ ▪ ◌ DES-6  Capture 12 deterministic inst… ST│ Fix                            │
+│                   │                                             │                                │
+│                   │                                             │ Send raw key for lin_api_ and  │
+│                   │                                             │ Bearer <token> for OAuth 2.0.  │
+│                   │                                             │                                │
+│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

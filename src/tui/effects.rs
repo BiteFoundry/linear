@@ -56,6 +56,7 @@ pub enum AsyncResult {
         result: Result<RemoteSearchResults, String>,
     },
     Realtime(RealtimeUpdate),
+    IssueOperation(Box<super::effects_v03::IssueOperationFinished>),
     SyncCompleted {
         task_id: String,
         result: Result<Box<SyncSnapshot>, String>,
@@ -202,6 +203,12 @@ pub fn dispatch_effects(
                 handle_print_issue(state, term, &issue_id);
                 mutated = true;
             }
+            UiEffect::IssueOperation(issue_id, operation) => {
+                super::spawn_v03::spawn_issue_operation(
+                    state, service, issue_id, operation, async_tx,
+                );
+                mutated = true;
+            }
             UiEffect::SyncWorkspace => {
                 spawn_sync(state, service, async_tx);
                 mutated = true;
@@ -269,6 +276,9 @@ pub fn apply_async_result(
             if let Some(service) = service {
                 super::effects_v03::apply_realtime(state, service, update);
             }
+        }
+        AsyncResult::IssueOperation(result) => {
+            super::effects_v03::apply_issue_operation(state, *result);
         }
         AsyncResult::SyncCompleted { task_id, result } => {
             apply_sync_result(state, &task_id, result);
@@ -557,7 +567,8 @@ fn handle_print_issue(state: &mut TuiState, term: &mut TerminalHandles<'_>, _iss
         return;
     };
     let ascii = state.icons == ASCII_ICONS;
-    let stream = build_detail_stream(&detail, 80, &state.palette, ascii);
+    let estimate = state.issue_estimate_label(&detail.issue);
+    let stream = build_detail_stream(&detail, 80, &state.palette, ascii, estimate.as_deref());
     let mut lines: Vec<Line<'static>> = Vec::with_capacity(stream.total_lines());
     stream.for_each_visible_line(0, stream.total_lines(), |_g, _l, _m, line| {
         lines.push(line.clone());

@@ -109,8 +109,10 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<ViewsAction>,
     },
-    /// List workspace or team issue labels.
+    /// List or create workspace or team issue labels.
     Labels {
+        #[command(subcommand)]
+        action: Option<super::issue_ops::LabelsAction>,
         /// Filter labels by team key (e.g. ENG).
         #[arg(long)]
         team: Option<String>,
@@ -171,7 +173,7 @@ pub enum IssuesAction {
     Update(IssueUpdateArgs),
     /// Apply the same change to several issues at once.
     Batch(IssueBatchArgs),
-    /// Move an issue across workflow state, cycle, project, or parent issue.
+    /// Move an issue across teams, workflow states, cycles, projects, or parent issues.
     Move(IssueMoveArgs),
     /// Add a Markdown comment to an issue.
     Comment {
@@ -188,7 +190,28 @@ pub enum IssuesAction {
         #[arg(long)]
         confirm: bool,
     },
-    /// Restore an archived issue.
+    /// Subscribe to updates on an issue.
+    Subscribe { id_or_key: String },
+    /// Stop receiving updates on an issue.
+    Unsubscribe { id_or_key: String },
+    /// Move an issue to trash (requires --confirm).
+    Delete {
+        id_or_key: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Schedule a reminder for an issue.
+    Remind {
+        id_or_key: String,
+        #[arg(long, value_name = "ISO8601|1h|tomorrow-9am")]
+        at: String,
+    },
+    /// Add one issue label by name or ID.
+    AddLabel { id_or_key: String, label: String },
+    /// Remove one issue label by name or ID.
+    RemoveLabel { id_or_key: String, label: String },
+    /// Restore an archived or trashed issue.
+    #[command(visible_alias = "restore")]
     Unarchive {
         /// Issue identifier (e.g. ENG-12) or UUID.
         id_or_key: String,
@@ -338,6 +361,12 @@ pub struct IssueBatchArgs {
 pub struct IssueUpdateArgs {
     /// Issue identifier (e.g. ENG-12) or UUID.
     pub id_or_key: String,
+    /// Target team key or ID.
+    #[arg(long)]
+    pub team: Option<String>,
+    /// Project milestone name or ID; `none` clears it.
+    #[arg(long)]
+    pub milestone: Option<String>,
     #[arg(long)]
     pub title: Option<String>,
     #[arg(long)]
@@ -354,8 +383,9 @@ pub struct IssueUpdateArgs {
     pub project: Option<String>,
     #[arg(long)]
     pub parent: Option<String>,
-    #[arg(long)]
-    pub estimate: Option<f64>,
+    /// Estimate from the team's scale, or `none` to clear it.
+    #[arg(long, value_name = "POINTS|SIZE|none")]
+    pub estimate: Option<String>,
     /// Comma-separated label names or IDs, replacing the issue's labels.
     #[arg(long, value_delimiter = ',')]
     pub labels: Option<Vec<String>>,
@@ -368,6 +398,9 @@ pub struct IssueUpdateArgs {
 pub struct IssueMoveArgs {
     /// Issue identifier (e.g. ENG-12) or UUID.
     pub id_or_key: String,
+    /// Target team key or ID.
+    #[arg(long)]
+    pub team: Option<String>,
     /// Target workflow state name or ID.
     #[arg(long)]
     pub state: Option<String>,

@@ -9,9 +9,7 @@ use linear_cli::{
     ui::{
         action::handle_mouse_event,
         hitmap::HitTarget,
-        state::{
-            CommentTarget, DetailRequest, OverlayState, PickerKind, PromptKind, TuiState, UiEffect,
-        },
+        state::{CommentTarget, DetailRequest, OverlayState, PickerKind, TuiState, UiEffect},
     },
 };
 
@@ -135,17 +133,21 @@ fn prompts_set_due_date_and_estimate_and_create_a_sub_issue() {
     let issue = state.selected_issue().expect("selected issue");
     assert_eq!(issue.due_date.as_deref(), Some("2026-12-24"));
 
-    // The estimate prompt starts from the current value.
+    // The team-scale estimate picker starts from the current value.
     type_keys(&mut state, "E");
-    let OverlayState::Prompt(prompt) = &state.overlay else {
-        panic!("estimate prompt");
+    let OverlayState::ListPicker {
+        kind,
+        state: picker,
+        option_ids,
+        ..
+    } = &state.overlay
+    else {
+        panic!("estimate picker");
     };
-    assert_eq!(
-        (prompt.kind, prompt.value.as_str()),
-        (PromptKind::Estimate, "2")
-    );
-    press(&mut state, KeyCode::Backspace);
-    type_keys(&mut state, "5");
+    assert_eq!(*kind, PickerKind::Estimate);
+    assert_eq!(option_ids[picker.selected], "2");
+    press(&mut state, KeyCode::Down);
+    press(&mut state, KeyCode::Down);
     press(&mut state, KeyCode::Enter);
     assert_eq!(state.selected_issue().expect("issue").estimate, Some(5.0));
 

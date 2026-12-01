@@ -9,7 +9,7 @@ use linear_cli::{
     service::UpdateIssueRequest,
     tui::effects::{apply_async_result, AsyncResult},
     ui::{
-        action::{handle_key_event, handle_mouse_event},
+        action::{handle_key_event, handle_mouse_event, overlays_v03::IssueOperation},
         hitmap::HitTarget,
         state::{OverlayState, TuiState, UiEffect},
     },
@@ -193,7 +193,11 @@ fn failed_batch_write_rolls_back_only_that_issue() {
 fn batch_label_toggle_follows_the_first_marked_issue() {
     // ENG-1 carries `security`; ENG-2 does not.
     let mut state = marked_state(&["ENG-1", "ENG-2"]);
-    let row = state.labels.iter().position(|l| l.id == "lbl-security");
+    let row = state
+        .labels
+        .iter()
+        .filter(|l| l.team_id.as_deref().is_none_or(|team| team == "team-eng"))
+        .position(|l| l.id == "lbl-security");
     let has = |state: &TuiState, identifier: &str| {
         let labels = issue(state, identifier).label_ids;
         labels.iter().any(|id| id == "lbl-security")
@@ -203,11 +207,23 @@ fn batch_label_toggle_follows_the_first_marked_issue() {
     type_keys(&mut state, &"j".repeat(row.expect("security label")));
     press(&mut state, KeyCode::Enter);
     assert!(!has(&state, "ENG-1") && !has(&state, "ENG-2"));
-    assert_eq!(updates(&mut state).len(), 1, "ENG-2 had nothing to remove");
+    assert!(
+        matches!(
+            state.take_effects().as_slice(),
+            [UiEffect::IssueOperation(id, IssueOperation::Label { label, add: false })]
+            if id == "iss-eng-1" && label == "lbl-security"
+        ),
+        "ENG-2 had nothing to remove"
+    );
 
     press(&mut state, KeyCode::Enter);
     assert!(has(&state, "ENG-1") && has(&state, "ENG-2"));
-    assert_eq!(updates(&mut state).len(), 2);
+    let effects = state.take_effects();
+    assert_eq!(effects.len(), 2);
+    assert!(effects.iter().all(|effect| matches!(
+        effect, UiEffect::IssueOperation(_, IssueOperation::Label { label, add: true })
+        if label == "lbl-security"
+    )));
     assert!(has_toast(&state, "Added label · 2 issues"));
 }
 

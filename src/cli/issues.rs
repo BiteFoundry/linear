@@ -94,6 +94,14 @@ pub async fn handle_issues(
         IssuesAction::React { id_or_key, emoji } => {
             extras::cmd_react(service, &id_or_key, &emoji, out).await
         }
+        action @ (IssuesAction::Subscribe { .. }
+        | IssuesAction::Unsubscribe { .. }
+        | IssuesAction::Delete { .. }
+        | IssuesAction::Remind { .. }
+        | IssuesAction::AddLabel { .. }
+        | IssuesAction::RemoveLabel { .. }) => {
+            super::issue_ops::handle_issue_operation(service, action, out).await
+        }
         IssuesAction::Create(args) => cmd_create(service, args, out).await,
         IssuesAction::Update(args) => cmd_update(service, args, out).await,
         IssuesAction::Move(args) => cmd_move(service, args, out).await,
@@ -196,6 +204,13 @@ async fn cmd_update(
     args: IssueUpdateArgs,
     out: OutputOptions,
 ) -> Result<()> {
+    let (estimate, clear_estimate) = super::issue_ops::estimate_update(
+        service,
+        &args.id_or_key,
+        args.team.as_deref(),
+        args.estimate.as_deref(),
+    )
+    .await?;
     let req = UpdateIssueRequest {
         title: args.title,
         description: args.description,
@@ -206,9 +221,11 @@ async fn cmd_update(
         project: args.project,
         parent: args.parent,
         labels: args.labels,
-        estimate: args.estimate,
+        estimate,
+        clear_estimate,
         due_date: args.due,
-        ..Default::default()
+        team: args.team,
+        milestone: args.milestone,
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {
@@ -224,6 +241,7 @@ async fn cmd_update(
 
 async fn cmd_move(service: &LinearService, args: IssueMoveArgs, out: OutputOptions) -> Result<()> {
     let req = UpdateIssueRequest {
+        team: args.team,
         state: args.state,
         cycle: args.cycle,
         project: args.project,
@@ -232,7 +250,7 @@ async fn cmd_move(service: &LinearService, args: IssueMoveArgs, out: OutputOptio
     };
     if req.is_empty() {
         return Err(CodedError::invalid_argument(
-            "`linear issues move` requires at least one of --state, --cycle, --project, or --parent",
+            "`linear issues move` requires at least one of --team, --state, --cycle, --project, or --parent",
         )
         .into());
     }

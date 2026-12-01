@@ -237,7 +237,11 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         }
         OverlayState::ListPicker {
             state: list_state, ..
-        } => {
+        }
+        | OverlayState::LabelPicker(crate::ui::action::overlays_v03::LabelPicker {
+            list: list_state,
+            ..
+        }) => {
             let rect =
                 render_list_modal(frame.buffer_mut(), area, list_state, &state.palette.styles);
             register_list_overlay_hits(rect, 1, list_state.items.len(), state);
@@ -252,6 +256,7 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
             render_prompt_modal(frame.buffer_mut(), area, modal, state);
         }
         OverlayState::ConfirmArchive { spec, layout, .. }
+        | OverlayState::ConfirmDeleteIssue { spec, layout, .. }
         | OverlayState::ConfirmDeleteComment { spec, layout, .. }
         | OverlayState::ConfirmQuit { spec, layout } => {
             *layout = render_confirm_modal_with_layout(

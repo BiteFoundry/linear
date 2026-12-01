@@ -1,0 +1,34 @@
+---
+source: tests/tui_views/issue_ops.rs
+expression: detail
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│ ● ENG-1  [ENG]                                                                                  ││
+│ Enforce raw Authorization header for lin_api_ personal keys                                     ││
+│ ────────────────────────────────────────────────────────                                        ││
+│ Status    Done                                                                                  ││
+│ Priority  ▲ Urgent                                                                              ││
+│ Assignee  Alex Kim                                                                              ││
+│ Cycle     Cycle 14 — Offline Engine                                                             ││
+│ Project   Offline SQLite Sync                                                                   ││
+│ Labels    #security  #bug                                                                       ││
+│ Estimate  2 pts                                                                                 ││
+│ Subscribers: Alex Kim, Sam Example                                                              ││
+│ Reactions :tada: 1                                                                              ││
+│ ────────────────────────────────────────────────────────                                        ││
+│ Problem                                                                                         ││
+│                                                                                                 ││
+│ Linear rejects Bearer lin_api_... with HTTP 401.                                                ││
+│                                                                                                 ││
+│ Fix                                                                                             ││
+│                                                                                                 ││
+│ Send raw key for lin_api_ and Bearer <token> for OAuth 2.0.                                     ││
+│                                                                                                 ││
+│ Relations (1)                                                                                    │
+│  Blocks ENG-2 Implement Relay cursor incremental delta sync via updatedAt                        │
+│                                                                                                  │
+│ Attachments (2)  [A: open]                                                                       │
+│  ↗ #42 Send raw lin_api_ keys without the Bearer prefix · Merged                                 │
+│  ↗ Linear API authentication                                                                     │
+│ ZOOM:Detail · API 2500/2500 · Id… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -141,7 +141,12 @@ pub fn print_issue_detail(detail: &IssueDetail, out: OutputOptions) {
     if !issue.label_names.is_empty() {
         println!("  labels={}", issue.label_names.join(", "));
     }
+    if !issue.subscriber_names.is_empty() {
+        println!("  subscribers={}", issue.subscriber_names.join(", "));
+    }
     let extra_fields: Vec<String> = [
+        ("creator", &issue.creator_name),
+        ("milestone", &issue.project_milestone_name),
         ("due", &issue.due_date),
         ("parent", &issue.parent_identifier),
         ("branch", &issue.branch_name),
