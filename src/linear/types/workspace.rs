@@ -1,0 +1,278 @@
+//! Wire types for the viewer, organization, and workspace metadata bootstrap.
+
+use serde::Deserialize;
+
+use super::NodeConnection;
+use crate::models::{
+    LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam, LinearUser,
+    LinearViewer, ViewerContext, WorkflowState, WorkflowStateType, WorkspaceMetadata,
+};
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ViewerOrgData {
+    pub viewer: WireViewer,
+    pub organization: WireOrganization,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireViewer {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub admin: bool,
+    #[serde(default = "default_true")]
+    pub active: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireOrganization {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub url_key: String,
+}
+
+impl From<ViewerOrgData> for ViewerContext {
+    fn from(raw: ViewerOrgData) -> Self {
+        let display_name = raw
+            .viewer
+            .display_name
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| raw.viewer.name.clone());
+        Self {
+            viewer: LinearViewer {
+                id: raw.viewer.id,
+                name: raw.viewer.name,
+                display_name,
+                email: raw.viewer.email,
+                admin: raw.viewer.admin,
+                active: raw.viewer.active,
+            },
+            organization: LinearOrganization {
+                id: raw.organization.id,
+                name: raw.organization.name,
+                url_key: raw.organization.url_key,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WorkspaceMetadataData {
+    #[serde(default)]
+    pub teams: NodeConnection<WireTeam>,
+    #[serde(default)]
+    pub workflow_states: NodeConnection<WireWorkflowState>,
+    #[serde(default)]
+    pub cycles: NodeConnection<WireCycle>,
+    #[serde(default)]
+    pub projects: NodeConnection<WireProject>,
+    #[serde(default)]
+    pub issue_labels: NodeConnection<WireLabel>,
+    #[serde(default)]
+    pub users: NodeConnection<WireUser>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireTeam {
+    pub id: String,
+    pub key: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireRefId {
+    pub id: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireWorkflowState {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "type", default)]
+    pub state_type: String,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub position: f64,
+    pub team: Option<WireRefId>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireCycle {
+    pub id: String,
+    pub number: i64,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub starts_at: Option<String>,
+    #[serde(default)]
+    pub ends_at: Option<String>,
+    #[serde(default)]
+    pub progress: f64,
+    #[serde(default)]
+    pub is_active: bool,
+    pub team: Option<WireRefId>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireProjectLead {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub display_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireProject {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub progress: f64,
+    #[serde(default)]
+    pub target_date: Option<String>,
+    #[serde(default)]
+    pub lead: Option<WireProjectLead>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireLabel {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub team: Option<WireRefId>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireUser {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default = "default_true")]
+    pub active: bool,
+}
+
+impl From<WorkspaceMetadataData> for WorkspaceMetadata {
+    fn from(raw: WorkspaceMetadataData) -> Self {
+        Self {
+            teams: raw
+                .teams
+                .nodes
+                .into_iter()
+                .map(|t| LinearTeam {
+                    id: t.id,
+                    key: t.key,
+                    name: t.name,
+                    description: t.description,
+                    color: t.color,
+                })
+                .collect(),
+            workflow_states: raw
+                .workflow_states
+                .nodes
+                .into_iter()
+                .map(|s| WorkflowState {
+                    id: s.id,
+                    name: s.name,
+                    state_type: WorkflowStateType::from_str_lossy(&s.state_type),
+                    color: s.color,
+                    position: s.position,
+                    team_id: s.team.map(|t| t.id).unwrap_or_default(),
+                })
+                .collect(),
+            cycles: raw
+                .cycles
+                .nodes
+                .into_iter()
+                .map(|c| LinearCycle {
+                    id: c.id,
+                    number: c.number,
+                    name: c.name,
+                    starts_at: c.starts_at,
+                    ends_at: c.ends_at,
+                    progress: c.progress,
+                    is_active: c.is_active,
+                    team_id: c.team.map(|t| t.id).unwrap_or_default(),
+                })
+                .collect(),
+            projects: raw
+                .projects
+                .nodes
+                .into_iter()
+                .map(|p| LinearProject {
+                    id: p.id,
+                    name: p.name,
+                    state: p.state,
+                    progress: p.progress,
+                    target_date: p.target_date,
+                    lead_name: p.lead.and_then(|l| l.display_name.or(l.name)),
+                    description: p.description,
+                })
+                .collect(),
+            labels: raw
+                .issue_labels
+                .nodes
+                .into_iter()
+                .map(|l| LinearLabel {
+                    id: l.id,
+                    name: l.name,
+                    color: l.color,
+                    team_id: l.team.map(|t| t.id),
+                })
+                .collect(),
+            users: raw
+                .users
+                .nodes
+                .into_iter()
+                .map(|u| {
+                    let display_name = u
+                        .display_name
+                        .filter(|s| !s.trim().is_empty())
+                        .unwrap_or_else(|| u.name.clone());
+                    LinearUser {
+                        id: u.id,
+                        name: u.name,
+                        display_name,
+                        email: u.email,
+                        active: u.active,
+                    }
+                })
+                .collect(),
+        }
+    }
+}
+
+const fn default_true() -> bool {
+    true
+}
