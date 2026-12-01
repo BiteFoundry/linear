@@ -52,6 +52,7 @@ impl TuiState {
             issues: Vec::new(),
             comments_by_issue: HashMap::new(),
             extras_by_issue: HashMap::new(),
+            saved_views: Default::default(),
             marked: Default::default(),
             marked_nav: 0,
             view: Default::default(),
@@ -195,6 +196,7 @@ impl TuiState {
         self.issues = issues;
         self.comments_by_issue = details.comments;
         self.extras_by_issue = details.extras;
+        self.saved_views = details.views;
         self.rate_limit = rate_limit;
         self.rebuild_nav_items();
         self.detail_cache.clear();

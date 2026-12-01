@@ -224,7 +224,10 @@ pub fn resolve_drop_feedback(
                         ))
                     }
                 }
-                NavItem::Inbox | NavItem::AllIssues | NavItem::Team { .. } => None,
+                NavItem::Inbox
+                | NavItem::AllIssues
+                | NavItem::SavedView { .. }
+                | NavItem::Team { .. } => None,
             }
         }
         _ => None,

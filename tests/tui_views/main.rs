@@ -3,5 +3,6 @@
 mod filters;
 mod inbox;
 mod issue_detail;
+mod saved_views;
 mod selection;
 mod support;

@@ -66,6 +66,32 @@ pub(super) fn spawn_sync(
     });
 }
 
+/// Asks Linear which issues a saved view lists now.
+pub(super) fn spawn_view_issues(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    view_id: String,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(svc) = service.cloned() else {
+        return;
+    };
+    let task_id = format!("view:{view_id}");
+    state.tasks.start(&task_id, "Load view");
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = svc
+            .refresh_view_issues(&view_id)
+            .await
+            .map_err(|e| format!("{e:#}"));
+        let _ = tx.send(AsyncResult::ViewLoaded {
+            task_id,
+            view_id,
+            result,
+        });
+    });
+}
+
 pub(super) fn spawn_create_issue(
     state: &mut TuiState,
     service: Option<&Arc<LinearService>>,
@@ -279,6 +305,28 @@ mod tests {
         let (tx, mut rx) = unbounded_channel();
         spawn_detail_request(&mut state, Some(svc), "iss-eng-1".into(), request, &tx);
         rx.recv().await.expect("detail result")
+    }
+
+    #[tokio::test]
+    async fn a_saved_view_loads_the_issues_the_demo_rail_lists_for_it() {
+        let svc = Arc::new(LinearService::demo().expect("demo service"));
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        let (tx, mut rx) = unbounded_channel();
+        for view_id in ["view-mine", "view-urgent", "view-bugs"] {
+            spawn_view_issues(&mut state, Some(&svc), view_id.into(), &tx);
+            let Some(AsyncResult::ViewLoaded { result, .. }) = rx.recv().await else {
+                panic!("view requests answer with ViewLoaded");
+            };
+            let issues = result.expect("view issues");
+            let nav = crate::ui::NavItem::SavedView {
+                id: view_id.into(),
+                name: String::new(),
+            };
+            assert_eq!(issues.len(), state.count_for_nav(&nav), "{view_id}");
+            for issue in &issues {
+                assert!(state.saved_views.lists(view_id, &issue.id), "{view_id}");
+            }
+        }
     }
 
     #[tokio::test]

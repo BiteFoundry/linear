@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cyc╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮            ││
 │┃☰  All Issue│ Issues                                       Reader                                      │            ││
-│─ TEAMS ─────│ c               Create new issue             H               Open Markdown/HTML reader…  │            ││
-│ ■ ENG · Back│ s               Change issue status          v               Preview issue image attac…  │ine Engine  ││
-│ ■ DES · Desi│ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync        ││
-│─ PROJECTS ──│ a               Assign issue                                                             │            ││
-│ ◆ Offline SQ│ l               Toggle issue labels          Inbox                                       │            ││
-│ ◆ Kanban Boa│ Shift+C         Move issue to Cycle          r               Mark read / unread          │            ││
-│ ◆ AI Agent M│ Shift+P         Move issue to Project        h               Snooze notification         │────────────││
-│             │ m               Add comment to issue         e               Archive notification        │            ││
-│             │ x               Archive issue (Shift+Y co…                                               │            ││
-│             │ e               Edit description in $EDIT…   Go (g)                                      │_api_...    ││
-│             │ Shift+S         Create sub-issue             g i             Go to Inbox                 │            ││
+│─ SAVED VIEWS│ c               Create new issue             H               Open Markdown/HTML reader…  │            ││
+│ ◇ Bugs      │ s               Change issue status          v               Preview issue image attac…  │ine Engine  ││
+│ ◇ My issues │ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync        ││
+│ ◇ Urgent    │ a               Assign issue                                                             │            ││
+│─ TEAMS ─────│ l               Toggle issue labels          Inbox                                       │            ││
+│ ■ ENG · Back│ Shift+C         Move issue to Cycle          r               Mark read / unread          │            ││
+│ ■ DES · Desi│ Shift+P         Move issue to Project        h               Snooze notification         │────────────││
+│─ PROJECTS ──│ m               Add comment to issue         e               Archive notification        │            ││
+│ ◆ Offline SQ│ x               Archive issue (Shift+Y co…                                               │            ││
+│ ◆ Kanban Boa│ e               Edit description in $EDIT…   Go (g)                                      │_api_...    ││
+│ ◆ AI Agent M│ Shift+S         Create sub-issue             g i             Go to Inbox                 │            ││
 │             │ Shift+R         Edit issue relations         g m             Go to My Issues             │            ││
 │             │ Shift+D         Set due date                 g t             Go to Triage                │            ││
 │             │ Shift+E         Set estimate                 g c             Go to Active Cycle          │            ││

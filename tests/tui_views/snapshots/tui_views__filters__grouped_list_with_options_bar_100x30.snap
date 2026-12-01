@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage         2│▸▲ ◈ ENG-10 Investigate occasional timeout …││ issues                         │
 │ ⟳ Active Cycle  15│ ▂ ◈ DES-5  Zero-CPU idle loop verification…││ ────────────────────────────── │
 │┃☰  All Issues   20│━ Backlog (3) ──────────────────────────────││ Status    Triage               │
-│─ TEAMS ───────────│ ▪ ◌ DES-6  Capture 12 deterministic ins… ST││ Priority  ▲ Urgent             │
-│ ■ ENG · Backen… 14│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST││ Assignee  Unassigned           │
-│ ■ DES · Design … 6│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel…││ Project   Offline SQLite Sync  │
-│─ PROJECTS ────────│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
-│ ◆ Offline SQLi… 10│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
-│ ◆ Kanban Board … 6│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
-│ ◆ AI Agent MCP … 4│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
-│                   │ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
-│                   │━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
-│                   │ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
-│                   │ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
+│─ SAVED VIEWS ─────│ ▪ ◌ DES-6  Capture 12 deterministic ins… ST││ Priority  ▲ Urgent             │
+│ ◇ Bugs           2│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST││ Assignee  Unassigned           │
+│ ◇ My issues      5│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel…││ Project   Offline SQLite Sync  │
+│ ◇ Urgent         4│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
+│─ TEAMS ───────────│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
+│ ■ ENG · Backen… 14│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
+│ ■ DES · Design … 6│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
+│─ PROJECTS ────────│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
+│ ◆ Offline SQLi… 10│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
+│ ◆ Kanban Board … 6│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
+│ ◆ AI Agent MCP … 4│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
 │                   │ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
 │                   │━ In Review (3) ────────────────────────────││                                │
 │                   │ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │

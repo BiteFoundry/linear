@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage             2││ ▲ ENG-10         │┃ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ archive_issue                    │
 │ ⟳ Active Cycle      15││ Investigate      │┃ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
 │┃☰  All Issues       20││ occasional       │┃ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Todo                   │
-│─ TEAMS ───────────────│  #bug             │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
-│ ■ ENG · Backend & … 14││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
-│ ■ DES · Design Syst… 6││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 — Offline Engi│
-│─ PROJECTS ────────────││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
-│ ◆ Offline SQLite S… 10│  #perf            │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
-│ ◆ Kanban Board & Dr… 6││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
-│ ◆ AI Agent MCP Suite 4││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
-│                       ││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
-│                       │  #infra           │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
-│                       ││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │
-│                       ││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ CLI flag.                        │
+│─ SAVED VIEWS ─────────│  #bug             │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
+│ ◇ Bugs               2││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
+│ ◇ My issues          5││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 — Offline Engi│
+│ ◇ Urgent             4││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
+│─ TEAMS ───────────────│  #perf            │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
+│ ■ ENG · Backend & … 14││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
+│ ■ DES · Design Syst… 6││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
+│─ PROJECTS ────────────││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
+│ ◆ Offline SQLite S… 10│  #infra           │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
+│ ◆ Kanban Board & Dr… 6││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │
+│ ◆ AI Agent MCP Suite 4││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ CLI flag.                        │
 │                       ││ loop verification││ command palette  │                   │                   │                                  │
 │                       │  #perf            │  #design          │                   │                   │ Sub-issues (1)                   │
 │                       ││ ▪ DES-6        ST│                   │                   │                   │  ○ ENG-8 Expose local HTTP…      │

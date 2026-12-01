@@ -1,0 +1,34 @@
+---
+source: tests/tui_views/saved_views.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ Urgent (4)  [1:List 2:Board]                │ ● ENG-1  [ENG]                ││
+│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
+│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
+│ ◈ Triage         2│ ▲ ◈ ENG-10 Investigate occasional timeout w…│ keys                          ││
+│ ⟳ Active Cycle  15│ ▲ ○ DES-2  Optimistic drag-and-drop … C14 MP│ ──────────────────────────────││
+│ ☰  All Issues   20│                                             │ Status    Done                ││
+│─ SAVED VIEWS ─────│                                             │ Priority  ▲ Urgent            ││
+│ ◇ Bugs           2│                                             │ Assignee  Alex Kim            ││
+│ ◇ My issues      5│                                             │ Cycle     Cycle 14 — Offline E││
+│┃◇ Urgent         4│                                             │ Project   Offline SQLite Sync ││
+│─ TEAMS ───────────│                                             │ Labels    #security  #bug     ││
+│ ■ ENG · Backen… 14│                                             │ Estimate  2 pts               ││
+│ ■ DES · Design … 6│                                             │ Reactions :tada: 1            ││
+│─ PROJECTS ────────│                                             │ ──────────────────────────────││
+│ ◆ Offline SQLi… 10│                                             │ Problem                       ││
+│ ◆ Kanban Board … 6│                                             │                               ││
+│ ◆ AI Agent MCP … 4│                                             │ Linear rejects Bearer         ││
+│                   │                                             │ lin_api_... with HTTP 401.    ││
+│                   │                                             │                                │
+│                   │                                             │ Fix                            │
+│                   │                                             │                                │
+│                   │                                             │ Send raw key for lin_api_ and  │
+│                   │                                             │ Bearer <token> for OAuth 2.0.  │
+│                   │                                             │                                │
+│                   │                                             │ Relations (1)                  │
+│                   │                                             │  Blocks ENG-2 Implement Relay… │
+│                   │                                             │                                │
+│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

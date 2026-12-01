@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ TEAMS ───────────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
-│ ■ ENG · Backend & … 14│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
-│ ■ DES · Design Syst… 6│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
-│─ PROJECTS ────────────│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
-│ ◆ Offline SQLite S… 10│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
-│ ◆ Kanban Board & Dr… 6│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
-│ ◆ AI Agent MCP Suite 4│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
-│                       │ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
-│                       │ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
-│                       │ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
-│                       │ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
+│─ SAVED VIEWS ─────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
+│ ◇ Bugs               2│ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
+│ ◇ My issues          5│ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
+│ ◇ Urgent             4│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
+│─ TEAMS ───────────────│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
+│ ■ ENG · Backend & … 14│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
+│ ■ DES · Design Syst… 6│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
+│─ PROJECTS ────────────│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ◆ Offline SQLite S… 10│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ◆ Kanban Board & Dr… 6│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
+│ ◆ AI Agent MCP Suite 4│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
 │                       │ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
 │                       │ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
 │                       │ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││

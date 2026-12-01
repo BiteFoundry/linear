@@ -9,17 +9,17 @@ expression: buffer_to_text(&buf)
 │ ◈ Triage             2│┃ ▲ ENG-10         ││ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ issues                           │
 │ ⟳ Active Cycle      15│┃ Investigate      ││ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
 │┃☰  All Issues       20│┃ occasional       ││ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Triage                 │
-│─ TEAMS ───────────────│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
-│ ■ ENG · Backend & … 14││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
-│ ■ DES · Design Syst… 6││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
-│─ PROJECTS ────────────││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
-│ ◆ Offline SQLite S… 10│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
-│ ◆ Kanban Board & Dr… 6││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
-│ ◆ AI Agent MCP Suite 4││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
-│                       ││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
-│                       │  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
-│                       ││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
-│                       ││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
+│─ SAVED VIEWS ─────────│  #bug             │  #feature         │  #feature         │  #feature         │ Priority  ▲ Urgent               │
+│ ◇ Bugs               2││ ▫ ENG-13       ST││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Unassigned             │
+│ ◇ My issues          5││ Benchmark        ││ Expose local HTTP││ Add 429          ││ Wire             │ Project   Offline SQLite Sync    │
+│ ◇ Urgent             4││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Labels    #bug  #perf            │
+│─ TEAMS ───────────────│  #perf            │  #security        │  #infra           │  #infra           │ ──────────────────────────────── │
+│ ■ ENG · Backend & … 14││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Triage report: initial sync on   │
+│ ■ DES · Design Syst… 6││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ large workspaces hits 30s        │
+│─ PROJECTS ────────────││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
+│ ◆ Offline SQLite S… 10│  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
+│ ◆ Kanban Board & Dr… 6││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
+│ ◆ AI Agent MCP Suite 4││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
 │                       ││ loop verification││ command palette  │                   │                   │   No comments yet.               │
 │                       │  #perf            │  #design          │                   │                   │                                  │
 │                       ││ ▪ DES-6        ST│                   │                   │                   │                                  │

@@ -19,7 +19,7 @@ use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
         spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
-        spawn_inbox_write, spawn_sync, spawn_update_issue,
+        spawn_inbox_write, spawn_sync, spawn_update_issue, spawn_view_issues,
     },
 };
 use crate::{
@@ -85,6 +85,12 @@ pub enum AsyncResult {
     InboxWritten {
         task_id: String,
         failure: Option<(String, Vec<LinearNotification>)>,
+    },
+    /// A saved view's issues arrived.
+    ViewLoaded {
+        task_id: String,
+        view_id: String,
+        result: Result<Vec<LinearIssue>, String>,
     },
     LoginCompleted(Result<(Arc<LinearService>, ViewerContext), String>),
 }
@@ -182,6 +188,10 @@ pub fn dispatch_effects(
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
             }
+            UiEffect::LoadView { view_id } => {
+                spawn_view_issues(state, service, view_id, async_tx);
+                mutated = true;
+            }
             UiEffect::Detail { issue_id, request } => {
                 spawn_detail_request(state, service, issue_id, request, async_tx);
                 mutated = true;
@@ -244,29 +254,7 @@ pub fn apply_async_result(
 ) {
     match msg {
         AsyncResult::SyncCompleted { task_id, result } => {
-            state.syncing = false;
-            match result {
-                Ok(snap) => {
-                    state.tasks.finish(&task_id);
-                    let count = snap.issues.len();
-                    if let Some(v) = snap.viewer {
-                        state.viewer = Some(v);
-                        state.authenticated = true;
-                    }
-                    state.apply_workspace_snapshot(
-                        snap.meta,
-                        snap.issues,
-                        snap.details,
-                        snap.rate_limit,
-                    );
-                    state.set_notifications(snap.notifications);
-                    state.toast_info(format!("Synced {count} issues"));
-                }
-                Err(err) => {
-                    state.tasks.fail(&task_id, err.clone());
-                    state.toast_error(format!("Sync failed: {err}"));
-                }
-            }
+            apply_sync_result(state, &task_id, result);
         }
         AsyncResult::IssueCreated { task_id, result } => match result {
             Ok(issue) => {
@@ -354,6 +342,20 @@ pub fn apply_async_result(
                 state.toast_error(format!("Inbox update failed: {err}"));
             }
         },
+        AsyncResult::ViewLoaded {
+            task_id,
+            view_id,
+            result,
+        } => match result {
+            Ok(issues) => {
+                state.tasks.finish(&task_id);
+                state.apply_view_issues(&view_id, issues);
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("View failed to load: {err}"));
+            }
+        },
         AsyncResult::LoginCompleted(result) => {
             state.onboarding_submitting = false;
             state.onboarding_browser_pending = false;
@@ -372,6 +374,31 @@ pub fn apply_async_result(
                 }
                 Err(msg) => state.onboarding_error = Some(msg),
             }
+        }
+    }
+}
+
+fn apply_sync_result(
+    state: &mut TuiState,
+    task_id: &str,
+    result: Result<Box<SyncSnapshot>, String>,
+) {
+    state.syncing = false;
+    match result {
+        Ok(snap) => {
+            state.tasks.finish(task_id);
+            let count = snap.issues.len();
+            if let Some(v) = snap.viewer {
+                state.viewer = Some(v);
+                state.authenticated = true;
+            }
+            state.apply_workspace_snapshot(snap.meta, snap.issues, snap.details, snap.rate_limit);
+            state.set_notifications(snap.notifications);
+            state.toast_info(format!("Synced {count} issues"));
+        }
+        Err(err) => {
+            state.tasks.fail(task_id, err.clone());
+            state.toast_error(format!("Sync failed: {err}"));
         }
     }
 }
