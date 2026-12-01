@@ -1,6 +1,6 @@
 {
   "name": "@bitefoundry/linear-darwin-x64",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Prebuilt linear binary for macOS x64",
   "repository": {
     "type": "git",
