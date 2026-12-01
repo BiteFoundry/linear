@@ -300,6 +300,18 @@ fn build_issue_stream(
             Span::styled(issue.subscriber_names.join(", "), palette.primary()),
         ]));
     }
+    if let Some(deadline) = issue
+        .sla_breaches_at
+        .as_ref()
+        .filter(|_| issue.canceled_at.is_none())
+    {
+        header_lines.push(meta_line(
+            "SLA deadline",
+            deadline,
+            palette.primary(),
+            palette,
+        ));
+    }
     if let Some(ref due) = issue.due_date {
         header_lines.push(meta_line("Due", due, palette.primary(), palette));
     }

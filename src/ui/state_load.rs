@@ -36,6 +36,8 @@ impl TuiState {
         let icons = IconSet::resolve_with_env(no_nerd_fonts, None, None);
         Self {
             viewer: None,
+            frame_utc: chrono::Utc::now(),
+            view_pref_storage: None,
             authenticated: false,
             demo_mode: false,
             onboarding_api_key: String::new(),
@@ -169,6 +171,7 @@ impl TuiState {
         self.demo_mode = svc.is_demo();
         self.authenticated = viewer.is_some() || svc.is_demo();
         self.viewer = viewer;
+        self.view_pref_storage = Some(storage.clone());
         let meta = WorkspaceMetadata {
             teams: storage.list_teams().unwrap_or_default(),
             workflow_states: storage.list_workflow_states(None).unwrap_or_default(),
@@ -187,6 +190,8 @@ impl TuiState {
             .unwrap_or_default();
         let details = CachedDetails::load(storage, &issues);
         self.apply_workspace_snapshot(meta, issues, details, svc.rate_limit_status());
+        self.restore_view_pref();
+        self.clamp_selections();
         self.set_notifications(
             storage
                 .list_notifications(&now_rfc3339(), false)

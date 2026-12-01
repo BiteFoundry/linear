@@ -202,6 +202,14 @@ impl LinearService {
             due_date: None,
             branch_name: Some(format!("demo/{}", identifier.to_ascii_lowercase())),
             sort_order: 0.0,
+            sub_issue_sort_order: None,
+            sla_started_at: None,
+            sla_medium_risk_at: None,
+            sla_high_risk_at: None,
+            sla_breaches_at: None,
+            sla_type: None,
+            completed_at: None,
+            canceled_at: None,
             creator_id: Some(crate::demo::demo_viewer_context().viewer.id),
             creator_name: Some(crate::demo::demo_viewer_context().viewer.display_name),
             project_milestone_id: None,
@@ -442,6 +450,8 @@ pub(super) fn update_input(
     due_date: Option<String>,
 ) -> UpdateIssueInput {
     UpdateIssueInput {
+        sort_order: req.sort_order,
+        sub_issue_sort_order: req.sub_issue_sort_order,
         title: req.title.clone(),
         description: req.description.clone(),
         priority: req.priority,
@@ -465,6 +475,8 @@ pub(super) fn apply_demo_patch(
     rel: ResolvedRelations,
     due_date: Option<String>,
 ) -> LinearIssue {
+    updated.sort_order = req.sort_order.unwrap_or(updated.sort_order);
+    updated.sub_issue_sort_order = req.sub_issue_sort_order.or(updated.sub_issue_sort_order);
     if let Some(due) = due_date {
         updated.due_date = Some(due).filter(|d| !d.is_empty());
     }

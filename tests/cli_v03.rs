@@ -517,3 +517,23 @@ fn stage6_cli_destructive_actions_require_confirm_and_keep_the_requested_ids() {
         assert_eq!(value.get("id").unwrap_or(value), expected_id);
     }
 }
+
+#[test]
+fn issue_reorder_cli_validates_placement_and_reports_rank_and_sla_fields() {
+    for (flag, rank) in [("--before", -1.0), ("--after", 1.0)] {
+        let response = run(&["issues", "reorder", "ENG-2", flag, "ENG-1"], true);
+        assert_eq!(response["issue"]["sort_order"], json!(rank));
+        assert!(response["issue"].get("sla_breaches_at").unwrap().is_null());
+        assert!(response["issue"].get("sla_status").unwrap().is_null());
+    }
+    let siblings = run(&["issues", "reorder", "ENG-3", "--before", "ENG-4"], true);
+    assert_eq!(siblings["issue"]["sub_issue_sort_order"], json!(-1.0));
+    assert_eq!(siblings["issue"]["sort_order"], json!(0.0));
+    run(&["issues", "reorder", "ENG-2"], false);
+    run(
+        &[
+            "issues", "reorder", "ENG-2", "--before", "ENG-1", "--after", "ENG-3",
+        ],
+        false,
+    );
+}

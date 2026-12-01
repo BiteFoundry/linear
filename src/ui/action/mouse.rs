@@ -116,13 +116,11 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
 
     match target {
         HitTarget::Tab(idx) => {
-            state.view_mode = if idx == 1 {
+            state.set_view_layout(if idx == 1 {
                 ViewMode::Board
             } else {
                 ViewMode::List
-            };
-            state.focus = FocusPane::Main;
-            state.clamp_selections();
+            });
         }
         HitTarget::MyIssuesTab(idx) => state.select_my_issues_tab(idx),
         HitTarget::Button(btn) => handle_button_click(state, btn),

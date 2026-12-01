@@ -7,7 +7,8 @@ use serde_json::json;
 use super::{
     args::{IssueCreateArgs, IssueListArgs, IssueMoveArgs, IssueUpdateArgs, IssuesAction},
     format::{
-        print_comment, print_issue_detail, print_issues, print_json, print_projects, OutputOptions,
+        issue_json, issues_json, print_comment, print_issue_detail, print_issues, print_json,
+        print_projects, OutputOptions,
     },
     format_extra::print_documents,
     issue_extras as extras, issue_stage3 as stage3,
@@ -33,7 +34,7 @@ pub async fn handle_remote_search(
             "ok": true,
             "query": query,
             "count": count,
-            "issues": results.issues,
+            "issues": issues_json(&results.issues),
             "projects": results.projects,
             "documents": results.documents,
         }));
@@ -128,6 +129,23 @@ pub async fn handle_issues(
         }
         IssuesAction::Create(args) => cmd_create(service, args, out).await,
         IssuesAction::Update(args) => cmd_update(service, args, out).await,
+        IssuesAction::Reorder {
+            id_or_key,
+            before,
+            after,
+        } => {
+            let place_after = after.is_some();
+            let anchor = before.or(after).expect("one placement required by clap");
+            let issue = service
+                .reorder_issue(&id_or_key, &anchor, place_after)
+                .await?;
+            if out.json {
+                print_json(&json!({ "ok": true, "issue": issue_json(&issue) }))
+            } else {
+                println!("Reordered {}", issue.identifier);
+                Ok(())
+            }
+        }
         IssuesAction::Move(args) => cmd_move(service, args, out).await,
         IssuesAction::Comment { id_or_key, body } => {
             cmd_comment(service, &id_or_key, &body, out).await
@@ -159,7 +177,7 @@ async fn cmd_list(service: &LinearService, args: IssueListArgs, out: OutputOptio
         print_json(&json!({
             "ok": true,
             "count": issues.len(),
-            "issues": issues,
+            "issues": issues_json(&issues),
         }))?;
     } else {
         print_issues(&issues, out);
@@ -181,9 +199,9 @@ async fn cmd_get(
     if out.json {
         print_json(&json!({
             "ok": true,
-            "issue": detail.issue,
+            "issue": issue_json(&detail.issue),
             "comments": detail.comments,
-            "sub_issues": detail.sub_issues,
+            "sub_issues": issues_json(&detail.sub_issues),
             "relations": detail.relations,
             "attachments": detail.attachments,
             "reactions": detail.reactions,
@@ -223,7 +241,7 @@ async fn cmd_create(
     };
     let created = service.create_issue(&req).await?;
     if out.json {
-        print_json(&json!({ "ok": true, "issue": created }))?;
+        print_json(&json!({ "ok": true, "issue": issue_json(&created) }))?;
     } else {
         println!(
             "Created {} [{}] {}",
@@ -260,11 +278,11 @@ async fn cmd_update(
         due_date: args.due,
         team: args.team,
         milestone: args.milestone,
-        snoozed_until_at: None,
+        ..Default::default()
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {
-        print_json(&json!({ "ok": true, "issue": updated }))?;
+        print_json(&json!({ "ok": true, "issue": issue_json(&updated) }))?;
     } else {
         println!(
             "Updated {} [{}] {}",
@@ -291,7 +309,7 @@ async fn cmd_move(service: &LinearService, args: IssueMoveArgs, out: OutputOptio
     }
     let updated = service.update_issue(&args.id_or_key, &req).await?;
     if out.json {
-        print_json(&json!({ "ok": true, "issue": updated }))?;
+        print_json(&json!({ "ok": true, "issue": issue_json(&updated) }))?;
     } else {
         println!(
             "Moved {} -> state={} cycle={} project={}",

@@ -221,7 +221,13 @@ impl TuiState {
 
     /// Shows `cycle_id` in the cycle entry (the active cycles when empty) and goes there.
     pub fn view_cycle(&mut self, cycle_id: &str) {
-        self.cycle_view = (!cycle_id.is_empty()).then(|| cycle_id.to_string());
+        let next = (!cycle_id.is_empty()).then(|| cycle_id.to_string());
+        if self.cycle_view != next {
+            self.cycle_view = next;
+            if matches!(self.active_nav(), NavItem::ActiveCycle) {
+                self.restore_view_pref();
+            }
+        }
         self.jump_to_nav(|n| matches!(n, NavItem::ActiveCycle));
         self.focus = FocusPane::Main;
     }

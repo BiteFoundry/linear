@@ -8,7 +8,7 @@ use crate::{
     models::{priority_label, LinearIssue, WorkflowStateType},
     ui::{
         hitmap::HitTarget,
-        state::{OverlayState, PickerKind, TuiState},
+        state::{OverlayState, PickerKind, TuiState, ViewMode},
     },
 };
 
@@ -49,10 +49,9 @@ impl FilterDim {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SortKey {
-    /// The order the workspace gives, most recently updated first.
-    #[default]
     Manual,
     Priority,
+    #[default]
     Updated,
     Created,
     DueDate,
@@ -60,16 +59,16 @@ pub enum SortKey {
 
 impl SortKey {
     pub const ALL: [Self; 5] = [
-        Self::Manual,
-        Self::Priority,
         Self::Updated,
+        Self::Priority,
+        Self::Manual,
         Self::Created,
         Self::DueDate,
     ];
 
-    const fn title(self) -> &'static str {
+    pub(super) const fn title(self) -> &'static str {
         match self {
-            Self::Manual => "Default order",
+            Self::Manual => "Manual",
             Self::Priority => "Priority",
             Self::Updated => "Last updated",
             Self::Created => "Newest",
@@ -99,7 +98,7 @@ impl GroupKey {
         Self::Cycle,
     ];
 
-    const fn title(self) -> &'static str {
+    pub(super) const fn title(self) -> &'static str {
         match self {
             Self::None => "No grouping",
             Self::Status => "Status",
@@ -217,7 +216,7 @@ impl ViewOptions {
     /// disturbing the order inside it.
     pub fn arrange(&self, issues: &mut [LinearIssue], grouped: bool) {
         match self.sort {
-            SortKey::Manual => {}
+            SortKey::Manual => issues.sort_by(|a, b| a.sort_order.total_cmp(&b.sort_order)),
             SortKey::Priority => issues.sort_by_key(|i| priority_rank(i.priority)),
             SortKey::Updated => issues.sort_by(|a, b| b.updated_at.cmp(&a.updated_at)),
             SortKey::Created => issues.sort_by(|a, b| b.created_at.cmp(&a.created_at)),
@@ -255,14 +254,13 @@ impl TuiState {
         on
     }
 
-    /// `Shift+F`: drops every filter, the sort order and the grouping.
+    /// `Shift+F`: resets the filters and this view's display preferences.
     pub fn reset_view_options(&mut self) {
-        if self.view.is_default() {
-            return;
-        }
         self.view = ViewOptions::default();
+        self.view_mode = ViewMode::default();
         self.reset_list_position();
-        self.toast_info("Filters, sort and grouping reset");
+        self.toast_info("View options reset");
+        self.delete_view_pref();
     }
 
     /// The values `dim` can be filtered by, as `(value, name)`.
@@ -316,7 +314,7 @@ impl TuiState {
             .iter()
             .filter_map(|&dim| Some(format!("{}: {}", dim.title(), self.filter_summary(dim)?)))
             .collect();
-        if self.view.sort != SortKey::Manual {
+        if self.view.sort != SortKey::default() {
             parts.push(format!("Sort: {}", self.view.sort.title()));
         }
         if self.view.group != GroupKey::None {
@@ -419,12 +417,14 @@ impl TuiState {
             PickerKind::Sort => {
                 if let Some(&key) = SortKey::ALL.get(idx) {
                     self.view.sort = key;
+                    self.save_view_pref();
                     self.reset_list_position();
                 }
             }
             PickerKind::Group => {
                 if let Some(&key) = GroupKey::ALL.get(idx) {
                     self.view.group = key;
+                    self.save_view_pref();
                     self.reset_list_position();
                 }
             }

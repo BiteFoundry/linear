@@ -32,6 +32,24 @@ pub fn print_json<T: Serialize>(value: &T) -> Result<()> {
     Ok(())
 }
 
+#[derive(Serialize)]
+pub(super) struct IssueJson<'a> {
+    #[serde(flatten)]
+    issue: &'a LinearIssue,
+    sla_status: Option<crate::models::sla::SlaStatus>,
+}
+
+pub(super) fn issue_json(issue: &LinearIssue) -> IssueJson<'_> {
+    IssueJson {
+        issue,
+        sla_status: crate::models::sla::compute_sla_status(issue, chrono::Utc::now()),
+    }
+}
+
+pub(super) fn issues_json(issues: &[LinearIssue]) -> Vec<IssueJson<'_>> {
+    issues.iter().map(issue_json).collect()
+}
+
 /// Formats and prints a compact issue table.
 pub fn print_issues(issues: &[LinearIssue], out: OutputOptions) {
     if issues.is_empty() {

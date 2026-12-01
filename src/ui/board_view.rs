@@ -267,7 +267,11 @@ fn render_kanban_card(
                 .collect()
         })
         .unwrap_or_default();
-    let left_hdr = format!("{p_glyph} {}", issue.identifier);
+    let mut left_hdr = format!("{p_glyph} {}", issue.identifier);
+    if let Some(status) = crate::models::sla::compute_sla_status(issue, state.frame_utc) {
+        left_hdr.push(' ');
+        left_hdr.push_str(status.badge(ascii));
+    }
     let pad = inner_w.saturating_sub(left_hdr.width() + initials.width());
     let row0 = format!("{left_hdr}{}{initials}", " ".repeat(pad));
 

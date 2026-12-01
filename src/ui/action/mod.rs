@@ -7,6 +7,7 @@ pub mod mouse;
 pub mod overlays;
 pub(crate) mod overlays_projects;
 pub mod overlays_v03;
+mod reorder;
 
 use bitefoundry_tui_mouse::encode_osc52_auto;
 
@@ -26,14 +27,10 @@ pub use overlays::handle_paste_event;
 pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
     match action {
         LinearActionId::ViewList | LinearActionId::GoList => {
-            state.view_mode = ViewMode::List;
-            state.focus = FocusPane::Main;
-            state.clamp_selections();
+            state.set_view_layout(ViewMode::List);
         }
         LinearActionId::ViewBoard | LinearActionId::GoBoard => {
-            state.view_mode = ViewMode::Board;
-            state.focus = FocusPane::Main;
-            state.clamp_selections();
+            state.set_view_layout(ViewMode::Board);
         }
         LinearActionId::CreateIssue => state.open_create_issue_modal(),
         LinearActionId::Search => {

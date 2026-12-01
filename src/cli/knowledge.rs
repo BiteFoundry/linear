@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::{
     args::{DocumentBodyArgs, DocumentsAction, DocumentsCmd, InitiativesAction, ViewsAction},
-    format::{print_issues, print_json, OutputOptions},
+    format::{issues_json, print_issues, print_json, OutputOptions},
     format_extra::{
         print_document, print_document_hits, print_documents, print_initiative_detail,
         print_initiatives, print_views,
@@ -244,7 +244,9 @@ pub async fn handle_views(
                 service.get_view_issues(&view).await?
             };
             if out.json {
-                print_json(&json!({ "ok": true, "count": issues.len(), "issues": issues }))
+                print_json(
+                    &json!({ "ok": true, "count": issues.len(), "issues": issues_json(&issues) }),
+                )
             } else {
                 print_issues(&issues, out);
                 Ok(())

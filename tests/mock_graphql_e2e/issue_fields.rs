@@ -40,6 +40,8 @@ async fn client_sends_and_reads_due_date_branch_name_and_restores_archived_issue
         issue["dueDate"] = json!("2026-12-24");
         issue["branchName"] = json!("alex/eng-7-ship-it");
         issue["sortOrder"] = json!(-12.5);
+        issue["subIssueSortOrder"] = json!(1.25);
+        issue["slaBreachesAt"] = json!("2026-12-02T09:00:00Z");
         issue["parent"] = json!({ "id": "iss-1", "identifier": "ENG-1" });
         let field = if query.contains("CreateIssue") {
             "issueCreate"
@@ -68,12 +70,19 @@ async fn client_sends_and_reads_due_date_branch_name_and_restores_archived_issue
     assert_eq!(created.branch_name.as_deref(), Some("alex/eng-7-ship-it"));
     assert!((created.sort_order + 12.5).abs() < f64::EPSILON);
     assert_eq!(created.parent_identifier.as_deref(), Some("ENG-1"));
+    assert_eq!(created.sub_issue_sort_order, Some(1.25));
+    assert_eq!(
+        created.sla_breaches_at.as_deref(),
+        Some("2026-12-02T09:00:00Z")
+    );
 
     client
         .update_issue(
             "iss-7",
             &UpdateIssueInput {
                 due_date: Some(String::new()),
+                sort_order: Some(-12.5),
+                sub_issue_sort_order: Some(1.25),
                 ..Default::default()
             },
         )
@@ -93,6 +102,8 @@ async fn client_sends_and_reads_due_date_branch_name_and_restores_archived_issue
         .as_object()
         .expect("update input");
     assert_eq!(update_input.get("dueDate"), Some(&Value::Null));
+    assert_eq!(update_input["sortOrder"], json!(-12.5));
+    assert_eq!(update_input["subIssueSortOrder"], json!(1.25));
     assert_eq!(requests[2].body["variables"]["id"], json!("iss-7"));
 }
 

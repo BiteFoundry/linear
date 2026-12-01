@@ -15,6 +15,7 @@ pub mod issue_stage3;
 pub mod projects;
 mod projects_extra;
 pub mod reads;
+mod reorder;
 pub mod resolve;
 pub mod search;
 pub mod triage;
@@ -85,6 +86,8 @@ pub struct CreateIssueRequest {
 /// High-level issue update input accepting human-friendly names or UUIDs.
 #[derive(Debug, Clone, Default)]
 pub struct UpdateIssueRequest {
+    pub sort_order: Option<f64>,
+    pub sub_issue_sort_order: Option<f64>,
     pub title: Option<String>,
     pub description: Option<String>,
     pub state: Option<String>,
@@ -119,6 +122,8 @@ impl UpdateIssueRequest {
             && self.milestone.is_none()
             && self.team.is_none()
             && self.snoozed_until_at.is_none()
+            && self.sort_order.is_none()
+            && self.sub_issue_sort_order.is_none()
             && !self.clear_estimate
     }
 }

@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use bitefoundry_auth::write_atomic_0600;
 use bitefoundry_runtime::tls::ExtraCaConfig;
+use bitefoundry_runtime::write_atomic_config;
 use serde::{Deserialize, Serialize};
 
 /// Default Linear GraphQL endpoint.
@@ -104,7 +104,7 @@ impl AppConfig {
     /// Saves configuration atomically with `0600` permissions to `path`.
     pub fn save_to(&self, path: &Path) -> Result<()> {
         let serialized = toml::to_string_pretty(self).context("Failed to serialize AppConfig")?;
-        write_atomic_0600(path, serialized.as_bytes())
+        write_atomic_config(path, serialized.as_bytes())
             .with_context(|| format!("Failed to write config file: {}", path.display()))
     }
 
@@ -238,7 +238,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn config_round_trip_uses_atomic_0600_write() {
+    fn config_round_trips() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("config.toml");
 
@@ -255,6 +255,32 @@ mod tests {
         cfg.save_to(&path).expect("save config");
         let loaded = AppConfig::load_from(&path).expect("load config");
         assert_eq!(loaded, cfg);
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn config_write_preserves_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("shared.toml");
+        let link = dir.path().join("config.toml");
+        AppConfig::default().save_to(&target).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("shared.toml", &link).unwrap();
+        #[cfg(windows)]
+        if let Err(error) = std::os::windows::fs::symlink_file("shared.toml", &link) {
+            if error.raw_os_error() == Some(1314) {
+                return;
+            }
+            panic!("{error}");
+        }
+
+        let config = AppConfig {
+            theme: "linear-light".into(),
+            ..Default::default()
+        };
+        config.save_to(&link).unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(AppConfig::load_from(&target).unwrap(), config);
     }
 
     #[test]

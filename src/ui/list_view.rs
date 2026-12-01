@@ -301,6 +301,15 @@ fn render_issue_row(
         x = x.saturating_add(id_text.width().min(rem) as u16);
     }
 
+    if let Some(status) = crate::models::sla::compute_sla_status(issue, state.frame_utc) {
+        let badge = format!(" {} ", status.badge(ascii));
+        let width = badge
+            .width()
+            .min(usize::from(right_limit.saturating_sub(x)));
+        buf.set_stringn(x, row_rect.y, badge, width, base_style);
+        x = x.saturating_add(width as u16);
+    }
+
     // Right-side metadata pills (Cycle, Label, Assignee) when width allows
     let right_meta = format_row_right_meta(issue, usize::from(right_limit.saturating_sub(x)));
     let meta_w = right_meta.width();
