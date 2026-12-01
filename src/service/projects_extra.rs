@@ -2,11 +2,94 @@ use anyhow::Result;
 
 use super::{issue_extras::demo_id, resolve, LinearService, ServiceBackend};
 use crate::models::{
-    CodedError, LinearProject, MilestoneInput, ProjectHealth, ProjectLabel, ProjectMilestone,
-    ProjectUpdate,
+    CodedError, LinearProject, MilestoneInput, ProjectHealth, ProjectLabel, ProjectLink,
+    ProjectMilestone, ProjectUpdate,
 };
 
 impl LinearService {
+    pub async fn save_project_link(
+        &self,
+        project: &str,
+        id: Option<&str>,
+        label: Option<&str>,
+        url: Option<&str>,
+    ) -> Result<ProjectLink> {
+        let (project, mut link) = match (id, label, url) {
+            (Some(_), None, None) => {
+                return Err(CodedError::invalid_argument("Pass --label or --url").into())
+            }
+            (Some(id), _, _) => self.project_link(project, id).await?,
+            (None, Some(label), Some(url)) => {
+                let link = ProjectLink {
+                    id: String::new(),
+                    label: label.into(),
+                    url: url.into(),
+                };
+                (self.get_project(project).await?.project.id, link)
+            }
+            _ => return Err(CodedError::invalid_argument("Pass --label and --url").into()),
+        };
+        if let ServiceBackend::Live { client } = &self.backend {
+            link = match id {
+                Some(id) => client.update_project_link(id, label, url).await?,
+                None => {
+                    client
+                        .create_project_link(&project, &link.label, &link.url)
+                        .await?
+                }
+            };
+        } else if let ServiceBackend::Demo { seq, .. } = &self.backend {
+            link.label = label.map_or(link.label, str::to_owned);
+            link.url = url.map_or(link.url, str::to_owned);
+            link.id = id.map_or_else(|| demo_id("plink", seq), str::to_owned);
+        }
+        self.storage
+            .change_project_link(&project, &link.id, Some(&link))?;
+        Ok(link)
+    }
+    pub async fn delete_project_link(&self, project: &str, id: &str) -> Result<ProjectLink> {
+        let (project_id, link) = self.project_link(project, id).await?;
+        if let ServiceBackend::Live { client } = &self.backend {
+            client.delete_project_link(id).await?;
+        }
+        self.storage.change_project_link(&project_id, id, None)?;
+        Ok(link)
+    }
+
+    async fn project_link(&self, project: &str, id: &str) -> Result<(String, ProjectLink)> {
+        let mut detail = self.get_project(project).await?;
+        let links = &detail.overview.external_links;
+        if !links.iter().any(|link| link.id == id) {
+            detail = self.refresh_project(project).await?;
+        }
+        let missing =
+            || CodedError::not_found(format!("Link {id} does not belong to project {project}"));
+        let links = detail.overview.external_links;
+        let link = links
+            .into_iter()
+            .find(|link| link.id == id)
+            .ok_or_else(missing)?;
+        Ok((detail.project.id, link))
+    }
+
+    pub async fn create_project_label(
+        &self,
+        name: &str,
+        color: Option<&str>,
+    ) -> Result<ProjectLabel> {
+        let label = match &self.backend {
+            ServiceBackend::Live { client } => client.create_project_label(name, color).await?,
+            ServiceBackend::Demo { seq, .. } => ProjectLabel {
+                id: demo_id("plabel", seq),
+                name: name.into(),
+                color: color.unwrap_or("#8a8f98").into(),
+                is_group: false,
+            },
+        };
+        self.storage.upsert_project_label(&label)?;
+        Ok(label)
+    }
+
     pub async fn delete_project(&self, spec: &str) -> Result<LinearProject> {
         self.ensure_metadata_ready().await?;
         let mut project = resolve::resolve_project(&self.storage, spec)?;

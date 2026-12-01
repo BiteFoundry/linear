@@ -8,7 +8,8 @@ use super::{
     LinearClient,
 };
 use crate::models::{
-    LinearProject, MilestoneInput, ProjectHealth, ProjectLabel, ProjectMilestone, ProjectUpdate,
+    LinearProject, MilestoneInput, ProjectHealth, ProjectLabel, ProjectLink, ProjectMilestone,
+    ProjectUpdate,
 };
 
 const MILESTONE_FIELDS: &str = "id name description targetDate sortOrder progress project { id }";
@@ -20,6 +21,63 @@ struct ProjectLabelsPage {
 }
 
 impl LinearClient {
+    pub async fn create_project_link(
+        &self,
+        project: &str,
+        label: &str,
+        url: &str,
+    ) -> Result<ProjectLink> {
+        let field = "entityExternalLinkCreate";
+        let query = "mutation($projectId: String!, $label: String!, $url: String!) {
+            entityExternalLinkCreate(input: { projectId: $projectId, label: $label, url: $url }) {
+                success entityExternalLink { id label url }
+            }
+        }";
+        let vars = json!({"projectId":project, "label":label, "url":url});
+        self.mutate(query, vars, field, "entityExternalLink").await
+    }
+    pub async fn update_project_link(
+        &self,
+        id: &str,
+        label: Option<&str>,
+        url: Option<&str>,
+    ) -> Result<ProjectLink> {
+        let field = "entityExternalLinkUpdate";
+        let query = "mutation($id: String!, $input: EntityExternalLinkUpdateInput!) {
+            entityExternalLinkUpdate(id: $id, input: $input) { success entityExternalLink { id label url } }
+        }";
+        let mut vars = json!({"id": id, "input": {}});
+        if let Some(label) = label {
+            vars["input"]["label"] = json!(label);
+        }
+        if let Some(url) = url {
+            vars["input"]["url"] = json!(url);
+        }
+        self.mutate(query, vars, field, "entityExternalLink").await
+    }
+    pub async fn delete_project_link(&self, id: &str) -> Result<()> {
+        let field = "entityExternalLinkDelete";
+        let query = format!("mutation($id: String!) {{ {field}(id: $id) {{ success entityId }} }}");
+        self.mutation_payload(&query, json!({"id": id}), field)
+            .await
+            .map(drop)
+    }
+    pub async fn create_project_label(
+        &self,
+        name: &str,
+        color: Option<&str>,
+    ) -> Result<ProjectLabel> {
+        let field = "projectLabelCreate";
+        let query = "mutation($input: ProjectLabelCreateInput!) {
+            projectLabelCreate(input: $input) { success projectLabel { id name color } }
+        }";
+        let mut vars = json!({"input": {"name":name}});
+        if let Some(color) = color {
+            vars["input"]["color"] = json!(color);
+        }
+        self.mutate(query, vars, field, "projectLabel").await
+    }
+
     pub async fn list_project_labels(&self) -> Result<Vec<ProjectLabel>> {
         self.more_project_labels(Vec::new(), None).await
     }

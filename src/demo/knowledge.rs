@@ -74,6 +74,7 @@ fn demo_documents() -> Vec<LinearDocument> {
         icon: None,
         slug_id: id.trim_start_matches("doc-").into(),
         url: format!("https://linear.app/bitefoundry-demo/document/{id}"),
+        issue_id: None,
         project_id: None,
         project_name: None,
         initiative_id: None,
@@ -94,6 +95,7 @@ fn demo_documents() -> Vec<LinearDocument> {
             )
         },
         LinearDocument {
+            issue_id: None,
             project_id: Some("proj-kanban".into()),
             project_name: Some("Kanban Board & Drag-Drop".into()),
             creator_name: Some("Minji Park".into()),

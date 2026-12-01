@@ -70,6 +70,11 @@ impl Storage {
         insert_attachment(&self.pool.write_conn(), attachment)
     }
 
+    pub(crate) fn find_attachments(&self, column: &str, key: &str) -> Result<Vec<IssueAttachment>> {
+        let conn = self.pool.read_conn()?;
+        list_attachments(&conn, column, key)
+    }
+
     pub fn delete_issue_attachment(&self, id: &str) -> Result<bool> {
         self.delete_by_id("issue_attachments", id)
     }
@@ -167,11 +172,32 @@ fn insert_relation(conn: &Connection, r: &IssueRelation) -> Result<()> {
     Ok(())
 }
 
+fn list_attachments(conn: &Connection, column: &str, value: &str) -> Result<Vec<IssueAttachment>> {
+    let sql = format!(
+        "SELECT id, issue_id, title, subtitle, url, source_type, created_at, metadata_json
+         FROM issue_attachments WHERE {column} = ?1 ORDER BY created_at, id"
+    );
+    let mut stmt = conn.prepare_cached(&sql)?;
+    let attachments = stmt.query_map([value], |row| {
+        Ok(IssueAttachment {
+            id: row.get(0)?,
+            issue_id: row.get(1)?,
+            title: row.get(2)?,
+            subtitle: row.get(3)?,
+            url: row.get(4)?,
+            source_type: row.get(5)?,
+            created_at: row.get(6)?,
+            metadata_json: row.get(7)?,
+        })
+    })?;
+    Ok(attachments.collect::<rusqlite::Result<_>>()?)
+}
+
 fn insert_attachment(conn: &Connection, a: &IssueAttachment) -> Result<()> {
     conn.execute(
         "INSERT OR REPLACE INTO issue_attachments
-            (id, issue_id, title, subtitle, url, source_type, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            (id, issue_id, title, subtitle, url, source_type, created_at, metadata_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
             a.id,
             a.issue_id,
@@ -180,6 +206,7 @@ fn insert_attachment(conn: &Connection, a: &IssueAttachment) -> Result<()> {
             a.url,
             a.source_type,
             a.created_at,
+            a.metadata_json,
         ],
     )?;
     Ok(())
@@ -222,23 +249,7 @@ pub(super) fn list_extras_conn(conn: &Connection, issue_id: &str) -> Result<Issu
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
-    let mut stmt = conn.prepare_cached(
-        "SELECT id, issue_id, title, subtitle, url, source_type, created_at
-         FROM issue_attachments WHERE issue_id = ?1 ORDER BY created_at, id",
-    )?;
-    let attachments = stmt
-        .query_map([issue_id], |row| {
-            Ok(IssueAttachment {
-                id: row.get(0)?,
-                issue_id: row.get(1)?,
-                title: row.get(2)?,
-                subtitle: row.get(3)?,
-                url: row.get(4)?,
-                source_type: row.get(5)?,
-                created_at: row.get(6)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let attachments = list_attachments(conn, "issue_id", issue_id)?;
 
     let mut stmt = conn.prepare_cached(
         "SELECT id, issue_id, comment_id, emoji, user_id, user_name

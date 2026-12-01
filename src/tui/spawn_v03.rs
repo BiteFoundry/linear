@@ -269,6 +269,17 @@ pub(super) async fn perform_project_request(
         }
         ArchiveUpdate(id) => svc.archive_project_update(&id).await?,
         Label { id, add } => svc.set_project_label(project, &id, add).await?,
+        CreateLabel(name, color) => {
+            svc.create_project_label(&name, color.as_deref()).await?;
+        }
+        SaveLink(link) => {
+            let id = (!link.id.is_empty()).then_some(link.id.as_str());
+            let (label, url) = (Some(link.label.as_str()), Some(link.url.as_str()));
+            svc.save_project_link(project, id, label, url).await?;
+        }
+        DeleteLink(id) => {
+            svc.delete_project_link(project, &id).await?;
+        }
         PostUpdate { body, health } => {
             svc.post_project_update(project, &body, health).await?;
         }

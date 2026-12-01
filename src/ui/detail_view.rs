@@ -192,6 +192,7 @@ fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<Det
             ascii,
             estimate.as_deref(),
             activity,
+            &state.documents,
         )
     }))
 }
@@ -219,7 +220,7 @@ pub fn build_detail_stream(
     ascii: bool,
     estimate: Option<&str>,
 ) -> DetailStream {
-    build_issue_stream(detail, width, palette, ascii, estimate, None)
+    build_issue_stream(detail, width, palette, ascii, estimate, None, &[])
 }
 
 fn build_issue_stream(
@@ -229,6 +230,7 @@ fn build_issue_stream(
     ascii: bool,
     estimate: Option<&str>,
     activity: Option<Option<&[crate::models::IssueHistoryEntry]>>,
+    documents: &[crate::models::LinearDocument],
 ) -> DetailStream {
     let mut builder = SegmentedLineStreamBuilder::new();
     let issue = &detail.issue;
@@ -341,7 +343,7 @@ fn build_issue_stream(
     render_rich_blocks(&blocks, width, palette, ascii, &mut desc_lines);
     builder.push_segment(DetailSegment::Text, Arc::from(desc_lines));
 
-    push_extra_segments(&mut builder, detail, width, palette, ascii);
+    push_extra_segments(&mut builder, detail, width, palette, ascii, documents);
     if let Some(history) = activity {
         let lines = super::state_detail_v03::activity_lines(history, width, palette);
         builder.push_segment(DetailSegment::Activity, Arc::from(lines));

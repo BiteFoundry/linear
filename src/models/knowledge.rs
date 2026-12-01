@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{project::ProjectHealth, workspace::LinearProject};
 
-/// A Markdown document attached to a project or an initiative.
+/// A Markdown document attached to an issue, project, or initiative.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinearDocument {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -18,6 +18,8 @@ pub struct LinearDocument {
     /// Short ID used in the document's URL.
     pub slug_id: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issue_id: Option<String>,
     pub project_id: Option<String>,
     pub project_name: Option<String>,
     pub initiative_id: Option<String>,

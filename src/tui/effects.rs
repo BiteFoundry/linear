@@ -253,7 +253,7 @@ pub fn dispatch_effects(
             }
             effect @ (UiEffect::Project { .. }
             | UiEffect::Document { .. }
-            | UiEffect::CreateDocumentInEditor(_)
+            | UiEffect::CreateDocumentInEditor(..)
             | UiEffect::EditDocument { .. }) => {
                 super::effects_v03::dispatch_catalog_effect(state, term, service, effect, async_tx);
                 mutated = true;

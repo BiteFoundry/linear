@@ -98,6 +98,8 @@ pub struct IssueRelation {
 /// A URL attached to an issue (pull request, design file, document, ...).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IssueAttachment {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata_json: Option<String>,
     pub id: String,
     pub issue_id: String,
     pub title: String,

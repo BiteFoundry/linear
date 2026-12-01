@@ -13,6 +13,24 @@ use crate::{
     service::{LinearService, UpdateIssueRequest},
 };
 
+pub async fn cmd_from_url(
+    service: &LinearService,
+    url: &str,
+    include_archived: bool,
+    out: OutputOptions,
+) -> Result<()> {
+    let matches = service.find_issues_by_url(url, include_archived).await?;
+    let (attachments, issues): (Vec<_>, Vec<_>) = matches.into_iter().unzip();
+    if out.json {
+        let count = issues.len();
+        let issues = issues_json(&issues);
+        return print_json(
+            &json!({ "ok": true, "count": count, "issues": issues, "attachments": attachments }),
+        );
+    }
+    print_issues(&issues, out);
+    Ok(())
+}
 pub async fn cmd_batch(
     service: &LinearService,
     args: IssueBatchArgs,

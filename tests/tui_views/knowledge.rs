@@ -302,7 +302,7 @@ fn new_document_selects_a_project_and_opens_the_editor() {
     insta::assert_snapshot!("create_document_120x36", screen);
     press(&mut state, KeyCode::Enter);
     assert!(matches!(state.take_effects().as_slice(),
-        [UiEffect::CreateDocumentInEditor(req)] if req.title == "Launch plan" && req.project == "proj-kanban"));
+        [UiEffect::CreateDocumentInEditor(linear_cli::linear::documents::DocumentTarget::Project(id), title)] if title == "Launch plan" && id == "proj-kanban"));
 }
 
 #[test]

@@ -5,7 +5,9 @@ use serde_json::json;
 
 use super::{
     args::{ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction},
-    args_extra::{MilestonesAction, ProjectStatusAction},
+    args_extra::{
+        LinkAction, MilestonesAction, ProjectLabelsAction, ProjectLinkArgs, ProjectStatusAction,
+    },
     format::{print_json, OutputOptions},
     format_extra::{print_project_detail, print_project_line, print_project_updates},
     workspace::handle_projects,
@@ -83,8 +85,19 @@ pub async fn handle_projects_action(
                 Ok(())
             }
         }
-        ProjectsAction::Labels => {
-            let labels = service.list_project_labels().await?;
+        ProjectsAction::Link(action) => cmd_link(service, action, out).await,
+        ProjectsAction::Labels { action } => {
+            let labels = if let Some(ProjectLabelsAction::Create { name, color }) = action {
+                let label = service
+                    .create_project_label(&name, color.as_deref())
+                    .await?;
+                if out.json {
+                    return print_json(&json!({ "ok": true, "label": label }));
+                }
+                vec![label]
+            } else {
+                service.list_project_labels().await?
+            };
             if out.json {
                 print_json(&json!({ "ok": true, "count": labels.len(), "labels": labels }))
             } else {
@@ -107,6 +120,36 @@ pub async fn handle_projects_action(
             health,
         } => cmd_post_update(service, &project, &body, health.as_deref(), out).await,
     }
+}
+
+async fn cmd_link(
+    service: &LinearService,
+    args: ProjectLinkArgs,
+    out: OutputOptions,
+) -> Result<()> {
+    let id = args.link_id.as_deref();
+    let (label, url) = (args.label.as_deref(), args.url.as_deref());
+    let project = &args.project;
+    let link = match (args.action, id) {
+        (LinkAction::Delete, Some(id)) => {
+            require_confirm(args.confirm, "delete the project link")?;
+            service.delete_project_link(project, id).await?
+        }
+        (LinkAction::Add, None) | (LinkAction::Edit, Some(_)) => {
+            service.save_project_link(project, id, label, url).await?
+        }
+        _ => {
+            return Err(CodedError::invalid_argument(
+                "LINK_ID is required only for edit and delete",
+            )
+            .into())
+        }
+    };
+    if out.json {
+        return print_json(&json!({ "ok": true, "link": link }));
+    }
+    println!("{}  {}  {}", link.id, link.label, link.url);
+    Ok(())
 }
 
 async fn cmd_create(

@@ -127,6 +127,19 @@ pub async fn handle_issues(
     out: OutputOptions,
 ) -> Result<()> {
     match action {
+        IssuesAction::FromUrl {
+            url,
+            include_archived,
+        } => extras::cmd_from_url(service, &url, include_archived, out).await,
+        IssuesAction::AttachmentTitle {
+            attachment_id,
+            title,
+        } => {
+            let attachment = service
+                .update_attachment_title(&attachment_id, &title)
+                .await?;
+            stage3::print_attachment("Renamed attachment", &attachment, out)
+        }
         IssuesAction::Triage { action } => super::triage::handle_triage(service, action, out).await,
         IssuesAction::List(args) => cmd_list(service, args, out).await,
         IssuesAction::Get { id_or_key, refresh } => {
@@ -167,7 +180,7 @@ pub async fn handle_issues(
                     )
                     .await?
             };
-            stage3::print_attachment(&id_or_key, &attachment, out)
+            stage3::print_attachment(&format!("Attached to {id_or_key}"), &attachment, out)
         }
         IssuesAction::History { id_or_key, limit } => {
             stage3::cmd_history(service, &id_or_key, limit, out).await

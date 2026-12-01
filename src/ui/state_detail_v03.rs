@@ -88,6 +88,12 @@ impl TuiState {
                 let source = att.source_type.as_deref().unwrap_or("link");
                 (ListModalItem::new(&att.title, source), att.url.clone())
             }));
+            rows.extend(
+                extras
+                    .attachments
+                    .iter()
+                    .map(super::action::overlays_v04::attachment_title_row),
+            );
         }
         rows
     }

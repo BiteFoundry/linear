@@ -99,6 +99,7 @@ impl LinearService {
         let issue = self.get_issue(id_or_key).await?.issue;
         let attachment = match &self.backend {
             ServiceBackend::Demo { seq, .. } => IssueAttachment {
+                metadata_json: None,
                 id: demo_id("att", seq),
                 issue_id: issue.id,
                 title: title.unwrap_or(url).to_string(),
@@ -109,6 +110,51 @@ impl LinearService {
             },
             ServiceBackend::Live { client } => {
                 client.link_attachment(&issue.id, url, title).await?
+            }
+        };
+        self.storage.insert_issue_attachment(&attachment)?;
+        Ok(attachment)
+    }
+
+    pub async fn find_issues_by_url(
+        &self,
+        url: &str,
+        archived: bool,
+    ) -> Result<Vec<(IssueAttachment, LinearIssue)>> {
+        let url = url.trim();
+        if let ServiceBackend::Live { client } = &self.backend {
+            return client.attachments_for_url(url, archived).await;
+        }
+        let mut matches = Vec::new();
+        for attachment in self.storage.find_attachments("url", url)? {
+            let issue = self.storage.get_issue(&attachment.issue_id)?;
+            if let Some(issue) = issue.filter(|issue| archived || !issue.archived) {
+                matches.push((attachment, issue));
+            }
+        }
+        Ok(matches)
+    }
+    pub async fn update_attachment_title(
+        &self,
+        attachment_id: &str,
+        title: &str,
+    ) -> Result<IssueAttachment> {
+        let attachment_id = attachment_id.trim();
+        let title = title.trim();
+        if title.is_empty() {
+            return Err(CodedError::invalid_argument("attachment title is required").into());
+        }
+        let attachment = match &self.backend {
+            ServiceBackend::Live { client } => {
+                client.update_attachment_title(attachment_id, title).await?
+            }
+            ServiceBackend::Demo { .. } => {
+                let mut rows = self.storage.find_attachments("id", attachment_id)?;
+                let missing =
+                    || CodedError::not_found(format!("Attachment not found: {attachment_id}"));
+                let mut attachment = rows.pop().ok_or_else(missing)?;
+                attachment.title = title.into();
+                attachment
             }
         };
         self.storage.insert_issue_attachment(&attachment)?;

@@ -169,6 +169,10 @@ impl ViewOptions {
         true
     }
 
+    pub(super) fn set_assignee(&mut self, id: &str) {
+        self.filters[FilterDim::Assignee as usize] = vec![id.into()];
+    }
+
     #[must_use]
     pub fn is_default(&self) -> bool {
         *self == Self::default()

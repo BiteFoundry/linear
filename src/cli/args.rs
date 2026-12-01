@@ -56,6 +56,8 @@ pub struct Cli {
 /// Top-level `linear` subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List workspace members and their cached open issue counts.
+    Members { user: Option<String> },
     /// Manage Linear issues (list, get, create, update, batch, move, comment, link, attach, ...).
     Issues {
         #[command(subcommand)]
@@ -195,6 +197,18 @@ pub enum Command {
 /// Issue management subcommands under `linear issues`.
 #[derive(Debug, Subcommand)]
 pub enum IssuesAction {
+    /// Find issues attached to a URL.
+    FromUrl {
+        url: String,
+        #[arg(long)]
+        include_archived: bool,
+    },
+    /// Rename an attachment.
+    AttachmentTitle {
+        attachment_id: String,
+        #[arg(long)]
+        title: String,
+    },
     /// Accept, decline, duplicate, or snooze a triage issue.
     Triage {
         #[command(subcommand)]

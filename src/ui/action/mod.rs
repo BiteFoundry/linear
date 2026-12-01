@@ -7,6 +7,7 @@ pub mod mouse;
 pub mod overlays;
 pub(crate) mod overlays_projects;
 pub mod overlays_v03;
+pub(crate) mod overlays_v04;
 mod reorder;
 
 use bitefoundry_tui_mouse::encode_osc52_auto;
@@ -148,6 +149,8 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::RestoreDocument => {
             state.open_catalog_restore(crate::ui::state_catalog::Catalog::Documents)
         }
+        LinearActionId::GoMembers => state.open_members_workload(),
+        LinearActionId::CreateIssueDocument => state.open_issue_document(),
         LinearActionId::SwitchCycle => state.open_cycle_switcher(),
         LinearActionId::PrevCycle => state.step_issue_view(-1),
         LinearActionId::NextCycle => state.step_issue_view(1),

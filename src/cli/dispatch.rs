@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// Executes a parsed [`Cli`] command.
-pub async fn run_cli(cli: Cli) -> Result<()> {
+pub async fn run_cli(mut cli: Cli) -> Result<()> {
     let out = OutputOptions {
         json: cli.json,
         print: cli.print,
@@ -29,7 +29,7 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
     let data_dir = config::resolve_data_dir(config_dir_override.as_deref());
     let cfg = AppConfig::load_from_dir(&cfg_dir)?;
 
-    let Some(command) = cli.command else {
+    let Some(command) = cli.command.take() else {
         return tui::run_tui(tui::TuiLaunchOptions {
             config: cfg,
             config_dir_override,
@@ -42,10 +42,22 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
         .await;
     };
 
+    run_command(command, cfg, &cfg_dir, &data_dir, cli, out).await
+}
+
+async fn run_command(
+    command: Command,
+    cfg: AppConfig,
+    cfg_dir: &std::path::Path,
+    data_dir: &std::path::Path,
+    cli: Cli,
+    out: OutputOptions,
+) -> Result<()> {
+    let config_dir_override = cli.config_dir;
     match command {
-        Command::Login(args) => account::handle_login(&cfg, &cfg_dir, args, out).await,
-        Command::Logout => account::handle_logout(&cfg, &cfg_dir, out),
-        Command::Doctor => account::handle_doctor(&cfg, &cfg_dir, &data_dir, cli.demo, out).await,
+        Command::Login(args) => account::handle_login(&cfg, cfg_dir, args, out).await,
+        Command::Logout => account::handle_logout(&cfg, cfg_dir, out),
+        Command::Doctor => account::handle_doctor(&cfg, cfg_dir, data_dir, cli.demo, out).await,
         Command::Daemon { action } => account::handle_daemon(cfg, action, out).await,
         Command::Update { check, force } => account::handle_update(&cfg, check, force, out).await,
         Command::Mcp {
@@ -119,6 +131,10 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
         Command::Templates { team } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             super::issue_stage3::cmd_templates(&service, team.as_deref(), out).await
+        }
+        Command::Members { user } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            workspace::handle_members(&service, user.as_deref(), out).await
         }
         Command::Teams => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;

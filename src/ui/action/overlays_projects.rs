@@ -11,7 +11,7 @@ use ratatui::{
 
 use crate::{
     models::{MilestoneInput, ProjectHealth},
-    service::{CreateDocumentRequest, CreateProjectRequest, UpdateProjectRequest},
+    service::{documents::DocumentTarget, CreateProjectRequest, UpdateProjectRequest},
     ui::{
         hitmap::HitTarget,
         state::{
@@ -35,10 +35,17 @@ pub enum CatalogPicker {
 }
 
 #[derive(Debug)]
-enum FormKind {
+pub enum CatalogDelete {
+    Entry(Catalog, String),
+    Link(String, String),
+}
+
+#[derive(Debug)]
+pub(super) enum FormKind {
     Project { id: Option<String> },
     Milestone { project: String, id: Option<String> },
-    Document,
+    Document(Option<DocumentTarget>),
+    V04(super::overlays_v04::FormAction),
 }
 
 #[derive(Debug)]
@@ -53,7 +60,11 @@ pub struct CatalogForm {
 }
 
 impl CatalogForm {
-    fn new(kind: FormKind, title: &'static str, fields: Vec<(&'static str, String)>) -> Self {
+    pub(super) fn new(
+        kind: FormKind,
+        title: &'static str,
+        fields: Vec<(&'static str, String)>,
+    ) -> Self {
         let initial = fields.iter().map(|(_, value)| value.clone()).collect();
         Self {
             kind,
@@ -103,10 +114,15 @@ impl CatalogForm {
 
     fn submit(&self, state: &mut TuiState) -> bool {
         let value = |i: usize| self.fields[i].1.trim().to_string();
-        let present = |i| Some(value(i)).filter(|s| !s.is_empty());
+        let present = |i| {
+            self.fields
+                .get(i)
+                .map(|_| value(i))
+                .filter(|s| !s.is_empty())
+        };
         let changed = |i: usize| Some(value(i)).filter(|v| v != self.initial[i].trim());
         let Some(name) = present(0) else {
-            state.toast_warn(if matches!(self.kind, FormKind::Document) {
+            state.toast_warn(if matches!(self.kind, FormKind::Document(_)) {
                 "Enter a title"
             } else {
                 "Enter a name"
@@ -157,13 +173,12 @@ impl CatalogForm {
                     },
                 );
             }
-            FormKind::Document => {
-                state.push_effect(UiEffect::CreateDocumentInEditor(CreateDocumentRequest {
-                    title: name,
-                    project: self.projects[self.project].0.clone(),
-                    content: None,
-                }));
+            FormKind::Document(target) => {
+                let project = || DocumentTarget::Project(self.projects[self.project].0.clone());
+                let target = target.clone().unwrap_or_else(project);
+                state.push_effect(UiEffect::CreateDocumentInEditor(target, name));
             }
+            FormKind::V04(action) => return action.submit(state, name, present(1)),
         }
         true
     }
@@ -226,10 +241,11 @@ impl TuiState {
             (Some(catalog @ (Catalog::Projects | Catalog::Documents)), KeyCode::Char('X')) => {
                 self.confirm_catalog_delete(catalog);
             }
-            (Some(Catalog::Projects), KeyCode::Char(key @ ('M' | 'U' | 'l'))) => {
+            (Some(Catalog::Projects), KeyCode::Char(key @ ('M' | 'U' | 'l' | 'L'))) => {
                 let kind = match key {
                     'M' => CatalogPicker::Milestones,
                     'U' => CatalogPicker::Updates,
+                    'L' => CatalogPicker::Links,
                     _ => CatalogPicker::Labels,
                 };
                 if let Some(id) = self.selected_project().map(|p| p.id.clone()) {
@@ -300,7 +316,7 @@ impl TuiState {
 
     fn document_form(&mut self) {
         let mut form = CatalogForm::new(
-            FormKind::Document,
+            FormKind::Document(None),
             "Create document",
             vec![("Title", String::new())],
         );
@@ -327,8 +343,7 @@ impl TuiState {
         };
         if let Some((id, name)) = selected {
             self.open_overlay(OverlayState::ConfirmCatalogDelete {
-                catalog,
-                id: id.clone(),
+                target: CatalogDelete::Entry(catalog, id.clone()),
                 spec: ConfirmSpec::standard(
                     format!("Delete {noun} {name}?"),
                     format!("Move this {noun} to trash."),
@@ -369,7 +384,7 @@ impl TuiState {
         }
     }
 
-    fn project_request(&mut self, project_id: String, request: ProjectRequest) {
+    pub(super) fn project_request(&mut self, project_id: String, request: ProjectRequest) {
         self.push_effect(UiEffect::Project {
             project_id,
             request,
@@ -406,22 +421,23 @@ impl TuiState {
                 "Project updates"
             }
             Labels => {
-                rows.extend(self.project_labels.iter().filter(|l| !l.is_group).map(|l| {
+                let storage = self.view_pref_storage.as_ref();
+                let labels = storage.and_then(|storage| storage.list_project_labels().ok());
+                let labels = labels.as_deref().unwrap_or(&self.project_labels);
+                rows.extend(labels.iter().filter(|l| !l.is_group).map(|l| {
                     let mut item = ListModalItem::new(&l.name, "");
                     item.checked = Some(extras.overview.label_ids.contains(&l.id));
                     (l.id.clone(), item)
                 }));
+                rows.push((
+                    String::new(),
+                    ListModalItem::new("+ Create workspace project label", ""),
+                ));
                 "Project labels"
             }
             Links => {
-                rows.extend(
-                    extras
-                        .overview
-                        .external_links
-                        .iter()
-                        .map(|link| (link.url.clone(), ListModalItem::new(&link.label, &link.url))),
-                );
-                "Links"
+                rows = super::overlays_v04::project_link_rows(&extras.overview.external_links);
+                "Project external links"
             }
             _ => return,
         };
@@ -520,6 +536,7 @@ impl TuiState {
                     self.compose_update_edit(id, update, ProjectHealth::parse(health));
                 }
             }
+            Labels if option.is_empty() => self.open_project_label_form(id),
             Labels => {
                 let Some(extras) = self.project_extras.get(id) else {
                     return;
@@ -533,7 +550,7 @@ impl TuiState {
                     },
                 );
             }
-            Links => self.push_effect(UiEffect::OpenUrl(option.into())),
+            Links => self.pick_project_link_action(id, option),
         }
     }
 
@@ -632,14 +649,13 @@ impl TuiState {
 
 pub(super) fn handle_catalog_delete_key(
     state: &mut TuiState,
-    catalog: Catalog,
-    id: &str,
+    target: &CatalogDelete,
     spec: &ConfirmSpec,
     key: KeyEvent,
 ) -> bool {
     use bitefoundry_tui_chrome::ConfirmOutcome;
     match spec.handle_key(key) {
-        ConfirmOutcome::Confirmed => state.catalog_archive_action(catalog, id.into(), false),
+        ConfirmOutcome::Confirmed => state.apply_catalog_delete(target),
         ConfirmOutcome::Cancelled => {}
         ConfirmOutcome::Ignored => return true,
     }

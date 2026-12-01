@@ -43,7 +43,7 @@ impl Catalog {
     #[must_use]
     pub const fn hint(self) -> &'static str {
         match self {
-            Self::Projects => "  [c:new e:edit X:delete M:milestones U:updates l:labels]",
+            Self::Projects => "  [c:new e:edit X:delete M:milestones U:updates l:labels L:links]",
             Self::Documents => "  [c:new e:edit X:delete]",
             Self::Initiatives => "",
         }
@@ -95,6 +95,9 @@ pub enum ProjectRequest {
         input: crate::models::MilestoneInput,
     },
     DeleteMilestone(String),
+    SaveLink(crate::models::ProjectLink),
+    DeleteLink(String),
+    CreateLabel(String, Option<String>),
     EditUpdate {
         id: String,
         body: String,
@@ -125,6 +128,9 @@ impl ProjectRequest {
             Self::DeleteMilestone(_) => Some("Milestone deleted"),
             Self::EditUpdate { .. } => Some("Project update saved"),
             Self::ArchiveUpdate(_) => Some("Project update archived"),
+            Self::SaveLink(_) => Some("Project link saved"),
+            Self::DeleteLink(_) => Some("Project link deleted"),
+            Self::CreateLabel(..) => Some("Project label created"),
             Self::Label { .. } => Some("Project labels saved"),
             Self::PostUpdate { .. } => Some("Project update posted"),
         }

@@ -30,7 +30,7 @@ expression: buffer_to_text(&buf)
 │                       │ ╰──────────────────────────────────────────────────────────────────╯ Implement Relay cursor…││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Attachments (2)  [A: open]           ││
-│                       │                                                      │  ↗ #42 Send raw lin_api_ keys withou…││
+│                       │                                                      │  ↗ [github] #42 Send raw lin_api_ ke…││
 │                       │                                                      │  ↗ Linear API authentication         ││
 │                       │                                                      │                                       │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

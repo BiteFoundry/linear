@@ -39,6 +39,7 @@ pub(super) fn seed_demo_issue_extras(storage: &Storage) -> Result<()> {
 
     let attachments = [
         IssueAttachment {
+            metadata_json: None,
             id: "att-1".into(),
             issue_id: ENG_1.0.into(),
             title: "#42 Send raw lin_api_ keys without the Bearer prefix".into(),
@@ -48,6 +49,7 @@ pub(super) fn seed_demo_issue_extras(storage: &Storage) -> Result<()> {
             created_at: "2026-11-28T15:00:00Z".into(),
         },
         IssueAttachment {
+            metadata_json: None,
             id: "att-2".into(),
             issue_id: ENG_1.0.into(),
             title: "Linear API authentication".into(),

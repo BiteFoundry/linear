@@ -5,11 +5,13 @@ use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 
 use super::{
-    types::{WireComment, WireIssueUserRef},
+    queries::ISSUE_FIELDS,
+    types::{NodeConnection, WireComment, WireIssue, WireIssueUserRef},
     LinearClient,
 };
 use crate::models::{
     CodedError, IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
+    LinearIssue,
 };
 
 const MUTATION_RELATION_CREATE: &str = r#"
@@ -29,11 +31,13 @@ mutation UnlinkIssues($id: String!) {
 }
 "#;
 
+pub(super) const ATTACHMENT_FIELDS: &str = "id title subtitle url sourceType createdAt metadata";
+
 const MUTATION_ATTACHMENT_LINK_URL: &str = r#"
 mutation LinkAttachment($issueId: String!, $url: String!, $title: String) {
   attachmentLinkURL(issueId: $issueId, url: $url, title: $title) {
     success
-    attachment { id title subtitle url sourceType createdAt }
+    attachment { id title subtitle url sourceType createdAt metadata }
   }
 }
 "#;
@@ -141,8 +145,16 @@ pub(crate) struct WireAttachment {
     url: String,
     #[serde(default)]
     source_type: Option<String>,
+    metadata: Option<Value>,
     #[serde(default)]
     created_at: String,
+}
+
+#[derive(Deserialize)]
+struct LinkedAttachment<T> {
+    #[serde(flatten)]
+    attachment: WireAttachment,
+    issue: T,
 }
 
 impl WireAttachment {
@@ -154,6 +166,7 @@ impl WireAttachment {
             subtitle: self.subtitle.filter(|s| !s.trim().is_empty()),
             url: self.url,
             source_type: self.source_type,
+            metadata_json: self.metadata.map(|value| value.to_string()),
             created_at: self.created_at,
         }
     }
@@ -233,6 +246,60 @@ impl LinearClient {
             )
             .await?;
         Ok(attachment.into_model(issue_id))
+    }
+
+    pub async fn attachments_for_url(
+        &self,
+        url: &str,
+        archived: bool,
+    ) -> Result<Vec<(IssueAttachment, LinearIssue)>> {
+        #[derive(Deserialize)]
+        struct Data {
+            #[serde(rename = "attachmentsForURL")]
+            matches: NodeConnection<LinkedAttachment<WireIssue>>,
+        }
+        let query = format!("query AttachmentsForURL($url: String!, $after: String, $includeArchived: Boolean!) {{
+            attachmentsForURL(url: $url, first: 50, after: $after, includeArchived: $includeArchived) {{
+                nodes {{ {ATTACHMENT_FIELDS} issue {{ {ISSUE_FIELDS} }} }}
+                pageInfo {{ hasNextPage endCursor }}
+            }}
+        }}");
+        let mut found = Vec::new();
+        let mut after = None;
+        loop {
+            let data: Data = self
+                .execute_graphql(
+                    &query,
+                    Some(json!({
+                        "url": required(url, "url")?, "after": after, "includeArchived": archived
+                    })),
+                )
+                .await?;
+            let page = data.matches;
+            found.extend(page.nodes.into_iter().map(|item| {
+                let issue: LinearIssue = item.issue.into();
+                (item.attachment.into_model(&issue.id), issue)
+            }));
+            after = page
+                .page_info
+                .filter(|page| page.has_next_page)
+                .and_then(|page| page.end_cursor)
+                .filter(|cursor| Some(cursor) != after.as_ref());
+            if after.is_none() {
+                return Ok(found);
+            }
+        }
+    }
+
+    pub async fn update_attachment_title(&self, id: &str, title: &str) -> Result<IssueAttachment> {
+        let field = "attachmentUpdate";
+        let query = format!("mutation($id: String!, $title: String!) {{
+            {field}(id: $id, input: {{ title: $title }}) {{ success attachment {{ {ATTACHMENT_FIELDS} issue {{ id }} }} }}
+        }}");
+        let vars = json!({ "id": required(id, "id")?, "title": required(title, "title")? });
+        let node: LinkedAttachment<WireNodeId> =
+            self.mutate(&query, vars, field, "attachment").await?;
+        Ok(node.attachment.into_model(&node.issue.id))
     }
 
     pub async fn delete_attachment(&self, id: &str) -> Result<()> {

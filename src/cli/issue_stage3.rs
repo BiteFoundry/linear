@@ -112,16 +112,13 @@ pub(super) async fn find_template(
 }
 
 pub(super) fn print_attachment(
-    id: &str,
+    operation: &str,
     attachment: &IssueAttachment,
     out: OutputOptions,
 ) -> Result<()> {
     if out.json {
         return print_json(&json!({ "ok": true, "attachment": attachment }));
     }
-    println!(
-        "Attached to {id}: {} <{}>",
-        attachment.title, attachment.url
-    );
+    println!("{operation}: {} <{}>", attachment.title, attachment.url);
     Ok(())
 }
