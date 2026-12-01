@@ -222,6 +222,8 @@ pub struct LinearLabel {
 /// Workspace member / user.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinearUser {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     pub id: String,
     pub name: String,
     pub display_name: String,
@@ -238,6 +240,8 @@ pub struct WorkspaceMetadata {
     pub projects: Vec<LinearProject>,
     pub labels: Vec<LinearLabel>,
     pub users: Vec<LinearUser>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub templates: Option<Vec<super::IssueTemplate>>,
 }
 
 /// Observed Linear API rate-limit and complexity budget headers.

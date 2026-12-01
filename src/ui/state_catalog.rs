@@ -292,6 +292,7 @@ impl TuiState {
             ),
             body: String::new(),
             target: CommentTarget::ProjectUpdate(health),
+            mention_selection: None,
         };
         self.open_overlay(OverlayState::CommentComposer(modal));
     }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::service::search::RemoteSearchResults;
 
 use super::{
-    state::{NavItem, TuiState, UiEffect, ViewMode},
+    state::{NavItem, TuiState, UiEffect},
     state_catalog::Catalog,
 };
 
@@ -114,17 +114,7 @@ impl TuiState {
         let row = *selected;
         if row < results.issues.len() {
             let issue = results.issues.remove(row);
-            let id = issue.id.clone();
-            self.close_search();
-            self.zoomed_pane = None;
-            self.view_mode = ViewMode::List;
-            self.upsert_issue_in_memory(issue);
-            self.jump_to_nav(|n| matches!(n, NavItem::AllIssues));
-            if !self.visible_issues().iter().any(|issue| issue.id == id) {
-                self.revealed_issue = Some(id.clone());
-            }
-            self.select_issue(&id);
-            self.open_selected_issue();
+            self.open_found_issue(issue);
         } else if row < results.issues.len() + results.projects.len() {
             let project = results.projects.remove(row - results.issues.len());
             let id = project.id.clone();

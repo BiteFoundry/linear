@@ -16,6 +16,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (6, migrate_v6),
     (7, migrate_v7),
     (8, migrate_v8),
+    (9, migrate_v9),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -363,6 +364,23 @@ fn migrate_v8(tx: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+fn migrate_v9(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE issue_comments ADD COLUMN resolved_at TEXT;
+         ALTER TABLE issue_comments ADD COLUMN resolving_user_name TEXT;
+         ALTER TABLE users ADD COLUMN url TEXT;
+         CREATE TABLE templates (
+             id TEXT PRIMARY KEY,
+             name TEXT NOT NULL,
+             description TEXT,
+             template_data_json TEXT NOT NULL,
+             team_id TEXT,
+             sort_order REAL NOT NULL DEFAULT 0.0
+         );",
+    )
+    .context("Failed to migrate Linear cache to v9")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -452,6 +470,36 @@ mod tests {
     }
 
     #[test]
+    fn v8_preserves_comments_and_adds_template_storage() {
+        let mut conn = Connection::open_in_memory().expect("open");
+        run_migrations(&mut conn, &MIGRATIONS[..7]).expect("v7");
+        conn.execute_batch(
+            "INSERT INTO issue_comments (id, issue_id, body, created_at, updated_at)
+             VALUES ('cmt-1', 'iss-1', 'Kept', '2026-11-01', '2026-11-01');",
+        )
+        .unwrap();
+        migrate_and_ensure_fts(&mut conn).expect("v8");
+        migrate_and_ensure_fts(&mut conn).expect("reopen v8");
+        let comment: (String, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT body, resolved_at, resolving_user_name FROM issue_comments",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(comment, ("Kept".into(), None, None));
+        conn.execute(
+            "INSERT INTO templates (id, name, template_data_json) VALUES ('tpl-1', 'Bug', '{}')",
+            [],
+        )
+        .unwrap();
+        let sort_order: f64 = conn
+            .query_row("SELECT sort_order FROM templates", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(sort_order, 0.0);
+    }
+
+    #[test]
     fn v1_cache_upgrades_to_latest_keeping_issues_and_comments_and_forcing_a_full_resync() {
         let mut conn = Connection::open_in_memory().expect("open");
         run_migrations(&mut conn, &[(1, migrate_v1)]).expect("v1");
@@ -469,7 +517,7 @@ mod tests {
         )
         .expect("seed v1 rows");
 
-        migrate_and_ensure_fts(&mut conn).expect("v7");
+        migrate_and_ensure_fts(&mut conn).expect("v8");
 
         let (title, due_date, sort_order): (String, Option<String>, f64) = conn
             .query_row(

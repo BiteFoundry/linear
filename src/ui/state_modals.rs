@@ -176,6 +176,8 @@ impl TuiState {
         self.open_overlay(OverlayState::CreateIssue(CreateIssueModal {
             teams,
             team_idx: default_team_idx,
+            template_id: None,
+            labels: None,
             title: String::new(),
             priority: 2,
             description: String::new(),
@@ -195,6 +197,7 @@ impl TuiState {
             title: issue.title,
             body: String::new(),
             target: CommentTarget::New,
+            mention_selection: None,
         }));
     }
 

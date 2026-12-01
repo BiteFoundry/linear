@@ -64,6 +64,8 @@ mutation AddComment($input: CommentCreateInput!) {
       createdAt
       updatedAt
       editedAt
+      resolvedAt
+      resolvingUser { name displayName }
       parent { id }
       user { id name displayName }
     }
@@ -108,6 +110,7 @@ pub fn create_issue_variables(input: &CreateIssueInput) -> anyhow::Result<Value>
     let mut obj = Map::new();
     obj.insert("teamId".to_string(), json!(input.team_id.trim()));
     obj.insert("title".to_string(), json!(input.title.trim()));
+    insert_opt(&mut obj, "templateId", &input.template_id);
     insert_opt(&mut obj, "description", &input.description);
     insert_opt(&mut obj, "priority", &input.priority);
     insert_opt(&mut obj, "estimate", &input.estimate);

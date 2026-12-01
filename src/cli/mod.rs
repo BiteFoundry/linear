@@ -9,6 +9,7 @@ pub mod format_extra;
 pub mod inbox;
 pub mod issue_extras;
 mod issue_ops;
+mod issue_stage3;
 pub mod issues;
 pub mod knowledge;
 pub mod projects;

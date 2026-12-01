@@ -234,6 +234,8 @@ impl From<WireIssue> for LinearIssue {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WireComment {
+    pub resolved_at: Option<String>,
+    pub resolving_user: Option<crate::linear::issue_stage3::WireHistoryName>,
     pub id: String,
     pub body: String,
     #[serde(default)]
@@ -271,6 +273,8 @@ impl WireComment {
             updated_at: self.updated_at,
             parent_id: self.parent.map(|p| p.id),
             edited_at: self.edited_at,
+            resolved_at: self.resolved_at,
+            resolving_user_name: self.resolving_user.map(|u| u.display()),
         }
     }
 }

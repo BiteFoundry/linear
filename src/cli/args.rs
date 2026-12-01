@@ -76,6 +76,12 @@ pub enum Command {
         #[arg(long, default_value_t = 25)]
         limit: usize,
     },
+    /// List available issue templates.
+    Templates {
+        /// Include templates available to this team key or ID.
+        #[arg(long)]
+        team: Option<String>,
+    },
     /// List teams in the workspace.
     Teams,
     /// List workflow states (optionally filtered by team key).
@@ -221,6 +227,22 @@ pub enum IssuesAction {
         /// Issue identifier (e.g. ENG-12) or UUID.
         id_or_key: String,
     },
+    /// Show issue activity history.
+    History {
+        id_or_key: String,
+        #[arg(long, default_value_t = 50)]
+        limit: u32,
+    },
+    /// Show the issue associated with the current Git branch.
+    Current {
+        #[arg(long)]
+        branch: Option<String>,
+    },
+    /// Resolve or reopen a comment thread.
+    Comments {
+        #[command(subcommand)]
+        action: super::issue_stage3::CommentsAction,
+    },
     /// Print the Git branch name Linear suggests for an issue.
     Branch {
         /// Issue identifier (e.g. ENG-12) or UUID.
@@ -247,13 +269,17 @@ pub enum IssuesAction {
         /// Relation ID.
         relation_id: String,
     },
-    /// Attach a web link to an issue.
+    /// Attach a web link or a local file to an issue.
     Attach {
         /// Issue identifier (e.g. ENG-12) or UUID.
         id_or_key: String,
         /// Link to attach (http:// or https://).
-        url: String,
-        /// Title shown for the link; Linear derives one from the URL when omitted.
+        #[arg(required_unless_present = "file", conflicts_with = "file")]
+        url: Option<String>,
+        /// Path to the file to upload.
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Attachment title. Defaults to the filename or Linear's URL title.
         #[arg(long)]
         title: Option<String>,
     },
@@ -300,11 +326,14 @@ pub struct IssueListArgs {
 #[derive(Debug, Args)]
 pub struct IssueCreateArgs {
     /// Target team key or ID (e.g. ENG).
+    #[arg(long, required_unless_present = "template")]
+    pub team: Option<String>,
+    /// Issue title. Overrides a template title.
+    #[arg(long, required_unless_present = "template")]
+    pub title: Option<String>,
+    /// Issue template name or ID.
     #[arg(long)]
-    pub team: String,
-    /// Issue title.
-    #[arg(long)]
-    pub title: String,
+    pub template: Option<String>,
     /// Optional Markdown description.
     #[arg(long)]
     pub description: Option<String>,

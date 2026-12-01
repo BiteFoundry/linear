@@ -1,5 +1,5 @@
 //! CLI handlers for the issue subcommands beyond the basic edit set: `batch`, `unarchive`,
-//! `branch`, `sub-issues`, `link`, `unlink`, `attach`, and `react`.
+//! `branch`, `sub-issues`, `link`, `unlink`, and `react`.
 
 use anyhow::Result;
 use serde_json::json;
@@ -142,25 +142,6 @@ pub async fn cmd_unlink(
         print_json(&json!({ "ok": true, "id": relation_id, "removed": true }))
     } else {
         println!("Removed relation {relation_id}");
-        Ok(())
-    }
-}
-
-pub async fn cmd_attach(
-    service: &LinearService,
-    id_or_key: &str,
-    url: &str,
-    title: Option<&str>,
-    out: OutputOptions,
-) -> Result<()> {
-    let attachment = service.attach_link(id_or_key, url, title).await?;
-    if out.json {
-        print_json(&json!({ "ok": true, "attachment": attachment }))
-    } else {
-        println!(
-            "Attached to {id_or_key}: {} <{}>",
-            attachment.title, attachment.url
-        );
         Ok(())
     }
 }

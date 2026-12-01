@@ -20,6 +20,8 @@ use tokio::{
 
 #[derive(Debug, Clone)]
 pub(crate) struct RecordedRequest {
+    pub(crate) request_line: String,
+    pub(crate) headers: HashMap<String, String>,
     pub(crate) auth_header: Option<String>,
     pub(crate) body: Value,
     pub(crate) raw_body: String,
@@ -129,6 +131,7 @@ where
 
     let header_end = header_end.expect("header_end");
     let header_text = String::from_utf8_lossy(&buf[..header_end]);
+    let request_line = header_text.lines().next().unwrap_or_default().to_owned();
     let mut headers: HashMap<String, String> = HashMap::new();
     for line in header_text.lines().skip(1) {
         if let Some((k, v)) = line.split_once(':') {
@@ -151,7 +154,9 @@ where
     let body_bytes = &buf[header_end..(header_end + content_len).min(buf.len())];
     let body_json: Value = serde_json::from_slice(body_bytes).unwrap_or(Value::Null);
     let req = RecordedRequest {
+        request_line,
         auth_header: headers.get("authorization").cloned(),
+        headers,
         body: body_json,
         raw_body: String::from_utf8_lossy(body_bytes).into_owned(),
     };

@@ -65,6 +65,14 @@ pub enum AsyncResult {
         result: Result<RemoteSearchResults, String>,
     },
     Realtime(RealtimeUpdate),
+    IssueHistoryLoaded(
+        String,
+        Result<Vec<crate::models::IssueHistoryEntry>, String>,
+    ),
+    CurrentBranchLoaded {
+        quiet: bool,
+        result: Result<Box<LinearIssue>, String>,
+    },
     IssueOperation(Box<super::effects_v03::IssueOperationFinished>),
     SyncCompleted {
         task_id: String,
@@ -217,8 +225,16 @@ pub fn dispatch_effects(
                 );
                 mutated = true;
             }
-            UiEffect::SyncWorkspace => {
-                spawn_sync(state, service, async_tx);
+            UiEffect::SyncWorkspace { open_branch } => {
+                spawn_sync(state, service, open_branch, async_tx);
+                mutated = true;
+            }
+            UiEffect::LoadIssueHistory(id) => {
+                super::spawn_v03::spawn_issue_history(service, id, async_tx);
+                mutated = true;
+            }
+            UiEffect::CurrentBranchIssue { quiet } => {
+                super::spawn_v03::spawn_current_branch(service, quiet, async_tx);
                 mutated = true;
             }
             UiEffect::SearchRemote(term) => {
@@ -280,6 +296,12 @@ pub fn apply_async_result(
         AsyncResult::RemoteSearchLoaded { term, result } => {
             state.complete_server_search(term, result);
         }
+        AsyncResult::IssueHistoryLoaded(id, result) => state.complete_issue_history(id, result),
+        AsyncResult::CurrentBranchLoaded { quiet, result } => match result {
+            Ok(issue) => state.open_found_issue(*issue),
+            Err(err) if !quiet => state.toast_error(err),
+            Err(_) => {}
+        },
         AsyncResult::Realtime(update) => {
             if let Some(service) = service {
                 super::effects_v03::apply_realtime(state, service, update);
@@ -372,7 +394,7 @@ pub fn apply_async_result(
                     state.load_from_storage(&live_svc, Some(viewer));
                     state.authenticated = true;
                     state.syncing = true;
-                    state.push_effect(UiEffect::SyncWorkspace);
+                    state.push_effect(UiEffect::SyncWorkspace { open_branch: true });
                     state.toast_info("Signed in to Linear — syncing workspace...");
                 }
                 Err(msg) => state.onboarding_error = Some(msg),

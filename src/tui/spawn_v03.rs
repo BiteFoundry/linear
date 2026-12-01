@@ -13,6 +13,43 @@ use crate::{
     ui::{action::overlays_v03::IssueOperation, TuiState},
 };
 
+pub(super) fn spawn_issue_history(
+    service: Option<&Arc<LinearService>>,
+    id: String,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(service) = service.cloned() else {
+        return;
+    };
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = service
+            .get_issue_history(&id, 50)
+            .await
+            .map_err(|err| format!("{err:#}"));
+        let _ = tx.send(AsyncResult::IssueHistoryLoaded(id, result));
+    });
+}
+
+pub(super) fn spawn_current_branch(
+    service: Option<&Arc<LinearService>>,
+    quiet: bool,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(service) = service.cloned() else {
+        return;
+    };
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = service
+            .current_branch_issue(None)
+            .await
+            .map(Box::new)
+            .map_err(|err| format!("{err:#}"));
+        let _ = tx.send(AsyncResult::CurrentBranchLoaded { quiet, result });
+    });
+}
+
 pub(super) fn spawn_issue_operation(
     state: &mut TuiState,
     service: Option<&Arc<LinearService>>,

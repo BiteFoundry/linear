@@ -265,6 +265,8 @@ pub(super) fn demo_comment(
         updated_at: now,
         parent_id,
         edited_at: None,
+        resolved_at: None,
+        resolving_user_name: None,
     }
 }
 

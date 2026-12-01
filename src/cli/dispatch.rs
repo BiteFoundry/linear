@@ -96,6 +96,10 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
                 workspace::handle_search(&service, &query, team.as_deref(), limit, out).await
             }
         }
+        Command::Templates { team } => {
+            let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
+            super::issue_stage3::cmd_templates(&service, team.as_deref(), out).await
+        }
         Command::Teams => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
             workspace::handle_teams(&service, out).await

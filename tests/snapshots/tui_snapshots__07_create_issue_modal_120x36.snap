@@ -11,9 +11,9 @@ expression: buffer_to_text(&buf)
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
 │─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
 │ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
-│ ◇ My issues          5│ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
-│ ◇ Urgent             4│ ╭ New Linear Issue (c) ────────────────────────────────────────────╮curity  #bug            ││
-│─ WORKSPACE ───────────│ │ Team:     ENG — Backend & Core                                   │ts                      ││
+│ ◇ My issues          5│ ╭ New Linear Issue (c) ────────────────────────────────────────────╮line SQLite Sync        ││
+│ ◇ Urgent             4│ │ Team:     ENG — Backend & Core                                   │curity  #bug            ││
+│─ WORKSPACE ───────────│ │ Template: None                                                   │ts                      ││
 │ ▣ Projects           3│ │ Priority: P2 (High)                                              │da: 1                   ││
 │ ▣ Documents          3│ │                                                                  │────────────────────────││
 │ ▣ Initiatives        2│ │▸ Title:                                                          │                        ││

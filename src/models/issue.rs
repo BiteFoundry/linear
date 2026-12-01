@@ -105,6 +105,10 @@ pub struct LinearComment {
     /// When the body was last edited, if it ever was.
     #[serde(default)]
     pub edited_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolving_user_name: Option<String>,
 }
 
 /// Expanded issue payload: comments, sub-issues, relations, attachments, and reactions.
@@ -170,6 +174,7 @@ impl Default for IssueFilter {
 /// Input payload for `issueCreate` GraphQL mutation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CreateIssueInput {
+    pub template_id: Option<String>,
     pub team_id: String,
     pub title: String,
     pub description: Option<String>,

@@ -123,13 +123,14 @@ impl Storage {
 
         {
             let mut stmt = tx.prepare_cached(
-                "INSERT INTO users (id, name, display_name, email, active)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
+                "INSERT INTO users (id, name, display_name, email, active, url)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT(id) DO UPDATE SET
                    name = excluded.name,
                    display_name = excluded.display_name,
                    email = excluded.email,
-                   active = excluded.active",
+                   active = excluded.active,
+                   url = excluded.url",
             )?;
             for u in &meta.users {
                 stmt.execute(params![
@@ -137,11 +138,15 @@ impl Storage {
                     u.name,
                     u.display_name,
                     u.email,
-                    i32::from(u.active)
+                    i32::from(u.active),
+                    u.url
                 ])?;
             }
         }
 
+        if let Some(templates) = &meta.templates {
+            super::issue_stage3::replace_templates(&tx, templates)?;
+        }
         tx.commit()
             .context("Failed to commit workspace metadata transaction")?;
         Ok(())
@@ -258,7 +263,7 @@ impl Storage {
     pub fn list_users(&self) -> Result<Vec<LinearUser>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(
-            "SELECT id, name, display_name, email, active FROM users ORDER BY display_name ASC",
+            "SELECT id, name, display_name, email, active, url FROM users ORDER BY display_name ASC",
         )?;
         let rows = stmt.query_map([], |row| {
             Ok(LinearUser {
@@ -267,6 +272,7 @@ impl Storage {
                 display_name: row.get(2)?,
                 email: row.get(3)?,
                 active: row.get::<_, i32>(4)? != 0,
+                url: row.get(5)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)

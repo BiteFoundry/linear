@@ -168,6 +168,7 @@ pub enum DetailSegment {
     SubIssues,
     /// A blank line and a heading, then one line per attachment.
     Attachments,
+    Activity,
 }
 
 /// Rendered inspector lines, grouped by [`DetailSegment`].
@@ -200,6 +201,8 @@ pub struct TuiState {
     pub projects: Vec<LinearProject>,
     pub labels: Vec<LinearLabel>,
     pub users: Vec<LinearUser>,
+    pub(crate) templates: Vec<crate::models::IssueTemplate>,
+    pub(crate) activity: super::state_detail_v03::Activity,
     pub issues: Vec<LinearIssue>,
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
     pub extras_by_issue: HashMap<String, IssueExtras>,

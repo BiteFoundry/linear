@@ -94,6 +94,12 @@ impl DetailRequest {
             Self::Reply { .. } => Some("Reply posted"),
             Self::EditComment { .. } => Some("Comment updated"),
             Self::DeleteComment { .. } => Some("Comment deleted"),
+            Self::SetCommentResolved { resolved: true, .. } => Some("Thread resolved"),
+            Self::SetCommentResolved {
+                resolved: false, ..
+            } => Some("Thread reopened"),
+            Self::AttachFile(_) => Some("File attached"),
+            Self::AttachUrl(_) => Some("URL attached"),
             Self::React { .. } => Some("Reaction added"),
             Self::Unreact { .. } => Some("Reaction removed"),
         }
@@ -172,7 +178,7 @@ impl TuiState {
         }
     }
 
-    fn push_detail(&mut self, issue_id: &str, request: DetailRequest) {
+    pub(super) fn push_detail(&mut self, issue_id: &str, request: DetailRequest) {
         self.push_effect(UiEffect::Detail {
             issue_id: issue_id.to_string(),
             request,
@@ -222,7 +228,9 @@ impl TuiState {
             PromptKind::SubIssue
             | PromptKind::Relate(_)
             | PromptKind::Reminder
-            | PromptKind::RestoreIssue => String::new(),
+            | PromptKind::RestoreIssue
+            | PromptKind::AttachFile
+            | PromptKind::AttachUrl => String::new(),
         };
         self.open_overlay(OverlayState::Prompt(PromptModal {
             kind,
@@ -255,6 +263,9 @@ impl TuiState {
             }
             PromptKind::Reminder | PromptKind::RestoreIssue => {
                 return self.submit_issue_op_prompt(modal)
+            }
+            PromptKind::AttachFile | PromptKind::AttachUrl => {
+                return self.submit_attachment(modal);
             }
             PromptKind::SubIssue => {
                 let Some(parent) = self.issues.iter().find(|i| i.id == modal.issue_id) else {
@@ -315,24 +326,7 @@ impl TuiState {
         let Some(issue) = self.detail_target() else {
             return;
         };
-        let rows: Vec<_> = self
-            .extras_by_issue
-            .get(&issue.id)
-            .map(|extras| {
-                extras
-                    .attachments
-                    .iter()
-                    .map(|att| {
-                        let source = att.source_type.as_deref().unwrap_or("link");
-                        (ListModalItem::new(&att.title, source), att.url.clone())
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        if rows.is_empty() {
-            self.toast_info(format!("No attachments on {}", issue.identifier));
-            return;
-        }
+        let rows = self.attachment_rows(&issue.id);
         let title = format!("Attachments · {}", issue.identifier);
         self.open_picker(PickerKind::Attachment, &issue.id, title, rows);
     }
@@ -379,6 +373,13 @@ impl TuiState {
         if mine {
             verbs.extend([("Edit", "edit"), ("Delete", "delete")]);
         }
+        if comment.parent_id.is_none() {
+            verbs.push(if comment.resolved_at.is_some() {
+                ("Unresolve thread", "unresolve")
+            } else {
+                ("Resolve thread", "resolve")
+            });
+        }
         let rows = verbs
             .into_iter()
             .map(|(label, verb)| {
@@ -406,6 +407,7 @@ impl TuiState {
                     identifier: issue.identifier.clone(),
                     title: comment_heading(&comment),
                     body: if editing { comment.body } else { String::new() },
+                    mention_selection: None,
                     target: if editing {
                         CommentTarget::Edit(comment.id)
                     } else {
@@ -415,6 +417,13 @@ impl TuiState {
                 self.open_overlay(OverlayState::CommentComposer(modal));
             }
             "react" => self.open_reaction_picker(issue_id, Some(comment_id)),
+            "resolve" | "unresolve" => self.push_detail(
+                issue_id,
+                DetailRequest::SetCommentResolved {
+                    comment_id: comment.id,
+                    resolved: verb == "resolve",
+                },
+            ),
             "delete" => {
                 let spec = ConfirmSpec::destructive(
                     "Delete Comment",
@@ -492,7 +501,11 @@ impl TuiState {
                     }
                 }
             },
-            PickerKind::Attachment => self.push_effect(UiEffect::OpenUrl(option.to_string())),
+            PickerKind::Attachment => match option {
+                "attach-file" => self.open_prompt(PromptKind::AttachFile),
+                "attach-url" => self.open_prompt(PromptKind::AttachUrl),
+                url => self.push_effect(UiEffect::OpenUrl(url.to_string())),
+            },
             PickerKind::Comment => self.open_comment_actions(issue_id, option),
             PickerKind::CommentAction => {
                 if let Some((verb, comment_id)) = option.split_once(':') {

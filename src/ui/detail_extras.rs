@@ -170,6 +170,9 @@ fn push_comment(
     if comment.edited_at.is_some() {
         heading.push(Span::styled(" (edited)", palette.muted()));
     }
+    if !reply && comment.resolved_at.is_some() {
+        heading.push(Span::styled(" [Resolved]", palette.sub_accent()));
+    }
     lines.push(Line::from(heading));
 
     let mut body = Vec::new();

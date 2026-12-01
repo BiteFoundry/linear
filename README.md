@@ -6,13 +6,15 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 
 - **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
 - **More Than An Issue List**: Inbox (`g i`: read, snooze, archive), Projects with milestones and status updates (`g p`, `u` to post), Documents with `$EDITOR` editing (`g d`), Initiatives (`g n`), your saved Linear views in the left rail, and a cycle switcher (`g v`, `[` / `]`).
-- **Issue Power Tools**: sub-issues (`Shift+S`), relations (`Shift+R`), due dates (`Shift+D`), estimates (`Shift+E`), link attachments (`Shift+A`), comment replies, edits and reactions (`Shift+M`, `+`), git branch name copy (`y b`), multi-select with batch changes (`Space`, `Ctrl+A`), and filter / sort / group (`f`, `o`, `Shift+O`).
+- **Issue Power Tools**: sub-issues (`Shift+S`), relations (`Shift+R`), due dates (`Shift+D`), estimates (`Shift+E`), link and file attachments (`Shift+A`), comment replies, edits, resolution and reactions (`Shift+M`, `+`), Git branch name copy (`y b`), multi-select with batch changes (`Space`, `Ctrl+A`), and filter / sort / group (`f`, `o`, `Shift+O`).
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
 - **38 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 18 write tools, and a literal `confirm: true` guard on the three tools that remove something).
 - **Hardened Local HTTP API (`127.0.0.1:8794`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
 - **Script-Ready CLI Contract**: `--json` / `-j` always emits structured `JsonErrorEnvelope` payloads on `stdout` with exit code `1` (canonical `"not_authenticated"` code, zero interactive prompts in non-TTY mode).
+
+Open issue activity with `I` and jump to the current Git branch’s issue with `g .`. In the new issue form (`c`), use the Template field to fill the draft. In the comment composer (`m`), type `@` and select a user with `Tab` or `Enter`.
 
 ## Quick Start
 
@@ -72,6 +74,7 @@ linear search "cursor pagination" --json
 | `linear initiatives` | List initiatives; `get` shows one with its projects. |
 | `linear views` | List saved views; `issues <VIEW>` lists the issues one selects. |
 | `linear labels` | List workspace or team issue labels (`--team <KEY>`). |
+| `linear templates` | List issue templates available to the workspace or a team (`--team <KEY>`). |
 | `linear sync` | Run metadata bootstrap + incremental `updatedAt` delta sync. |
 | `linear login` | Sign in with `--api-key`, `--api-key-stdin`, or `--oauth`. |
 | `linear logout` | Clear stored credentials from the keyring / fallback store. |
@@ -89,10 +92,15 @@ linear issues list --team ENG --state "In Progress" --priority 1 --limit 20
 linear issues list --mine
 linear issues list --triage
 linear issues get ENG-12 -p
+linear issues history ENG-12 --limit 20
+linear issues current
 linear issues create --team ENG --title "Fix cursor pagination" --priority 2 --labels bug,perf
 linear issues update ENG-12 --state "In Review" --assignee "Alex Kim" --estimate 3
 linear issues move ENG-12 --state Done --cycle 14 --project "Offline SQLite Sync"
 linear issues comment ENG-12 "Verified against staging."
+# Set COMMENT_ID to the root comment ID from issues get --json.
+linear issues comments resolve "$COMMENT_ID"
+linear issues comments unresolve "$COMMENT_ID"
 linear issues archive ENG-12 --confirm
 linear issues unarchive ENG-12
 linear issues batch ENG-12 ENG-13 --state Done --due 2027-01-15
@@ -100,6 +108,8 @@ linear issues create --team ENG --title "Add retry" --parent ENG-12 --due 2027-0
 linear issues sub-issues ENG-12
 linear issues link ENG-12 ENG-13 --kind blocks
 linear issues attach ENG-12 https://github.com/org/repo/pull/42 --title "PR #42"
+linear issues attach ENG-12 --file screenshot.png
+linear issues create --team ENG --template "Bug report"
 linear issues react ENG-12 👍
 git switch -c "$(linear issues branch ENG-12)"
 ```

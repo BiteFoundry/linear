@@ -377,6 +377,7 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         'W' => Id::SetMilestone,
         'T' => Id::MoveTeam,
         'A' => Id::OpenAttachments,
+        'I' => Id::ToggleIssueHistory,
         '+' => Id::ReactToIssue,
         ' ' => Id::ToggleMark,
         'f' => Id::OpenFilter,

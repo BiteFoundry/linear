@@ -1,8 +1,15 @@
-use anyhow::Result;
+use std::{collections::HashMap, path::Path, sync::Mutex};
+
+use anyhow::{Context, Result};
+use chrono::Utc;
+use serde_json::json;
 
 use super::demo_viewer_context;
 use crate::{
-    models::{LinearIssue, LinearLabel, LinearNotification, LinearTeam},
+    models::{
+        issue_stage3::describe_change, priority_label, IssueAttachment, IssueHistoryEntry,
+        IssueTemplate, LinearComment, LinearIssue, LinearLabel, LinearNotification, LinearTeam,
+    },
     storage::Storage,
 };
 
@@ -56,6 +63,141 @@ pub(crate) fn remind(storage: &Storage, issue: &LinearIssue, at: &str, seq: u64)
         issue_title: Some(issue.title.clone()),
         ..Default::default()
     })
+}
+
+pub(crate) fn templates() -> Vec<IssueTemplate> {
+    vec![IssueTemplate {
+        id: "tpl-bug".into(),
+        name: "Bug report".into(),
+        description: Some("Capture reproduction steps and expected behavior".into()),
+        team_id: Some("team-eng".into()),
+        sort_order: 0.0,
+        template_data: json!({
+            "title": "Report a bug",
+            "description": "## Steps to reproduce\n\n## Expected behavior",
+            "priority": 2,
+            "labelIds": ["lbl-bug"]
+        }),
+    }]
+}
+
+pub(crate) fn set_comment_resolved(mut comment: LinearComment, resolved: bool) -> LinearComment {
+    comment.updated_at = Utc::now().to_rfc3339();
+    comment.resolved_at = resolved.then(|| comment.updated_at.clone());
+    comment.resolving_user_name = resolved.then(|| demo_viewer_context().viewer.display_name);
+    comment
+}
+
+pub(crate) fn local_attachment(
+    issue: &str,
+    id: String,
+    title: &str,
+    path: &Path,
+) -> Result<IssueAttachment> {
+    let url = reqwest::Url::from_file_path(path)
+        .ok()
+        .context("Could not open the local file URL")?;
+    Ok(IssueAttachment {
+        id,
+        issue_id: issue.into(),
+        title: title.into(),
+        subtitle: None,
+        url: url.into(),
+        source_type: None,
+        created_at: Utc::now().to_rfc3339(),
+    })
+}
+
+#[derive(Default)]
+pub(crate) struct DemoHistory(Mutex<HashMap<String, Vec<IssueHistoryEntry>>>);
+
+impl DemoHistory {
+    pub(crate) fn list(&self, issue: &LinearIssue, limit: u32) -> Vec<IssueHistoryEntry> {
+        let activity = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        activity
+            .get(&issue.id)
+            .into_iter()
+            .flatten()
+            .rev()
+            .cloned()
+            .chain(std::iter::once(IssueHistoryEntry {
+                id: format!("{}-created", issue.id),
+                created_at: issue.created_at.clone(),
+                actor: issue
+                    .creator_name
+                    .clone()
+                    .unwrap_or_else(|| demo_viewer_context().viewer.display_name),
+                changes: vec!["Created issue".into()],
+            }))
+            .take(limit as usize)
+            .collect()
+    }
+
+    pub(crate) fn record(&self, id: &str, changes: Vec<String>) {
+        if changes.is_empty() {
+            return;
+        }
+        let mut activity = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entries = activity.entry(id.to_owned()).or_default();
+        entries.push(IssueHistoryEntry {
+            id: format!("{id}-{}", entries.len()),
+            created_at: Utc::now().to_rfc3339(),
+            actor: demo_viewer_context().viewer.display_name,
+            changes,
+        });
+    }
+
+    pub(crate) fn record_update(&self, old: &LinearIssue, new: &LinearIssue) {
+        let mut changes = Vec::new();
+        for (field, from, to) in [
+            ("title", Some(old.title.as_str()), Some(new.title.as_str())),
+            (
+                "status",
+                Some(old.state_name.as_str()),
+                Some(new.state_name.as_str()),
+            ),
+            (
+                "assignee",
+                old.assignee_name.as_deref(),
+                new.assignee_name.as_deref(),
+            ),
+            (
+                "priority",
+                Some(priority_label(old.priority)),
+                Some(priority_label(new.priority)),
+            ),
+            (
+                "cycle",
+                old.cycle_name.as_deref(),
+                new.cycle_name.as_deref(),
+            ),
+            (
+                "project",
+                old.project_name.as_deref(),
+                new.project_name.as_deref(),
+            ),
+        ] {
+            describe_change(&mut changes, field, from, to);
+        }
+        for (verb, previous, current) in [
+            ("Added", &old.label_names, &new.label_names),
+            ("Removed", &new.label_names, &old.label_names),
+        ] {
+            changes.extend(
+                current
+                    .iter()
+                    .filter(|name| !previous.contains(name))
+                    .map(|name| format!("{verb} label {name}")),
+            );
+        }
+        self.record(&new.id, changes);
+    }
 }
 
 pub(crate) fn move_team(issue: &mut LinearIssue, team: LinearTeam, number: u64) {

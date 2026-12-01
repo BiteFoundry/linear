@@ -66,6 +66,10 @@ impl LinearService {
             client.delete_issue(&issue.id).await?;
         }
         self.storage.set_issue_archived(&issue.id, true)?;
+        if self.is_demo() {
+            self.demo_history
+                .record(&issue.id, vec!["Moved issue to trash".into()]);
+        }
         Ok(ArchiveOutcome {
             id: issue.id,
             identifier: issue.identifier,
@@ -109,14 +113,17 @@ impl LinearService {
         let changed = match &self.backend {
             ServiceBackend::Live { client } => {
                 let mut changed = client.set_issue_label(&issue.id, &label.id, add).await?;
-                changed.subscriber_ids = issue.subscriber_ids;
-                changed.subscriber_names = issue.subscriber_names;
+                changed.subscriber_ids.clone_from(&issue.subscriber_ids);
+                changed.subscriber_names.clone_from(&issue.subscriber_names);
                 changed
             }
-            ServiceBackend::Demo { .. } => v03::label(issue, label, add),
+            ServiceBackend::Demo { .. } => v03::label(issue.clone(), label, add),
         };
         self.storage
             .upsert_issues_batch(std::slice::from_ref(&changed))?;
+        if self.is_demo() {
+            self.demo_history.record_update(&issue, &changed);
+        }
         Ok(changed)
     }
 

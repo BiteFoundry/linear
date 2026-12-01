@@ -263,7 +263,7 @@ fn onboarding_masks_api_key_handles_paste_and_completes_async_login() {
     assert!(state
         .take_effects()
         .iter()
-        .any(|e| matches!(e, UiEffect::SyncWorkspace)));
+        .any(|e| matches!(e, UiEffect::SyncWorkspace { open_branch: true })));
 }
 
 #[test]

@@ -99,7 +99,7 @@ pub fn render_create_issue_modal(
     modal: &CreateIssueModal,
     state: &mut TuiState,
 ) {
-    let rect = centered_modal_rect(area, 68, 16);
+    let rect = centered_modal_rect(area, 68, 17);
     if rect.width < 20 || rect.height < 10 {
         return;
     }
@@ -146,6 +146,9 @@ pub fn render_create_issue_modal(
             p.primary()
         },
     );
+    y = y.saturating_add(1);
+
+    render_template_field(buf, inner, y, modal, state);
     y = y.saturating_add(1);
 
     // Priority selector row
@@ -206,7 +209,21 @@ pub fn render_create_issue_modal(
     );
     y = y.saturating_add(2);
 
-    // Description input area
+    if let Some(labels) = &modal.labels {
+        let names = labels
+            .iter()
+            .map(|id| {
+                state
+                    .labels
+                    .iter()
+                    .find(|label| label.id == *id)
+                    .map_or(id.as_str(), |label| label.name.as_str())
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        buf.set_stringn(inner.x, y, format!(" Labels:   {names}"), w, p.muted());
+        y = y.saturating_add(1);
+    }
     render_create_description(buf, inner, y, modal, p);
 
     // Footer hint
@@ -220,6 +237,30 @@ pub fn render_create_issue_modal(
         ),
         w.saturating_sub(1),
         p.muted(),
+    );
+}
+
+fn render_template_field(
+    buf: &mut Buffer,
+    inner: Rect,
+    y: u16,
+    modal: &CreateIssueModal,
+    state: &TuiState,
+) {
+    let selected = state
+        .templates
+        .iter()
+        .find(|t| Some(&t.id) == modal.template_id.as_ref());
+    let name = selected.map_or("None", |t| &t.name);
+    let focused = modal.field == CreateField::Template;
+    let hint = if focused { "  [←/→ switch]" } else { "" };
+    let p = &state.palette;
+    buf.set_stringn(
+        inner.x,
+        y,
+        format!(" Template: {name}{hint}"),
+        usize::from(inner.width),
+        if focused { p.selected() } else { p.primary() },
     );
 }
 
@@ -330,10 +371,20 @@ pub fn render_comment_modal(
         p.muted(),
     );
 
+    let mentions = modal
+        .mention_selection
+        .map(|row| (row, modal.mention_candidates(&state.users)));
+    let popup_rows = mentions
+        .as_ref()
+        .map_or(0, |(_, users)| users.len().clamp(1, 4));
+    let body_end = inner
+        .bottom()
+        .saturating_sub(1 + popup_rows as u16)
+        .max(inner.y + 2);
     let body_display = format!("{}▏", modal.body);
     let mut y = inner.y.saturating_add(2);
     for line in wrap_plain_text(&body_display, w.saturating_sub(2).max(6)) {
-        if y >= inner.bottom().saturating_sub(1) {
+        if y >= body_end {
             break;
         }
         buf.set_stringn(
@@ -347,6 +398,12 @@ pub fn render_comment_modal(
     }
 
     let footer_y = inner.bottom().saturating_sub(1);
+    let footer = if let Some((row, users)) = mentions {
+        render_mentions(buf, inner, body_end, row, &users, p);
+        "↑/↓ Select · Tab/Enter Mention · Esc Dismiss"
+    } else {
+        footer
+    };
     buf.set_stringn(
         inner.x.saturating_add(1),
         footer_y,
@@ -354,6 +411,41 @@ pub fn render_comment_modal(
         w.saturating_sub(1),
         p.muted(),
     );
+}
+
+fn render_mentions(
+    buf: &mut Buffer,
+    inner: Rect,
+    y: u16,
+    selected: usize,
+    users: &[&crate::models::LinearUser],
+    p: &crate::ui::theme::LinearPalette,
+) {
+    if y >= inner.bottom().saturating_sub(1) {
+        return;
+    }
+    let x = inner.x + 1;
+    let width = usize::from(inner.width.saturating_sub(2));
+    if users.is_empty() {
+        buf.set_stringn(x, y, "No matching users", width, p.muted());
+        return;
+    }
+    let rows = usize::from(inner.bottom() - y - 1);
+    let start = selected.saturating_add(1).saturating_sub(rows);
+    for (line, user) in users.iter().skip(start).take(rows).enumerate() {
+        let style = if line + start == selected {
+            p.selected()
+        } else {
+            p.sub_accent()
+        };
+        buf.set_stringn(
+            x,
+            y + line as u16,
+            format!("@{}", user.display_name),
+            width,
+            style,
+        );
+    }
 }
 
 /// Renders a one-line issue prompt.
@@ -377,6 +469,8 @@ pub fn render_prompt_modal(
             "YYYY-MM-DD HH:MM or ISO 8601",
         ),
         PromptKind::RestoreIssue => ("Restore issue".to_string(), "Issue identifier or ID"),
+        PromptKind::AttachFile => ("Attach file from disk".to_string(), "Local file path"),
+        PromptKind::AttachUrl => ("Link URL".to_string(), "https://example.com"),
         PromptKind::SubIssue => ("New sub-issue".to_string(), "Title of the sub-issue"),
         PromptKind::Relate(kind) => (kind.label().to_string(), "Issue identifier, e.g. ENG-12"),
     };

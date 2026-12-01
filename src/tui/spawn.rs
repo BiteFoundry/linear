@@ -41,6 +41,7 @@ pub(super) fn spawn_remote_search(
 pub(super) fn spawn_sync(
     state: &mut TuiState,
     service: Option<&Arc<LinearService>>,
+    open_branch: bool,
     tx: &UnboundedSender<AsyncResult>,
 ) {
     let Some(svc) = service.cloned() else {
@@ -62,6 +63,7 @@ pub(super) fn spawn_sync(
                 projects: storage.list_projects()?,
                 labels: storage.list_labels(None)?,
                 users: storage.list_users()?,
+                templates: Some(storage.list_templates()?),
             };
             let issues = storage.list_issues_filtered(&crate::models::IssueFilter {
                 limit: 500,
@@ -83,6 +85,9 @@ pub(super) fn spawn_sync(
             task_id,
             result: res,
         });
+        if open_branch {
+            super::spawn_v03::spawn_current_branch(Some(&svc), true, &tx);
+        }
     });
 }
 
@@ -318,6 +323,18 @@ pub(super) fn spawn_detail_request(
                 }
                 DetailRequest::DeleteComment { comment_id } => {
                     svc.delete_comment(comment_id).await?;
+                }
+                DetailRequest::SetCommentResolved {
+                    comment_id,
+                    resolved,
+                } => {
+                    svc.set_comment_resolved(comment_id, *resolved).await?;
+                }
+                DetailRequest::AttachFile(path) => {
+                    svc.upload_attachment(&issue_id, path, None).await?;
+                }
+                DetailRequest::AttachUrl(url) => {
+                    svc.attach_link(&issue_id, url, None).await?;
                 }
                 DetailRequest::React { comment_id, emoji } => {
                     match comment_id {
