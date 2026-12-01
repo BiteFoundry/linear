@@ -161,6 +161,13 @@ query ListIssuesPage($first: Int!, $after: String) {{
     }
 }
 
+pub(super) const COMMENT_FIELDS: &str = "
+  id body createdAt updatedAt editedAt
+  parent { id }
+  user { id name displayName }
+  reactions { id emoji user { id name displayName } }
+";
+
 /// Fetches a single issue (by UUID or identifier like `ENG-123`) together with its comments,
 /// sub-issues, relations, attachments, and reactions.
 pub fn build_issue_detail_query() -> String {
@@ -170,16 +177,7 @@ query IssueDetail($id: String!) {{
   issue(id: $id) {{
     {ISSUE_FIELDS}
     comments(first: 100) {{
-      nodes {{
-        id
-        body
-        createdAt
-        updatedAt
-        editedAt
-        parent {{ id }}
-        user {{ id name displayName }}
-        reactions {{ id emoji user {{ id name displayName }} }}
-      }}
+      nodes {{ {COMMENT_FIELDS} }}
     }}
     children(first: 100) {{
       nodes {{

@@ -201,6 +201,13 @@ impl LinearService {
         &self.storage
     }
 
+    pub(crate) fn realtime_client(&self) -> Option<&LinearClient> {
+        match &self.backend {
+            ServiceBackend::Demo { .. } => None,
+            ServiceBackend::Live { client } => Some(client),
+        }
+    }
+
     pub(super) async fn ensure_metadata_ready(&self) -> Result<()> {
         if let ServiceBackend::Live { client } = &self.backend {
             if self.storage.list_teams()?.is_empty() {

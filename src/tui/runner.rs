@@ -5,7 +5,6 @@
 
 use std::io;
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -24,10 +23,15 @@ use crate::{
     service::LinearService,
     tui::{
         effects::{apply_async_result, dispatch_effects, AsyncResult, TerminalHandles},
+        effects_v03::start_realtime,
         input::process_event_batch,
     },
     ui::{render, TuiState},
 };
+
+#[cfg(test)]
+#[path = "realtime_tests.rs"]
+mod realtime_tests;
 
 /// Resilient Ratatui terminal type immune to DSR cursor-query timeouts (QA #4).
 pub type TuiTerminal = Terminal<SafeCursorBackend<CrosstermBackend<io::Stdout>>>;
@@ -50,9 +54,11 @@ pub async fn run_event_loop(
     let mut guard = TerminalGuard::enter_with_options(TerminalOptions::default())?;
     let mut terminal = open_resilient_terminal(io::stdout())?;
     terminal.clear()?;
-    let (event_reader, event_rx) = EventReader::spawn_channel()?;
+    let (term_ev_tx, mut term_ev_rx) = unbounded_channel();
+    let event_reader = EventReader::spawn(move |ev| term_ev_tx.send(ev).is_ok())?;
 
     let (async_tx, mut async_rx) = unbounded_channel::<AsyncResult>();
+    let mut realtime_task = start_realtime(service.as_ref(), &cfg, &async_tx);
     let mut pacer = FramePacer::default();
     let mut backlog = TermEventBacklog::new();
     let mut pixel_tracker = PixelLayerTracker::new();
@@ -60,10 +66,7 @@ pub async fn run_event_loop(
     let mut dirty = true;
 
     while !state.should_quit {
-        // 1. Drain completed background GraphQL/SQLite tasks
-        drain_async_results(&mut state, &mut service, &mut async_rx, &mut dirty);
-
-        // 2. Render synchronized frame when dirty and pacer window allows
+        // Render synchronized frame when dirty and the pacer window allows.
         render_frame_pass(
             &mut terminal,
             &mut state,
@@ -72,7 +75,7 @@ pub async fn run_event_loop(
             &mut last_buffer,
         )?;
 
-        // 3. Dispatch any pending side effects (async writes, $EDITOR, clipboard, theme save)
+        // Dispatch pending side effects before waiting.
         let mut handles = TerminalHandles {
             terminal: &mut terminal,
             guard: &mut guard,
@@ -91,17 +94,21 @@ pub async fn run_event_loop(
             continue;
         }
 
-        // 4. Wait cleanly for next event (infinite OS block -> 0.0% idle CPU when idle!)
         let deadline = compute_loop_deadline(&state, dirty, &pacer, Instant::now());
-        match wait_into_backlog(
-            &event_rx,
-            deadline,
-            &mut backlog,
-            BATCH_TIME_CAP,
-            BATCH_EVENT_CAP,
-        ) {
+        match wait_into_backlog(&mut term_ev_rx, &mut async_rx, deadline, &mut backlog).await {
             WaitOutcome::Events => {
                 process_event_batch(&mut state, &mut backlog, last_buffer.as_ref(), &mut dirty);
+            }
+            WaitOutcome::Async(msg) => {
+                let signed_in = matches!(&*msg, AsyncResult::LoginCompleted(Ok(_)));
+                apply_async_result(&mut state, &mut service, *msg);
+                if signed_in {
+                    if let Some(task) = realtime_task.take() {
+                        task.abort();
+                    }
+                    realtime_task = start_realtime(service.as_ref(), &cfg, &async_tx);
+                }
+                dirty = true;
             }
             WaitOutcome::Timeout => {
                 let now = Instant::now();
@@ -143,18 +150,6 @@ pub fn compute_loop_deadline(
     )
 }
 
-fn drain_async_results(
-    state: &mut TuiState,
-    service: &mut Option<Arc<LinearService>>,
-    rx: &mut UnboundedReceiver<AsyncResult>,
-    dirty: &mut bool,
-) {
-    while let Ok(msg) = rx.try_recv() {
-        apply_async_result(state, service, msg);
-        *dirty = true;
-    }
-}
-
 fn render_frame_pass(
     terminal: &mut TuiTerminal,
     state: &mut TuiState,
@@ -176,51 +171,41 @@ fn render_frame_pass(
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WaitOutcome {
     Events,
+    Async(Box<AsyncResult>),
     Timeout,
     Disconnected,
 }
 
-fn wait_into_backlog(
-    event_rx: &Receiver<Event>,
+async fn wait_into_backlog(
+    term_ev_rx: &mut UnboundedReceiver<Event>,
+    async_rx: &mut UnboundedReceiver<AsyncResult>,
     deadline: Option<Instant>,
     backlog: &mut TermEventBacklog,
-    time_cap: Duration,
-    event_cap: usize,
 ) -> WaitOutcome {
     if !backlog.is_empty() {
         return WaitOutcome::Events;
     }
-    let first = match deadline {
-        None => match event_rx.recv() {
-            Ok(ev) => ev,
-            Err(mpsc::RecvError) => return WaitOutcome::Disconnected,
+    let first = tokio::select! {
+        event = term_ev_rx.recv() => match event {
+            Some(event) => event,
+            None => return WaitOutcome::Disconnected,
         },
-        Some(dl) => {
-            let wait = dl.saturating_duration_since(Instant::now());
-            if wait.is_zero() {
-                match event_rx.try_recv() {
-                    Ok(ev) => ev,
-                    Err(TryRecvError::Empty) => return WaitOutcome::Timeout,
-                    Err(TryRecvError::Disconnected) => return WaitOutcome::Disconnected,
-                }
-            } else {
-                match event_rx.recv_timeout(wait) {
-                    Ok(ev) => ev,
-                    Err(RecvTimeoutError::Timeout) => return WaitOutcome::Timeout,
-                    Err(RecvTimeoutError::Disconnected) => return WaitOutcome::Disconnected,
-                }
+        Some(msg) = async_rx.recv() => return WaitOutcome::Async(Box::new(msg)),
+        () = async {
+            match deadline {
+                Some(deadline) => tokio::time::sleep_until(deadline.into()).await,
+                None => std::future::pending::<()>().await,
             }
-        }
+        } => return WaitOutcome::Timeout,
     };
 
     let start = Instant::now();
     backlog.push(first);
     let mut drained = 1usize;
-    while drained < event_cap && start.elapsed() < time_cap {
-        match event_rx.try_recv() {
+    while drained < BATCH_EVENT_CAP && start.elapsed() < BATCH_TIME_CAP {
+        match term_ev_rx.try_recv() {
             Ok(ev) => {
                 backlog.push(ev);
                 drained += 1;

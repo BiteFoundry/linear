@@ -31,6 +31,7 @@ use crate::{
         RateLimitSnapshot, ViewerContext, WorkspaceMetadata,
     },
     service::{search::RemoteSearchResults, LinearService, UpdateIssueRequest},
+    sync::realtime::RealtimeUpdate,
     tui::runner::TuiTerminal,
     ui::{
         detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails,
@@ -54,6 +55,7 @@ pub enum AsyncResult {
         term: Arc<str>,
         result: Result<RemoteSearchResults, String>,
     },
+    Realtime(RealtimeUpdate),
     SyncCompleted {
         task_id: String,
         result: Result<Box<SyncSnapshot>, String>,
@@ -262,6 +264,11 @@ pub fn apply_async_result(
     match msg {
         AsyncResult::RemoteSearchLoaded { term, result } => {
             state.complete_server_search(term, result);
+        }
+        AsyncResult::Realtime(update) => {
+            if let Some(service) = service {
+                super::effects_v03::apply_realtime(state, service, update);
+            }
         }
         AsyncResult::SyncCompleted { task_id, result } => {
             apply_sync_result(state, &task_id, result);

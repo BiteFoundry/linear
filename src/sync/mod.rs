@@ -5,6 +5,7 @@
 pub mod engine;
 pub mod inbox;
 pub mod knowledge;
+pub mod realtime;
 
 pub use engine::{
     bootstrap_workspace, delta_sync_issues, spawn_sync_engine, DeltaSyncReport, FocusTarget,

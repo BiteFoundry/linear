@@ -7,6 +7,7 @@
 //!   `next_loop_deadline == None` (0.0% idle CPU, 0 bytes rendered).
 
 pub mod effects;
+mod effects_v03;
 pub mod input;
 mod login;
 pub mod runner;

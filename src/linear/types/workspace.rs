@@ -133,6 +133,21 @@ pub(crate) struct WireCycle {
     pub team: Option<WireRefId>,
 }
 
+impl From<WireCycle> for LinearCycle {
+    fn from(c: WireCycle) -> Self {
+        Self {
+            id: c.id,
+            number: c.number,
+            name: c.name,
+            starts_at: c.starts_at,
+            ends_at: c.ends_at,
+            progress: c.progress,
+            is_active: c.is_active,
+            team_id: c.team.map(|t| t.id).unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WireProjectLead {
@@ -258,16 +273,7 @@ impl From<WorkspaceMetadataData> for WorkspaceMetadata {
                 .cycles
                 .nodes
                 .into_iter()
-                .map(|c| LinearCycle {
-                    id: c.id,
-                    number: c.number,
-                    name: c.name,
-                    starts_at: c.starts_at,
-                    ends_at: c.ends_at,
-                    progress: c.progress,
-                    is_active: c.is_active,
-                    team_id: c.team.map(|t| t.id).unwrap_or_default(),
-                })
+                .map(LinearCycle::from)
                 .collect(),
             projects: raw
                 .projects

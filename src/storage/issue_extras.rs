@@ -90,6 +90,25 @@ impl Storage {
             .optional()?)
     }
 
+    pub(crate) fn upsert_comment_with_reactions(
+        &self,
+        comment: &LinearComment,
+        reactions: &[IssueReaction],
+    ) -> Result<()> {
+        let mut conn = self.pool.write_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        upsert_comments_conn(&tx, &comment.issue_id, std::slice::from_ref(comment))?;
+        tx.execute(
+            "DELETE FROM issue_reactions WHERE comment_id = ?1",
+            [&comment.id],
+        )?;
+        for reaction in reactions {
+            insert_reaction(&tx, reaction)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Deletes a comment with its replies and their reactions; `false` when it was not cached.
     pub fn delete_comment(&self, id: &str) -> Result<bool> {
         let id = id.trim();

@@ -1,7 +1,7 @@
 //! Inbox notification cache.
 
 use anyhow::{Context, Result};
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
 use super::Storage;
 use crate::models::LinearNotification;
@@ -20,33 +20,16 @@ impl Storage {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .context("Failed to start inbox replace transaction")?;
         tx.execute("DELETE FROM notifications", [])?;
-        {
-            let mut stmt = tx.prepare_cached(&format!(
-                "INSERT INTO notifications ({NOTIFICATION_COLS})
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
-            ))?;
-            for n in notifications {
-                stmt.execute(params![
-                    n.id,
-                    n.notification_type,
-                    n.read_at,
-                    n.snoozed_until_at,
-                    n.created_at,
-                    n.updated_at,
-                    n.actor_name,
-                    n.issue_id,
-                    n.issue_identifier,
-                    n.issue_title,
-                    n.comment_id,
-                    n.comment_body,
-                    n.project_id,
-                    n.project_name,
-                ])?;
-            }
+        for notification in notifications {
+            upsert_notification_conn(&tx, notification)?;
         }
         tx.commit()
             .context("Failed to commit inbox replace transaction")?;
         Ok(())
+    }
+
+    pub(crate) fn upsert_notification(&self, notification: &LinearNotification) -> Result<()> {
+        upsert_notification_conn(&self.pool.write_conn(), notification)
     }
 
     /// Lists cached notifications, newest first. Entries snoozed past `now` (RFC 3339 UTC)
@@ -111,6 +94,30 @@ impl Storage {
         let changed = conn.execute("DELETE FROM notifications WHERE id = ?1", [id.trim()])?;
         Ok(changed > 0)
     }
+}
+
+fn upsert_notification_conn(conn: &Connection, n: &LinearNotification) -> Result<()> {
+    conn.prepare_cached(&format!(
+        "INSERT OR REPLACE INTO notifications ({NOTIFICATION_COLS})
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
+    ))?
+    .execute(params![
+        n.id,
+        n.notification_type,
+        n.read_at,
+        n.snoozed_until_at,
+        n.created_at,
+        n.updated_at,
+        n.actor_name,
+        n.issue_id,
+        n.issue_identifier,
+        n.issue_title,
+        n.comment_id,
+        n.comment_body,
+        n.project_id,
+        n.project_name,
+    ])?;
+    Ok(())
 }
 
 fn map_notification_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearNotification> {

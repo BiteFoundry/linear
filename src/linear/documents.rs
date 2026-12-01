@@ -31,7 +31,7 @@ struct WireParent {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct WireDocument {
+pub(crate) struct WireDocument {
     id: String,
     title: String,
     #[serde(default)]
@@ -59,7 +59,7 @@ pub(super) struct WireDocument {
 }
 
 impl WireDocument {
-    fn is_removed(&self) -> bool {
+    pub(crate) fn is_removed(&self) -> bool {
         self.archived_at.is_some() || self.trashed == Some(true)
     }
 }
