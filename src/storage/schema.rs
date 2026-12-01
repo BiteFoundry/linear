@@ -13,6 +13,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (3, migrate_v3),
     (4, migrate_v4),
     (5, migrate_v5),
+    (6, migrate_v6),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -269,6 +270,63 @@ fn migrate_v5(tx: &Transaction<'_>) -> Result<()> {
         "#,
     )
     .context("Failed to execute Linear SQLite v5 schema migration")?;
+    Ok(())
+}
+
+fn migrate_v6(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        r#"
+        CREATE TABLE documents (
+            id              TEXT PRIMARY KEY,
+            title           TEXT NOT NULL,
+            content         TEXT NOT NULL DEFAULT '',
+            icon            TEXT,
+            slug_id         TEXT NOT NULL,
+            url             TEXT NOT NULL,
+            project_id      TEXT,
+            project_name    TEXT,
+            initiative_id   TEXT,
+            initiative_name TEXT,
+            creator_name    TEXT,
+            created_at      TEXT NOT NULL,
+            updated_at      TEXT NOT NULL
+        );
+        CREATE INDEX idx_documents_updated ON documents (updated_at DESC);
+
+        CREATE TABLE initiatives (
+            id               TEXT PRIMARY KEY,
+            name             TEXT NOT NULL,
+            description      TEXT,
+            status           TEXT NOT NULL,
+            health           TEXT,
+            target_date      TEXT,
+            owner_name       TEXT,
+            url              TEXT,
+            project_ids_json TEXT NOT NULL DEFAULT '[]'
+        );
+
+        CREATE TABLE custom_views (
+            id          TEXT PRIMARY KEY,
+            name        TEXT NOT NULL,
+            description TEXT,
+            icon        TEXT,
+            color       TEXT,
+            shared      INTEGER NOT NULL DEFAULT 0,
+            model_name  TEXT NOT NULL,
+            team_id     TEXT,
+            owner_name  TEXT
+        );
+
+        -- The issues Linear last returned for a view, in its order.
+        CREATE TABLE custom_view_issues (
+            view_id  TEXT NOT NULL,
+            issue_id TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            PRIMARY KEY (view_id, issue_id)
+        );
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v6 schema migration")?;
     Ok(())
 }
 

@@ -5,8 +5,8 @@ use anyhow::Result;
 
 use crate::{
     models::{
-        CodedError, LinearCycle, LinearLabel, LinearProject, LinearTeam, LinearUser, WorkflowState,
-        WorkflowStateType,
+        CodedError, CustomView, LinearCycle, LinearDocument, LinearInitiative, LinearLabel,
+        LinearProject, LinearTeam, LinearUser, WorkflowState, WorkflowStateType,
     },
     storage::Storage,
 };
@@ -122,6 +122,73 @@ pub fn resolve_project(storage: &Storage, spec: &str) -> Result<LinearProject> {
         return Ok(matches[0].clone());
     }
     Err(CodedError::not_found(format!("Project not found: {needle}")).into())
+}
+
+/// Picks the entry matching `needle` by ID, then by exact name, then by a name fragment only
+/// one entry contains (case-insensitive).
+fn pick_by_name<T: Clone>(
+    items: &[T],
+    needle: &str,
+    id: impl Fn(&T) -> &str,
+    name: impl Fn(&T) -> &str,
+) -> Option<T> {
+    if let Some(found) = items
+        .iter()
+        .find(|item| id(item) == needle || name(item).eq_ignore_ascii_case(needle))
+    {
+        return Some(found.clone());
+    }
+    let lower = needle.to_lowercase();
+    let mut matches = items
+        .iter()
+        .filter(|item| name(item).to_lowercase().contains(&lower));
+    match (matches.next(), matches.next()) {
+        (Some(only), None) => Some(only.clone()),
+        _ => None,
+    }
+}
+
+/// Resolves a document by UUID, slug ID, exact title, or a title fragment only one document
+/// contains. The result carries the document's content.
+pub fn resolve_document(storage: &Storage, spec: &str) -> Result<LinearDocument> {
+    let needle = spec.trim();
+    if needle.is_empty() {
+        return Err(CodedError::invalid_argument("document title or ID must not be empty").into());
+    }
+    if let Some(document) = storage.get_document(needle)? {
+        return Ok(document);
+    }
+    let documents = storage.list_documents(None)?;
+    let found = pick_by_name(&documents, needle, |d| &d.id, |d| &d.title)
+        .map(|d| storage.get_document(&d.id))
+        .transpose()?
+        .flatten();
+    found.ok_or_else(|| CodedError::not_found(format!("Document not found: {needle}")).into())
+}
+
+/// Resolves an initiative by UUID, exact name, or a name fragment only one initiative contains.
+pub fn resolve_initiative(storage: &Storage, spec: &str) -> Result<LinearInitiative> {
+    let needle = spec.trim();
+    if needle.is_empty() {
+        return Err(CodedError::invalid_argument("initiative name or ID must not be empty").into());
+    }
+    pick_by_name(&storage.list_initiatives()?, needle, |i| &i.id, |i| &i.name)
+        .ok_or_else(|| CodedError::not_found(format!("Initiative not found: {needle}")).into())
+}
+
+/// Resolves a custom view by UUID, exact name, or a name fragment only one view contains.
+pub fn resolve_custom_view(storage: &Storage, spec: &str) -> Result<CustomView> {
+    let needle = spec.trim();
+    if needle.is_empty() {
+        return Err(CodedError::invalid_argument("view name or ID must not be empty").into());
+    }
+    pick_by_name(
+        &storage.list_custom_views()?,
+        needle,
+        |v| &v.id,
+        |v| &v.name,
+    )
+    .ok_or_else(|| CodedError::not_found(format!("Custom view not found: {needle}")).into())
 }
 
 /// Resolves a workspace user by UUID, email, display name, or name (case-insensitive).
