@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent         4│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
 │─ WORKSPACE ───────│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
 │ ▣ Projects       3│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
-│─ TEAMS ───────────│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
-│ ■ ENG · Backen… 14│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
-│ ■ DES · Design … 6│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
-│─ PROJECTS ────────│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
-│ ◆ Offline SQLi… 10│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
-│ ◆ Kanban Board … 6│ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
-│ ◆ AI Agent MCP … 4│━ In Review (3) ────────────────────────────││                                │
-│                   │ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │
-│                   │ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││                                │
+│ ▣ Documents      3│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
+│ ▣ Initiatives    2│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
+│─ TEAMS ───────────│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
+│ ■ ENG · Backen… 14│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
+│ ■ DES · Design … 6│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
+│─ PROJECTS ────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
+│ ◆ Offline SQLi… 10│━ In Review (3) ────────────────────────────││                                │
+│ ◆ Kanban Board … 6│ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │
+│ ◆ AI Agent MCP … 4│ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││                                │
 │                   │ ▪ ◐ DES-3  Create `linear-dark` and… C14 ST││                                │
 │                   │━ Done (5) ─────────────────────────────────││                                │
 │                   │ ▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││                                │

@@ -54,6 +54,9 @@ impl TuiState {
             extras_by_issue: HashMap::new(),
             saved_views: Default::default(),
             project_extras: HashMap::new(),
+            documents: Vec::new(),
+            initiatives: Vec::new(),
+            cycle_view: None,
             catalog_rows: HashMap::new(),
             marked: Default::default(),
             marked_nav: 0,
@@ -200,6 +203,8 @@ impl TuiState {
         self.extras_by_issue = details.extras;
         self.saved_views = details.views;
         self.project_extras = details.projects;
+        self.documents = details.documents;
+        self.initiatives = details.initiatives;
         self.rate_limit = rate_limit;
         self.rebuild_nav_items();
         self.detail_cache.clear();

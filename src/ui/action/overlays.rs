@@ -379,6 +379,7 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
         | PickerKind::Sort
         | PickerKind::Group => {}
         PickerKind::ProjectHealth => state.compose_project_update(issue_id, option_id),
+        PickerKind::CycleView => state.view_cycle(option_id),
         PickerKind::Snooze => {
             if let Ok(hours) = option_id.parse::<i64>() {
                 state.snooze_notification(issue_id, hours);

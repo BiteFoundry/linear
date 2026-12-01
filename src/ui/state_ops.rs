@@ -35,7 +35,9 @@ impl TuiState {
                 name: view.name.clone(),
             });
         }
-        items.push(NavItem::Catalog(Catalog::Projects));
+        for catalog in [Catalog::Projects, Catalog::Documents, Catalog::Initiatives] {
+            items.push(NavItem::Catalog(catalog));
+        }
         for team in &self.teams {
             items.push(NavItem::Team {
                 id: team.id.clone(),
@@ -64,6 +66,8 @@ impl TuiState {
         match nav {
             NavItem::Inbox => return self.unread_notification_count(),
             NavItem::Catalog(Catalog::Projects) => return self.projects.len(),
+            NavItem::Catalog(Catalog::Documents) => return self.documents.len(),
+            NavItem::Catalog(Catalog::Initiatives) => return self.initiatives.len(),
             _ => {}
         }
         self.issues
@@ -91,7 +95,10 @@ impl TuiState {
                 let Some(cid) = issue.cycle_id.as_deref() else {
                     return false;
                 };
-                self.cycles.iter().any(|c| c.is_active && c.id == cid)
+                match self.viewed_cycle() {
+                    Some(viewed) => viewed.id == cid,
+                    None => self.cycles.iter().any(|c| c.is_active && c.id == cid),
+                }
             }
             NavItem::AllIssues => true,
             NavItem::SavedView { id, .. } => self.saved_views.lists(id, &issue.id),

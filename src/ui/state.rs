@@ -18,9 +18,9 @@ use ratatui::{layout::Rect, text::Line};
 use crate::{
     models::{
         IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
-        LinearCycle, LinearIssue, LinearLabel, LinearNotification, LinearProject, LinearTeam,
-        LinearUser, ProjectHealth, RateLimitSnapshot, ViewerContext, WorkflowState,
-        WorkflowStateType,
+        LinearCycle, LinearDocument, LinearInitiative, LinearIssue, LinearLabel,
+        LinearNotification, LinearProject, LinearTeam, LinearUser, ProjectHealth,
+        RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
     },
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
@@ -28,6 +28,7 @@ use crate::{
         hitmap::{DividerId, LinearHitMap, ScrollbarId},
         registry::LinearActionId,
         state_catalog::{Catalog, ProjectExtras, ProjectRequest},
+        state_knowledge::DocumentRequest,
         state_views::SavedViews,
         theme::LinearPalette,
     },
@@ -173,6 +174,8 @@ pub enum PickerKind {
     FilterValue(FilterDim),
     Sort,
     Group,
+    /// The cycles the Left Rail's cycle entry can show; `issue_id` is unused.
+    CycleView,
 }
 
 /// Active input field inside the `c` Create Issue modal.
@@ -453,6 +456,15 @@ pub enum UiEffect {
         issue_id: String,
         request: DetailRequest,
     },
+    Document {
+        document_id: String,
+        request: DocumentRequest,
+    },
+    /// Edit a document's Markdown in `$EDITOR`, then save it.
+    EditDocument {
+        document_id: String,
+        content: String,
+    },
 }
 
 /// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
@@ -514,6 +526,11 @@ pub struct TuiState {
     pub extras_by_issue: HashMap<String, IssueExtras>,
     pub saved_views: SavedViews,
     pub project_extras: HashMap<String, ProjectExtras>,
+    /// Cached documents with their content, most recently updated first.
+    pub documents: Vec<LinearDocument>,
+    pub initiatives: Vec<LinearInitiative>,
+    /// The cycle shown by the Left Rail's cycle entry; `None` shows the active cycles.
+    pub cycle_view: Option<String>,
     /// Cursor of each catalog.
     pub catalog_rows: HashMap<Catalog, usize>,
     /// Inbox notifications that are not snoozed, newest first.

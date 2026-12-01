@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4│                                                      │ Labels    #security  #bug            ││
 │─ WORKSPACE ───────────│                                                      │ Estimate  2 pts                      ││
 │ ▣ Projects           3│                                                      │ Reactions :tada: 1                   ││
-│─ TEAMS ───────────────│                                                      │ ─────────────────────────────────────││
-│ ■ ENG · Backend & … 14│                                                      │ Problem                              ││
-│ ■ DES · Design Syst… 6│                                                      │                                      ││
-│─ PROJECTS ────────────│                                                      │ Linear rejects Bearer lin_api_...    ││
-│ ◆ Offline SQLite S… 10│                                                      │ with HTTP 401.                       ││
+│ ▣ Documents          3│                                                      │ ─────────────────────────────────────││
+│ ▣ Initiatives        2│                                                      │ Problem                              ││
+│─ TEAMS ───────────────│                                                      │                                      ││
+│ ■ ENG · Backend & … 14│                                                      │ Linear rejects Bearer lin_api_...    ││
+│ ■ DES · Design Syst… 6│                                                      │ with HTTP 401.                       ││
+│─ PROJECTS ────────────│                                                      │                                      ││
+│ ◆ Offline SQLite S… 10│                                                      │ Fix                                  ││
 │ ◆ Kanban Board & Dr… 6│                                                      │                                      ││
-│ ◆ AI Agent MCP Suite 4│                                                      │ Fix                                  ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Send raw key for lin_api_ and Bearer ││
+│ ◆ AI Agent MCP Suite 4│                                                      │ Send raw key for lin_api_ and Bearer ││
 │                       │                                                      │ <token> for OAuth 2.0.               ││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Relations (1)                        ││

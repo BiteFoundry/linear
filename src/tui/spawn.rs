@@ -9,12 +9,13 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::effects::{AsyncResult, SyncSnapshot};
 use crate::{
     models::{LinearIssue, WorkspaceMetadata},
-    service::{LinearService, UpdateIssueRequest},
+    service::{LinearService, UpdateDocumentRequest, UpdateIssueRequest},
     sync::now_rfc3339,
     ui::{
         state::{DetailRequest, InboxWrite},
         state_catalog::ProjectRequest,
         state_detail::CachedDetails,
+        state_knowledge::DocumentRequest,
         TuiState,
     },
 };
@@ -99,6 +100,40 @@ pub(super) fn spawn_project_request(
             task_id,
             done,
             result,
+        });
+    });
+}
+
+/// Runs a document request and answers with the document as the cache then holds it.
+pub(super) fn spawn_document_request(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    document_id: String,
+    request: DocumentRequest,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(svc) = service.cloned() else {
+        return;
+    };
+    let task_id = format!("document:{document_id}");
+    state.tasks.start(&task_id, "Update document");
+    let done = request.done_message();
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let result = match request {
+            DocumentRequest::Refresh => svc.refresh_document(&document_id).await,
+            DocumentRequest::SetContent(content) => {
+                let req = UpdateDocumentRequest {
+                    title: None,
+                    content: Some(content),
+                };
+                svc.update_document(&document_id, &req).await
+            }
+        };
+        let _ = tx.send(AsyncResult::DocumentLoaded {
+            task_id,
+            done,
+            result: result.map(Box::new).map_err(|e| format!("{e:#}")),
         });
     });
 }
@@ -379,6 +414,44 @@ mod tests {
         };
         assert_eq!(done, None);
         assert_eq!(result.expect("project detail").updates.len(), 3);
+    }
+
+    #[tokio::test]
+    async fn a_document_is_saved_and_read_back() {
+        let svc = Arc::new(LinearService::demo().expect("demo service"));
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        let (tx, mut rx) = unbounded_channel();
+        let id = "doc-sync-design".to_string();
+        let request = DocumentRequest::SetContent("# Rewritten".into());
+        spawn_document_request(&mut state, Some(&svc), id.clone(), request, &tx);
+        let Some(AsyncResult::DocumentLoaded { done, result, .. }) = rx.recv().await else {
+            panic!("document requests answer with DocumentLoaded");
+        };
+        assert_eq!(done, Some("Document saved"));
+        let saved = result.expect("saved document");
+        assert_eq!(saved.content.as_deref(), Some("# Rewritten"));
+        assert_eq!(saved.title, "Delta sync design");
+
+        spawn_document_request(&mut state, Some(&svc), id, DocumentRequest::Refresh, &tx);
+        let Some(AsyncResult::DocumentLoaded { done, result, .. }) = rx.recv().await else {
+            panic!("document requests answer with DocumentLoaded");
+        };
+        assert_eq!(done, None);
+        let read = result.expect("document");
+        assert_eq!(read.content.as_deref(), Some("# Rewritten"));
+
+        let missing = "doc-missing".to_string();
+        spawn_document_request(
+            &mut state,
+            Some(&svc),
+            missing,
+            DocumentRequest::Refresh,
+            &tx,
+        );
+        let Some(AsyncResult::DocumentLoaded { result, .. }) = rx.recv().await else {
+            panic!("document requests answer with DocumentLoaded");
+        };
+        assert!(result.is_err());
     }
 
     #[tokio::test]

@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
 │─ WORKSPACE ───────────│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
 │ ▣ Projects           3│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
-│─ TEAMS ───────────────│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
-│ ■ ENG · Backend & … 14│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ■ DES · Design Syst… 6│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
-│─ PROJECTS ────────────│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
-│ ◆ Offline SQLite S… 10│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
-│ ◆ Kanban Board & Dr… 6│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ◆ AI Agent MCP Suite 4│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
-│                       │ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
-│                       │ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
+│ ▣ Documents          3│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
+│ ▣ Initiatives        2│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
+│─ TEAMS ───────────────│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ■ ENG · Backend & … 14│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
+│ ■ DES · Design Syst… 6│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
+│─ PROJECTS ────────────│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
+│ ◆ Offline SQLite S… 10│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ◆ Kanban Board & Dr… 6│ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
+│ ◆ AI Agent MCP Suite 4│ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
 │                       │  │  Rosé Pine                ██ ██ ██ ██ ██ [Dark]                │OAuth 2.0.               ││
 │                       │  │  Editorial Dark           ░░ ██ ██ ██ ██ [Dark]                │                         ││
 │                       │  │  Editorial Light          ░░ ██ ██ ██ ██ [Light]               │)                        ││

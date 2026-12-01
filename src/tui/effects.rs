@@ -19,21 +19,22 @@ use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
         spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
-        spawn_inbox_write, spawn_project_request, spawn_sync, spawn_update_issue,
-        spawn_view_issues,
+        spawn_document_request, spawn_inbox_write, spawn_project_request, spawn_sync,
+        spawn_update_issue, spawn_view_issues,
     },
 };
 use crate::{
     auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
     models::{
-        IssueDetail, LinearComment, LinearIssue, LinearNotification, ProjectDetail,
+        IssueDetail, LinearComment, LinearDocument, LinearIssue, LinearNotification, ProjectDetail,
         RateLimitSnapshot, ViewerContext, WorkspaceMetadata,
     },
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
     ui::{
-        detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails, TuiState,
+        detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails,
+        state_knowledge::DocumentRequest, TuiState,
     },
 };
 
@@ -93,6 +94,13 @@ pub enum AsyncResult {
         task_id: String,
         done: Option<&'static str>,
         result: Result<Box<ProjectDetail>, String>,
+    },
+    /// A document request finished; on success it carries the document as the cache now
+    /// holds it and the toast to show, if any.
+    DocumentLoaded {
+        task_id: String,
+        done: Option<&'static str>,
+        result: Result<Box<LinearDocument>, String>,
     },
     /// A saved view's issues arrived.
     ViewLoaded {
@@ -203,6 +211,23 @@ pub fn dispatch_effects(
                 spawn_project_request(state, service, project_id, request, async_tx);
                 mutated = true;
             }
+            UiEffect::Document {
+                document_id,
+                request,
+            } => {
+                spawn_document_request(state, service, document_id, request, async_tx);
+                mutated = true;
+            }
+            UiEffect::EditDocument {
+                document_id,
+                content,
+            } => {
+                if let Some(updated) = edit_in_editor(state, term, &content) {
+                    let request = DocumentRequest::SetContent(updated);
+                    spawn_document_request(state, service, document_id, request, async_tx);
+                }
+                mutated = true;
+            }
             UiEffect::LoadView { view_id } => {
                 spawn_view_issues(state, service, view_id, async_tx);
                 mutated = true;
@@ -270,6 +295,23 @@ pub fn apply_async_result(
             Err(err) => {
                 state.tasks.fail(&task_id, err.clone());
                 state.toast_error(format!("Project update failed: {err}"));
+            }
+        },
+        AsyncResult::DocumentLoaded {
+            task_id,
+            done,
+            result,
+        } => match result {
+            Ok(document) => {
+                state.tasks.finish(&task_id);
+                state.apply_document(*document);
+                if let Some(msg) = done {
+                    state.toast_info(msg);
+                }
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("Document update failed: {err}"));
             }
         },
         AsyncResult::ViewLoaded {
@@ -462,22 +504,34 @@ fn handle_external_edit(
     identifier: &str,
     current_description: &str,
 ) {
-    match run_with_suspended_tui(term.terminal, term.guard, Some(term.event_reader), || {
-        edit_text_in_external_editor(current_description, "md")
-    }) {
-        Ok(Some(updated)) => {
-            state.optimistic_update_issue(
-                issue_id,
-                UpdateIssueRequest {
-                    description: Some(updated),
-                    ..Default::default()
-                },
-                format!("Updated {identifier} description"),
-            );
-        }
+    if let Some(updated) = edit_in_editor(state, term, current_description) {
+        state.optimistic_update_issue(
+            issue_id,
+            UpdateIssueRequest {
+                description: Some(updated),
+                ..Default::default()
+            },
+            format!("Updated {identifier} description"),
+        );
+    }
+}
+
+/// Suspends the TUI to edit `text` as Markdown in `$EDITOR`. Returns the new text when it
+/// was changed; otherwise says why not in a toast.
+fn edit_in_editor(
+    state: &mut TuiState,
+    term: &mut TerminalHandles<'_>,
+    text: &str,
+) -> Option<String> {
+    let edited = run_with_suspended_tui(term.terminal, term.guard, Some(term.event_reader), || {
+        edit_text_in_external_editor(text, "md")
+    });
+    match edited {
+        Ok(Some(updated)) => return Some(updated),
         Ok(None) => state.toast_info("No changes in $EDITOR"),
         Err(err) => state.toast_error(format!("$EDITOR error: {err}")),
     }
+    None
 }
 
 fn handle_print_issue(state: &mut TuiState, term: &mut TerminalHandles<'_>, _issue_id: &str) {

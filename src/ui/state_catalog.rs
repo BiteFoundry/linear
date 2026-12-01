@@ -1,16 +1,23 @@
 //! Workspace catalogs on [`TuiState`]: lists that take the main pane in place of the issue
-//! list, each with its own cursor. Projects are the first one.
+//! list, each with its own cursor: projects (here), documents and initiatives
+//! (`state_knowledge.rs`).
 
 use std::collections::HashMap;
 
 use bitefoundry_tui_chrome::{ListModalItem, ListModalState};
 
 use crate::{
-    models::{LinearProject, ProjectDetail, ProjectHealth, ProjectMilestone, ProjectUpdate},
+    models::{
+        LinearDocument, LinearInitiative, LinearProject, ProjectDetail, ProjectHealth,
+        ProjectMilestone, ProjectUpdate,
+    },
     storage::Storage,
-    ui::state::{
-        CommentModal, CommentTarget, FocusPane, NavItem, OverlayState, PickerKind, TuiState,
-        UiEffect,
+    ui::{
+        state::{
+            CommentModal, CommentTarget, FocusPane, NavItem, OverlayState, PickerKind, TuiState,
+            UiEffect,
+        },
+        state_knowledge::DocumentRequest,
     },
 };
 
@@ -18,6 +25,8 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Catalog {
     Projects,
+    Documents,
+    Initiatives,
 }
 
 impl Catalog {
@@ -25,6 +34,18 @@ impl Catalog {
     pub const fn title(self) -> &'static str {
         match self {
             Self::Projects => "Projects",
+            Self::Documents => "Documents",
+            Self::Initiatives => "Initiatives",
+        }
+    }
+
+    /// Keys worth naming in the list header.
+    #[must_use]
+    pub const fn hint(self) -> &'static str {
+        match self {
+            Self::Projects => "  [Enter: open · u: post update]",
+            Self::Documents => "  [Enter: open · e: edit in $EDITOR]",
+            Self::Initiatives => "",
         }
     }
 }
@@ -126,6 +147,8 @@ impl TuiState {
     pub fn catalog_len(&self, catalog: Catalog) -> usize {
         match catalog {
             Catalog::Projects => self.visible_projects().len(),
+            Catalog::Documents => self.visible_documents().len(),
+            Catalog::Initiatives => self.visible_initiatives().len(),
         }
     }
 
@@ -147,6 +170,39 @@ impl TuiState {
         self.visible_projects().get(row).copied()
     }
 
+    /// The document under the Documents cursor.
+    #[must_use]
+    pub fn selected_document(&self) -> Option<&LinearDocument> {
+        let row = self.catalog_row(Catalog::Documents);
+        self.visible_documents().get(row).copied()
+    }
+
+    /// The initiative under the Initiatives cursor.
+    #[must_use]
+    pub fn selected_initiative(&self) -> Option<&LinearInitiative> {
+        let row = self.catalog_row(Catalog::Initiatives);
+        self.visible_initiatives().get(row).copied()
+    }
+
+    /// Title and URL of the selected row of the open catalog, for the `y` chords.
+    #[must_use]
+    pub fn selected_catalog_link(&self) -> Option<(String, Option<String>)> {
+        match self.active_catalog()? {
+            Catalog::Projects => {
+                let project = self.selected_project()?;
+                Some((project.name.clone(), project.url.clone()))
+            }
+            Catalog::Documents => {
+                let document = self.selected_document()?;
+                Some((document.title.clone(), Some(document.url.clone())))
+            }
+            Catalog::Initiatives => {
+                let initiative = self.selected_initiative()?;
+                Some((initiative.name.clone(), initiative.url.clone()))
+            }
+        }
+    }
+
     /// Puts the open catalog's cursor on `row`.
     pub fn select_catalog_row(&mut self, row: usize) {
         let Some(catalog) = self.active_catalog() else {
@@ -166,17 +222,26 @@ impl TuiState {
     }
 
     /// Moves focus to the inspector and, when signed in, re-reads the selected row from
-    /// Linear: a project's milestones and status updates are only fetched once it is opened.
+    /// Linear: a project's milestones and status updates are only fetched once it is opened,
+    /// and a document may have been edited elsewhere. Initiatives come with the sync.
     pub fn open_selected_catalog_row(&mut self) {
         self.focus = FocusPane::Detail;
         if self.demo_mode {
             return;
         }
-        if let Some(project_id) = self.selected_project().map(|p| p.id.clone()) {
-            self.push_effect(UiEffect::Project {
-                project_id,
+        let effect = match self.active_catalog() {
+            Some(Catalog::Projects) => self.selected_project().map(|p| UiEffect::Project {
+                project_id: p.id.clone(),
                 request: ProjectRequest::Refresh,
-            });
+            }),
+            Some(Catalog::Documents) => self.selected_document().map(|d| UiEffect::Document {
+                document_id: d.id.clone(),
+                request: DocumentRequest::Refresh,
+            }),
+            Some(Catalog::Initiatives) | None => None,
+        };
+        if let Some(effect) = effect {
+            self.push_effect(effect);
         }
     }
 

@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4││ 10k-issue SQLite ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
 │─ WORKSPACE ───────────│  #perf            │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
 │ ▣ Projects           3││ ▫ ENG-14         ││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
-│─ TEAMS ───────────────││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
-│ ■ ENG · Backend & … 14││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
-│ ■ DES · Design Syst… 6│  #infra           │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
-│─ PROJECTS ────────────││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │
-│ ◆ Offline SQLite S… 10││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ CLI flag.                        │
-│ ◆ Kanban Board & Dr… 6││ loop verification││ command palette  │                   │                   │                                  │
-│ ◆ AI Agent MCP Suite 4│  #perf            │  #design          │                   │                   │ Sub-issues (1)                   │
-│                       ││ ▪ DES-6        ST│                   │                   │                   │  ○ ENG-8 Expose local HTTP…      │
-│                       ││ Capture 12       │                   │                   │                   │                                  │
+│ ▣ Documents          3││ Add GitHub       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
+│ ▣ Initiatives        2││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
+│─ TEAMS ───────────────│  #infra           │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
+│ ■ ENG · Backend & … 14││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │
+│ ■ DES · Design Syst… 6││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ CLI flag.                        │
+│─ PROJECTS ────────────││ loop verification││ command palette  │                   │                   │                                  │
+│ ◆ Offline SQLite S… 10│  #perf            │  #design          │                   │                   │ Sub-issues (1)                   │
+│ ◆ Kanban Board & Dr… 6││ ▪ DES-6        ST│                   │                   │                   │  ○ ENG-8 Expose local HTTP…      │
+│ ◆ AI Agent MCP Suite 4││ Capture 12       │                   │                   │                   │                                  │
 │                       ││ deterministic    │                   │                   │                   │ Comments (0)  [m: add · M: more] │
 │                       │  #design          │                   │                   │                   │   No comments yet.               │
 │                       │                   │                   │                   │                   │                                  │

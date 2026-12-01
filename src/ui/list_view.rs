@@ -80,7 +80,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     } else {
         "  [1:List 2:Board]".to_string()
     };
-    let view_title = format!(" {} ({total}){hint}", state.active_nav().label());
+    let view_title = format!(" {} ({total}){hint}", state.nav_label(state.active_nav()));
     buf.set_stringn(
         header_rect.x,
         header_rect.y,

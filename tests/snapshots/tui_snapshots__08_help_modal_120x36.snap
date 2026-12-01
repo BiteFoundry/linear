@@ -15,22 +15,22 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent    │ a               Assign issue                                                             │            ││
 │─ WORKSPACE ─│ l               Toggle issue labels          Projects                                    │            ││
 │ ▣ Projects  │ Shift+C         Move issue to Cycle          u               Post project status update  │            ││
-│─ TEAMS ─────│ Shift+P         Move issue to Project                                                    │────────────││
-│ ■ ENG · Back│ m               Add comment to issue         Go (g)                                      │            ││
-│ ■ DES · Desi│ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
-│─ PROJECTS ──│ e               Edit description in $EDIT…   g m             Go to My Issues             │_api_...    ││
-│ ◆ Offline SQ│ Shift+S         Create sub-issue             g t             Go to Triage                │            ││
-│ ◆ Kanban Boa│ Shift+R         Edit issue relations         g c             Go to Active Cycle          │            ││
-│ ◆ AI Agent M│ Shift+D         Set due date                 g a             Go to All Issues            │            ││
-│             │ Shift+E         Set estimate                 g p             Go to Projects              │            ││
-│             │ Shift+M         Comment: reply/edit/react    g b             Switch to Kanban Board      │ and Bearer ││
-│             │ Shift+A         Open issue attachment        g l             Switch to Issue List        │            ││
-│             │ +               React to issue               g g             Jump to top                 │            ││
-│             │ Space           Select issue (Esc clears)                                                │            ││
-│             │ Ctrl+A          Select all issues in view    Yank (y)                                    │elay cursor…││
-│             │                                              y i             Copy issue identifier (EN…  │            ││
-│             │ General                                      y u             Copy issue URL              │]           ││
-│             │ Ctrl+K          Open Command Palette         y m             Copy issue Markdown         │keys withou…││
+│ ▣ Documents │ Shift+P         Move issue to Project                                                    │────────────││
+│ ▣ Initiative│ m               Add comment to issue         Go (g)                                      │            ││
+│─ TEAMS ─────│ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
+│ ■ ENG · Back│ e               Edit description or docum…   g m             Go to My Issues             │_api_...    ││
+│ ■ DES · Desi│ Shift+S         Create sub-issue             g t             Go to Triage                │            ││
+│─ PROJECTS ──│ Shift+R         Edit issue relations         g c             Go to Active Cycle          │            ││
+│ ◆ Offline SQ│ Shift+D         Set due date                 g a             Go to All Issues            │            ││
+│ ◆ Kanban Boa│ Shift+E         Set estimate                 g p             Go to Projects              │            ││
+│ ◆ AI Agent M│ Shift+M         Comment: reply/edit/react    g d             Go to Documents             │ and Bearer ││
+│             │ Shift+A         Open issue attachment        g n             Go to Initiatives           │            ││
+│             │ +               React to issue               g v             Switch cycle                │            ││
+│             │ Space           Select issue (Esc clears)    g b             Switch to Kanban Board      │            ││
+│             │ Ctrl+A          Select all issues in view    g l             Switch to Issue List        │elay cursor…││
+│             │                                              g g             Jump to top                 │            ││
+│             │ General                                                                                  │]           ││
+│             │ Ctrl+K          Open Command Palette         Yank (y)                                    │keys withou…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

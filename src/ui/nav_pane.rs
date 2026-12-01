@@ -137,7 +137,7 @@ fn render_nav_item_row(
     };
 
     let glyph = nav_glyph(item, is_ascii);
-    let label = item.label();
+    let label = state.nav_label(item);
     let count_str = format!(" {count}");
     let w = usize::from(row_rect.width);
     let cw = UnicodeWidthStr::width(count_str.as_str());

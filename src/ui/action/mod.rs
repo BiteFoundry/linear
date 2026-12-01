@@ -60,15 +60,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::ResetView => state.reset_view_options(),
         LinearActionId::OpenSort => state.open_sort_picker(),
         LinearActionId::OpenGroup => state.open_group_picker(),
-        LinearActionId::EditExternal => {
-            if let Some(issue) = state.selected_issue() {
-                state.push_effect(UiEffect::EditExternal {
-                    issue_id: issue.id,
-                    identifier: issue.identifier,
-                    current_description: issue.description.unwrap_or_default(),
-                });
-            }
-        }
+        LinearActionId::EditExternal => edit_external(state),
         LinearActionId::PrintIssue => {
             if let Some(issue) = state.selected_issue() {
                 state.push_effect(UiEffect::PrintIssue { issue_id: issue.id });
@@ -134,12 +126,17 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::InboxSnooze => state.open_snooze_picker(),
         LinearActionId::InboxArchive => state.archive_selected_notification(),
         LinearActionId::PostProjectUpdate => state.open_project_update(),
+        LinearActionId::SwitchCycle => state.open_cycle_switcher(),
+        LinearActionId::PrevCycle => state.step_cycle(-1),
+        LinearActionId::NextCycle => state.step_cycle(1),
         LinearActionId::GoInbox
         | LinearActionId::GoMyIssues
         | LinearActionId::GoTriage
         | LinearActionId::GoActiveCycle
         | LinearActionId::GoAllIssues
         | LinearActionId::GoProjects
+        | LinearActionId::GoDocuments
+        | LinearActionId::GoInitiatives
         | LinearActionId::GoTop => go_to(state, action),
         LinearActionId::YankIdentifier
         | LinearActionId::YankUrl
@@ -156,10 +153,9 @@ fn go_to(state: &mut TuiState, action: LinearActionId) {
             state.jump_to_nav(|n| matches!(n, NavItem::Inbox));
             state.focus = FocusPane::Main;
         }
-        LinearActionId::GoProjects => {
-            state.jump_to_nav(|n| matches!(n, NavItem::Catalog(Catalog::Projects)));
-            state.focus = FocusPane::Main;
-        }
+        LinearActionId::GoProjects => go_to_catalog(state, Catalog::Projects),
+        LinearActionId::GoDocuments => go_to_catalog(state, Catalog::Documents),
+        LinearActionId::GoInitiatives => go_to_catalog(state, Catalog::Initiatives),
         LinearActionId::GoMyIssues => state.jump_to_nav(|n| matches!(n, NavItem::MyIssues)),
         LinearActionId::GoTriage => state.jump_to_nav(|n| matches!(n, NavItem::Triage)),
         LinearActionId::GoActiveCycle => state.jump_to_nav(|n| matches!(n, NavItem::ActiveCycle)),
@@ -184,8 +180,36 @@ fn go_to(state: &mut TuiState, action: LinearActionId) {
     }
 }
 
-/// Copies one field of the selected issue for the `y` chords.
+fn go_to_catalog(state: &mut TuiState, catalog: Catalog) {
+    state.jump_to_nav(|n| *n == NavItem::Catalog(catalog));
+    state.focus = FocusPane::Main;
+}
+
+/// `e`: the selected document's Markdown in the Documents view, or else the selected
+/// issue's description.
+fn edit_external(state: &mut TuiState) {
+    if state.active_catalog() == Some(Catalog::Documents) {
+        state.edit_selected_document();
+    } else if let Some(issue) = state.selected_issue() {
+        state.push_effect(UiEffect::EditExternal {
+            issue_id: issue.id,
+            identifier: issue.identifier,
+            current_description: issue.description.unwrap_or_default(),
+        });
+    }
+}
+
+/// Copies one field of the selected issue for the `y` chords; in a catalog, the title or
+/// URL of its selected row.
 fn yank_issue_field(state: &mut TuiState, action: LinearActionId) {
+    if let Some((title, url)) = state.selected_catalog_link() {
+        match (action, url) {
+            (LinearActionId::YankTitle, _) => copy_text_with_toast(state, "Title", title),
+            (LinearActionId::YankUrl, Some(url)) => copy_text_with_toast(state, "URL", url),
+            _ => {}
+        }
+        return;
+    }
     let Some(issue) = state.selected_issue() else {
         return;
     };
