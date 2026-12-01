@@ -51,6 +51,8 @@ impl TuiState {
             onboarding_api_key: String::new(),
             onboarding_error: None,
             onboarding_submitting: false,
+            onboarding_browser_pending: false,
+            onboarding_browser_abort: None,
             teams: Vec::new(),
             workflow_states: Vec::new(),
             cycles: Vec::new(),
@@ -562,5 +564,25 @@ impl TuiState {
         self.onboarding_submitting = true;
         self.onboarding_error = None;
         self.push_effect(UiEffect::SubmitApiKeyLogin(trimmed));
+    }
+
+    /// Starts the one-click browser (OAuth) sign-in from the onboarding screen.
+    pub fn start_onboarding_browser_login(&mut self) {
+        if self.onboarding_submitting {
+            return;
+        }
+        self.onboarding_submitting = true;
+        self.onboarding_browser_pending = true;
+        self.onboarding_error = None;
+        self.push_effect(UiEffect::StartBrowserLogin);
+    }
+
+    /// Stops waiting for browser approval so the user can retry or paste an API key instead.
+    pub fn cancel_onboarding_browser_login(&mut self) {
+        if let Some(task) = self.onboarding_browser_abort.take() {
+            task.abort();
+        }
+        self.onboarding_submitting = false;
+        self.onboarding_browser_pending = false;
     }
 }

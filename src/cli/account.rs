@@ -42,12 +42,7 @@ pub async fn handle_login(
         guard_interactive_login(is_tty, false, out.json)?;
         let client_id = args
             .client_id
-            .or_else(|| cfg.resolved_oauth_client_id())
-            .ok_or_else(|| {
-                CodedError::invalid_argument(
-                    "OAuth login requires --client-id or LINEAR_OAUTH_CLIENT_ID.",
-                )
-            })?;
+            .unwrap_or_else(|| cfg.resolved_oauth_client_id());
         let http = client_builder(&cfg.tls_extra_ca_config())?
             .timeout(Duration::from_secs(30))
             .build()

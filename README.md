@@ -5,7 +5,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 ## Highlights
 
 - **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
-- **10-Second Sign-In (In-TUI, CLI & CI)**: Paste your Linear Personal API key (`lin_api_...`) directly inside the TUI sign-in screen, authenticate via `linear login` / OAuth 2.0 PKCE, or supply an environment/external token broker.
+- **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
 - **20 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 8 write tools, and literal `confirm: true` guard on `archive_issue`).
@@ -33,9 +33,9 @@ linear search "cursor pagination" --json
 ## Authentication
 
 1. **In-TUI Sign-In**:
-   - Running `linear` in an interactive terminal without saved credentials opens a clean **Sign in to Linear** screen with masked API key input (`Ctrl+O` opens `https://linear.app/settings/api`).
+   - Running `linear` in an interactive terminal without saved credentials opens a clean **Sign in to Linear** screen with masked API key input (`Ctrl+O` opens `https://linear.app/settings/account/security`, where **Personal API keys** live under Settings → Account → Security & access).
 2. **OS Keyring (`bitefoundry-linear`)**:
-   - `linear login` (Personal API key) or `linear login --oauth --client-id <CLIENT_ID>` (OAuth 2.0 PKCE loopback flow with `LINEAR_OAUTH_CLIENT_ID`).
+   - `linear login` (Personal API key) or `linear login --oauth` (one-click browser sign-in; OAuth 2.0 PKCE on `http://127.0.0.1:8795-8797/callback`). Linear OAuth access tokens last 24 hours; `linear` renews them automatically with the stored refresh token. To use your own Linear OAuth app, register those three redirect URIs and pass `--client-id` / `LINEAR_OAUTH_CLIENT_ID`.
    - Set `LINEAR_DISABLE_KEYRING=1` to use the atomic `0600` fallback file.
 3. **External Token Broker / Environment** (CI, containers, AI agents):
    - `LINEAR_API_KEY` (Personal API Key `lin_api_...` — sent as raw `Authorization: lin_api_...`, **never** `Bearer `, per Linear API requirements)

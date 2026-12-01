@@ -14,7 +14,8 @@ use crate::ui::{
     state::{FocusPane, TuiState, UiEffect, ViewMode},
 };
 
-const LINEAR_API_SETTINGS_URL: &str = "https://linear.app/settings/api";
+/// Linear page that hosts Personal API keys (Settings → Account → Security & access).
+pub(super) const LINEAR_API_SETTINGS_URL: &str = "https://linear.app/settings/account/security";
 
 /// Processes one terminal [`KeyEvent`] and returns `true` when the UI should repaint.
 pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
@@ -95,6 +96,10 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
                 state.should_quit = true;
                 true
             }
+            KeyCode::Char('l' | 'L') => {
+                state.start_onboarding_browser_login();
+                true
+            }
             KeyCode::Char('o' | 'O') => {
                 state.push_effect(UiEffect::OpenUrl(LINEAR_API_SETTINGS_URL.to_string()));
                 true
@@ -115,8 +120,17 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
         return false;
     }
     match key.code {
+        KeyCode::Esc if state.onboarding_browser_pending => {
+            state.cancel_onboarding_browser_login();
+            true
+        }
         KeyCode::Esc => {
             state.should_quit = true;
+            true
+        }
+        // Enter signs in with the pasted API key, or with the browser when nothing was pasted.
+        KeyCode::Enter if state.onboarding_api_key.trim().is_empty() => {
+            state.start_onboarding_browser_login();
             true
         }
         KeyCode::Enter => {

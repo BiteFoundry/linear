@@ -309,6 +309,7 @@ pub enum UiEffect {
     OpenUrl(String),
     ToggleMouseCapture(bool),
     SubmitApiKeyLogin(String),
+    StartBrowserLogin,
 }
 
 /// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
@@ -340,6 +341,10 @@ pub struct TuiState {
     pub onboarding_api_key: String,
     pub onboarding_error: Option<String>,
     pub onboarding_submitting: bool,
+    /// `true` while a one-click browser sign-in is waiting for approval.
+    pub onboarding_browser_pending: bool,
+    /// Cancels the background browser sign-in task (set when the effect is dispatched).
+    pub onboarding_browser_abort: Option<tokio::task::AbortHandle>,
     pub teams: Vec<LinearTeam>,
     pub workflow_states: Vec<WorkflowState>,
     pub cycles: Vec<LinearCycle>,

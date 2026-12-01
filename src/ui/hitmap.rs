@@ -11,6 +11,7 @@ pub enum ButtonId {
     ThemePicker,
     Help,
     Sync,
+    SignInWithBrowser,
     SubmitSignIn,
     OpenApiKeySettings,
     Quit,

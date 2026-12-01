@@ -15,6 +15,7 @@ use crate::ui::{
     action::{
         drag_drop::{arm_item_drag, handle_item_drag_move, handle_item_drag_up},
         execute_action_id,
+        keyboard::LINEAR_API_SETTINGS_URL,
         overlays::{activate_overlay_item, apply_theme_picker_outcome, execute_archive_confirmed},
     },
     hitmap::{ButtonId, DividerId, HitTarget, ScrollbarId},
@@ -424,11 +425,10 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
 
 fn handle_button_click(state: &mut TuiState, btn: ButtonId) {
     match btn {
+        ButtonId::SignInWithBrowser => state.start_onboarding_browser_login(),
         ButtonId::SubmitSignIn => state.submit_onboarding_api_key(),
         ButtonId::OpenApiKeySettings => {
-            state.push_effect(UiEffect::OpenUrl(
-                "https://linear.app/settings/api".to_string(),
-            ));
+            state.push_effect(UiEffect::OpenUrl(LINEAR_API_SETTINGS_URL.to_string()));
         }
         ButtonId::CreateIssue if state.authenticated || state.demo_mode => {
             execute_action_id(state, LinearActionId::CreateIssue);

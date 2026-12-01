@@ -13,6 +13,9 @@ pub const DEFAULT_API_BASE_URL: &str = "https://api.linear.app/graphql";
 pub const DEFAULT_HTTP_PORT: u16 = 8794;
 /// Default background delta sync interval in seconds.
 pub const DEFAULT_SYNC_INTERVAL_SECS: u64 = 60;
+/// Client ID of the public BiteFoundry OAuth app registered with Linear. PKCE needs no secret,
+/// so this ships in the binary; `LINEAR_OAUTH_CLIENT_ID` / `config.toml` can point at another app.
+pub const DEFAULT_OAUTH_CLIENT_ID: &str = "86846a3c4bef82064c6dd5ab7dea0cfc";
 /// App-specific extra PEM CA environment variable name.
 pub const EXTRA_CA_ENV_VAR: &str = "LINEAR_EXTRA_CA_PEM";
 
@@ -116,19 +119,21 @@ impl AppConfig {
         self.api_base_url.clone()
     }
 
-    /// Resolves the OAuth client ID (`LINEAR_OAUTH_CLIENT_ID` env override > `config.toml`).
-    pub fn resolved_oauth_client_id(&self) -> Option<String> {
+    /// Resolves the OAuth client ID (`LINEAR_OAUTH_CLIENT_ID` env override > `config.toml` >
+    /// the built-in BiteFoundry app).
+    pub fn resolved_oauth_client_id(&self) -> String {
         if let Ok(val) = std::env::var("LINEAR_OAUTH_CLIENT_ID") {
             let trimmed = val.trim();
             if !trimmed.is_empty() {
-                return Some(trimmed.to_string());
+                return trimmed.to_string();
             }
         }
         self.oauth_client_id
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(str::to_string)
+            .unwrap_or(DEFAULT_OAUTH_CLIENT_ID)
+            .to_string()
     }
 
     /// Builds the `bitefoundry-runtime::tls::ExtraCaConfig` for Linear HTTP clients.

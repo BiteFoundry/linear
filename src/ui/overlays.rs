@@ -20,6 +20,62 @@ use crate::ui::{
     state::{OverlayState, TuiState},
 };
 
+/// Draws the `[ Sign In ]` and `[ Open Security & access ]` buttons; returns the next free row.
+fn render_onboarding_api_key_buttons(
+    buf: &mut ratatui::buffer::Buffer,
+    state: &mut TuiState,
+    x: u16,
+    mut row: u16,
+    col_w: u16,
+    bottom: u16,
+) -> u16 {
+    let p = &state.palette;
+    let sign_in_lbl = "[ Sign In (Enter) ]";
+    let sign_in_w = u16::try_from(sign_in_lbl.width()).unwrap_or(0).min(col_w);
+    let sign_in_rect = Rect::new(x, row, sign_in_w, 1);
+    let sign_in_style = if state.onboarding_submitting {
+        p.muted()
+    } else if state.hover.is_hovered(sign_in_rect) {
+        p.selected()
+    } else {
+        p.accent()
+    };
+    buf.set_stringn(x, row, sign_in_lbl, usize::from(sign_in_w), sign_in_style);
+    state
+        .hitmap
+        .push(sign_in_rect, HitTarget::Button(ButtonId::SubmitSignIn));
+
+    let settings_lbl = "[ Open Security & access (^O) ]";
+    let settings_w = u16::try_from(settings_lbl.width()).unwrap_or(0).min(col_w);
+    let gap = 2u16;
+    let (sx, sy) = if sign_in_w.saturating_add(gap).saturating_add(settings_w) <= col_w {
+        (x.saturating_add(sign_in_w).saturating_add(gap), row)
+    } else {
+        row = row.saturating_add(1);
+        (x, row)
+    };
+    if sy < bottom {
+        let settings_rect = Rect::new(sx, sy, settings_w, 1);
+        let settings_style = if state.hover.is_hovered(settings_rect) {
+            p.selected()
+        } else {
+            p.link()
+        };
+        buf.set_stringn(
+            sx,
+            sy,
+            settings_lbl,
+            usize::from(settings_w),
+            settings_style,
+        );
+        state.hitmap.push(
+            settings_rect,
+            HitTarget::Button(ButtonId::OpenApiKeySettings),
+        );
+    }
+    row.saturating_add(2)
+}
+
 /// Calm frameless onboarding sign-in screen shown when launched unauthenticated (0.0% idle CPU).
 pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     if inner.width < 20 || inner.height < 8 {
@@ -27,7 +83,7 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     }
     let col_w = inner.width.saturating_sub(6).min(76);
     let x = inner.x + inner.width.saturating_sub(col_w) / 2;
-    let y = inner.y + inner.height.saturating_sub(16) / 2;
+    let y = inner.y + inner.height.saturating_sub(19) / 2;
     let buf = frame.buffer_mut();
     let p = &state.palette;
     let w = usize::from(col_w);
@@ -43,13 +99,30 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     put(buf, &mut row, "Sign in to Linear", p.accent());
     put(buf, &mut row, &"━".repeat(w.min(36)), p.rule_focused());
     row = row.saturating_add(1);
+    // Primary one-click browser sign-in button
+    if row < inner.bottom() {
+        let browser_lbl = "[ Sign in with Linear (Browser) ]";
+        let browser_w = u16::try_from(browser_lbl.width()).unwrap_or(0).min(col_w);
+        let browser_rect = Rect::new(x, row, browser_w, 1);
+        let browser_style = if state.onboarding_submitting {
+            p.muted()
+        } else if state.hover.is_hovered(browser_rect) {
+            p.selected()
+        } else {
+            p.accent()
+        };
+        buf.set_stringn(x, row, browser_lbl, usize::from(browser_w), browser_style);
+        state
+            .hitmap
+            .push(browser_rect, HitTarget::Button(ButtonId::SignInWithBrowser));
+        row = row.saturating_add(2);
+    }
     put(
         buf,
         &mut row,
-        "Paste your Linear Personal API Key (lin_api_...) to connect your workspace.",
+        "Or paste a Personal API Key (lin_api_...) to connect your workspace:",
         p.body(),
     );
-    row = row.saturating_add(1);
 
     // Masked Personal API Key input field (never renders raw secret characters)
     if row < inner.bottom() {
@@ -80,7 +153,14 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     }
 
     // Inline verification / error status line
-    if state.onboarding_submitting {
+    if state.onboarding_browser_pending {
+        put(
+            buf,
+            &mut row,
+            "Waiting for approval in your browser... (Esc to cancel)",
+            p.accent(),
+        );
+    } else if state.onboarding_submitting {
         put(buf, &mut row, "Verifying API key...", p.accent());
     } else if let Some(ref err) = state.onboarding_error {
         put(buf, &mut row, err, p.badge_err());
@@ -89,53 +169,11 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     }
     row = row.saturating_add(1);
 
-    // Primary Sign In & Open API Key Settings clickable buttons
+    // Sign In & Open API Key Settings clickable buttons
     if row < inner.bottom() {
-        let sign_in_lbl = "[ Sign In (Enter) ]";
-        let sign_in_w = u16::try_from(sign_in_lbl.width()).unwrap_or(0).min(col_w);
-        let sign_in_rect = Rect::new(x, row, sign_in_w, 1);
-        let sign_in_style = if state.onboarding_submitting {
-            p.muted()
-        } else if state.hover.is_hovered(sign_in_rect) {
-            p.selected()
-        } else {
-            p.accent()
-        };
-        buf.set_stringn(x, row, sign_in_lbl, usize::from(sign_in_w), sign_in_style);
-        state
-            .hitmap
-            .push(sign_in_rect, HitTarget::Button(ButtonId::SubmitSignIn));
-
-        let settings_lbl = "[ Open linear.app/settings/api (^O) ]";
-        let settings_w = u16::try_from(settings_lbl.width()).unwrap_or(0).min(col_w);
-        let gap = 2u16;
-        let (sx, sy) = if sign_in_w.saturating_add(gap).saturating_add(settings_w) <= col_w {
-            (x.saturating_add(sign_in_w).saturating_add(gap), row)
-        } else {
-            row = row.saturating_add(1);
-            (x, row)
-        };
-        if sy < inner.bottom() {
-            let settings_rect = Rect::new(sx, sy, settings_w, 1);
-            let settings_style = if state.hover.is_hovered(settings_rect) {
-                p.selected()
-            } else {
-                p.link()
-            };
-            buf.set_stringn(
-                sx,
-                sy,
-                settings_lbl,
-                usize::from(settings_w),
-                settings_style,
-            );
-            state.hitmap.push(
-                settings_rect,
-                HitTarget::Button(ButtonId::OpenApiKeySettings),
-            );
-        }
-        row = row.saturating_add(2);
+        row = render_onboarding_api_key_buttons(buf, state, x, row, col_w, inner.bottom());
     }
+    let p = &state.palette;
 
     put(
         buf,
@@ -143,16 +181,11 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
         "Or authenticate from your shell:",
         p.primary_bold(),
     );
+    put(buf, &mut row, "  linear login --oauth", p.body());
     put(
         buf,
         &mut row,
         "  linear login --api-key lin_api_...",
-        p.body(),
-    );
-    put(
-        buf,
-        &mut row,
-        "  linear login --oauth --client-id <CLIENT_ID>",
         p.body(),
     );
     put(
@@ -165,7 +198,7 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     put(
         buf,
         &mut row,
-        "Enter Sign In · ^O Get API Key · ^T Theme · Esc Quit",
+        "Enter Sign In · ^L Browser · ^O Get API Key · ^T Theme · Esc Quit",
         p.muted(),
     );
 }
