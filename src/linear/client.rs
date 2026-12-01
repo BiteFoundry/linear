@@ -250,7 +250,7 @@ impl LinearClient {
         Ok(data.issue_unarchive.success)
     }
 
-    async fn execute_graphql<T: DeserializeOwned>(
+    pub(super) async fn execute_graphql<T: DeserializeOwned>(
         &self,
         query: &str,
         variables: Option<Value>,
