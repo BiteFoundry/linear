@@ -132,6 +132,7 @@ impl TuiState {
             | PickerKind::MoveTeam
             | PickerKind::ProjectHealth
             | PickerKind::SaveView
+            | PickerKind::Catalog(_)
             | PickerKind::CycleView
             | PickerKind::Filter
             | PickerKind::FilterValue(_)

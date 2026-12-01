@@ -103,6 +103,7 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         let target = match (segment, local.checked_sub(2)) {
             (DetailSegment::SubIssues, Some(idx)) => HitTarget::DetailSubIssue(idx),
             (DetailSegment::Attachments, Some(idx)) => HitTarget::DetailAttachment(idx),
+            (DetailSegment::ProjectLinks, Some(idx)) => HitTarget::DetailProjectLink(idx),
             _ => return,
         };
         row_hits.push(((global - scroll) as u16, target));

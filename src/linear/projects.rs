@@ -9,14 +9,15 @@ use super::{
     LinearClient,
 };
 use crate::models::{
-    CodedError, LinearProject, ProjectDetail, ProjectHealth, ProjectInput, ProjectMilestone,
-    ProjectStatus, ProjectUpdate,
+    CodedError, LinearProject, ProjectDetail, ProjectHealth, ProjectInput, ProjectLabel,
+    ProjectLink, ProjectMember, ProjectMilestone, ProjectOverview, ProjectStatus, ProjectUpdate,
 };
 
 pub(super) const PROJECT_FIELDS: &str =
     "id name description progress health targetDate startDate url \
-     status { name type } lead { name displayName }";
-const PROJECT_UPDATE_FIELDS: &str = "id body health createdAt url user { name displayName }";
+     archivedAt trashed status { name type } lead { name displayName }";
+pub(super) const PROJECT_UPDATE_FIELDS: &str =
+    "id body health createdAt url user { name displayName }";
 
 const QUERY_PROJECT_STATUSES: &str = r#"
 query ProjectStatuses {
@@ -28,7 +29,8 @@ query ProjectStatuses {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WireMilestone {
+pub(super) struct WireMilestone {
+    project: Option<super::types::WireRefId>,
     id: String,
     name: String,
     #[serde(default)]
@@ -43,7 +45,8 @@ struct WireMilestone {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WireProjectUpdate {
+pub(super) struct WireProjectUpdate {
+    project: Option<super::types::WireRefId>,
     id: String,
     #[serde(default)]
     body: String,
@@ -58,10 +61,12 @@ struct WireProjectUpdate {
 }
 
 impl WireProjectUpdate {
-    fn into_model(self, project_id: &str) -> ProjectUpdate {
+    pub(super) fn into_model(self, project_id: &str) -> ProjectUpdate {
         ProjectUpdate {
             id: self.id,
-            project_id: project_id.to_string(),
+            project_id: self
+                .project
+                .map_or_else(|| project_id.to_string(), |p| p.id),
             body: self.body,
             health: self.health.as_deref().and_then(ProjectHealth::parse),
             user_name: self.user.and_then(WireProjectLead::into_name),
@@ -80,6 +85,14 @@ struct WireProjectDetail {
     project_milestones: Option<NodeConnection<WireMilestone>>,
     #[serde(default)]
     project_updates: Option<NodeConnection<WireProjectUpdate>>,
+    content: Option<String>,
+    members: Option<NodeConnection<ProjectMember>>,
+    external_links: Option<NodeConnection<ProjectLink>>,
+    labels: Option<NodeConnection<ProjectLabel>>,
+    #[serde(default)]
+    scope_history: Vec<f64>,
+    #[serde(default)]
+    completed_scope_history: Vec<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -102,6 +115,12 @@ impl LinearClient {
 query ProjectDetail($id: String!) {{
   project(id: $id) {{
     {PROJECT_FIELDS}
+    content
+    members(first: 50) {{ nodes {{ id name displayName }} }}
+    externalLinks(first: 30) {{ nodes {{ id label url }} }}
+    labels(first: 30) {{ nodes {{ id name color }} }}
+    scopeHistory
+    completedScopeHistory
     projectMilestones(first: 50) {{
       nodes {{ id name description targetDate sortOrder progress }}
     }}
@@ -124,15 +143,7 @@ query ProjectDetail($id: String!) {{
             .map(|c| c.nodes)
             .unwrap_or_default()
             .into_iter()
-            .map(|m| ProjectMilestone {
-                id: m.id,
-                project_id: project.id.clone(),
-                name: m.name,
-                description: m.description.filter(|d| !d.trim().is_empty()),
-                target_date: m.target_date,
-                sort_order: m.sort_order,
-                progress: m.progress,
-            })
+            .map(|m| m.into_model(&project.id))
             .collect();
         let updates = raw
             .project_updates
@@ -141,7 +152,18 @@ query ProjectDetail($id: String!) {{
             .into_iter()
             .map(|u| u.into_model(&project.id))
             .collect();
+        let labels = raw.labels.map(|c| c.nodes).unwrap_or_default();
+        let overview = ProjectOverview {
+            content: raw.content,
+            members: raw.members.map(|c| c.nodes).unwrap_or_default(),
+            external_links: raw.external_links.map(|c| c.nodes).unwrap_or_default(),
+            label_ids: labels.iter().map(|label| label.id.clone()).collect(),
+            label_names: labels.into_iter().map(|label| label.name).collect(),
+            scope_history: raw.scope_history,
+            completed_scope_history: raw.completed_scope_history,
+        };
         Ok(ProjectDetail {
+            overview,
             project,
             milestones,
             updates,
@@ -222,6 +244,22 @@ mutation PostProjectUpdate($input: ProjectUpdateCreateInput!) {{
     pub async fn list_project_statuses(&self) -> Result<Vec<ProjectStatus>> {
         let data: ProjectStatusesData = self.execute_graphql(QUERY_PROJECT_STATUSES, None).await?;
         Ok(data.project_statuses.nodes)
+    }
+}
+
+impl WireMilestone {
+    pub(super) fn into_model(self, project_id: &str) -> ProjectMilestone {
+        ProjectMilestone {
+            id: self.id,
+            project_id: self
+                .project
+                .map_or_else(|| project_id.to_string(), |p| p.id),
+            name: self.name,
+            description: self.description.filter(|d| !d.trim().is_empty()),
+            target_date: self.target_date,
+            sort_order: self.sort_order,
+            progress: self.progress,
+        }
     }
 }
 

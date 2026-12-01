@@ -19,8 +19,7 @@ use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
         spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
-        spawn_document_request, spawn_inbox_write, spawn_project_request, spawn_remote_search,
-        spawn_sync, spawn_update_issue, spawn_view_issues,
+        spawn_inbox_write, spawn_remote_search, spawn_sync, spawn_update_issue, spawn_view_issues,
     },
 };
 use crate::{
@@ -35,7 +34,7 @@ use crate::{
     tui::runner::TuiTerminal,
     ui::{
         detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails,
-        state_favorites::ViewChange, state_knowledge::DocumentRequest, TuiState,
+        state_favorites::ViewChange, TuiState,
     },
 };
 
@@ -114,6 +113,7 @@ pub enum AsyncResult {
     /// A project request finished; on success it carries the project as the cache now holds
     /// it and the toast to show, if any.
     ProjectLoaded {
+        picker: Option<crate::ui::action::overlays_projects::CatalogPicker>,
         task_id: String,
         done: Option<&'static str>,
         result: Result<Box<ProjectDetail>, String>,
@@ -246,28 +246,11 @@ pub fn dispatch_effects(
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
             }
-            UiEffect::Project {
-                project_id,
-                request,
-            } => {
-                spawn_project_request(state, service, project_id, request, async_tx);
-                mutated = true;
-            }
-            UiEffect::Document {
-                document_id,
-                request,
-            } => {
-                spawn_document_request(state, service, document_id, request, async_tx);
-                mutated = true;
-            }
-            UiEffect::EditDocument {
-                document_id,
-                content,
-            } => {
-                if let Some(updated) = edit_in_editor(state, term, &content) {
-                    let request = DocumentRequest::SetContent(updated);
-                    spawn_document_request(state, service, document_id, request, async_tx);
-                }
+            effect @ (UiEffect::Project { .. }
+            | UiEffect::Document { .. }
+            | UiEffect::CreateDocumentInEditor(_)
+            | UiEffect::EditDocument { .. }) => {
+                super::effects_v03::dispatch_catalog_effect(state, term, service, effect, async_tx);
                 mutated = true;
             }
             UiEffect::ManageView(action) => {
@@ -338,13 +321,24 @@ pub fn apply_async_result(
             apply_inbox_result(state, &task_id, result);
         }
         AsyncResult::ProjectLoaded {
+            picker,
             task_id,
             done,
             result,
         } => match result {
             Ok(detail) => {
                 state.tasks.finish(&task_id);
+                let id = detail.project.id.clone();
                 state.apply_project_detail(*detail);
+                if let Some(picker) = picker {
+                    if !state.overlay.is_open()
+                        && state.active_catalog()
+                            == Some(crate::ui::state_catalog::Catalog::Projects)
+                        && state.selected_project().is_some_and(|p| p.id == id)
+                    {
+                        state.show_catalog_picker(picker, &id);
+                    }
+                }
                 if let Some(msg) = done {
                     state.toast_info(msg);
                 }
@@ -621,7 +615,7 @@ fn handle_external_edit(
 
 /// Suspends the TUI to edit `text` as Markdown in `$EDITOR`. Returns the new text when it
 /// was changed; otherwise says why not in a toast.
-fn edit_in_editor(
+pub(super) fn edit_in_editor(
     state: &mut TuiState,
     term: &mut TerminalHandles<'_>,
     text: &str,

@@ -3,7 +3,7 @@ source: tests/tui_views/knowledge.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ Documents (3)  [Enter: open · e: edit in $EDITOR]    │ Delta sync design                     │
+│─ VIEWS ───────────────│ Documents (3)  [c:new e:edit X:delete]               │ Delta sync design                     │
 │ ▤ Inbox              3│▸≡ Delta sync design   2026-11-28  Offline SQLite Sy… │ ───────────────────────────────────── │
 │ ◎ My Issues          5│ ≡ Kanban drag-and-dr… 2026-11-26  Kanban Board & Dr… │ Project   Offline SQLite Sync         │
 │ ◈ Triage             1│ ≡ 팀  온 보 딩  가 이 드     2026-11-20  Offline-first ter… │ Author    Alex Kim                    │

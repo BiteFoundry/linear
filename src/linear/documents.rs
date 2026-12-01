@@ -66,9 +66,11 @@ impl WireDocument {
 
 impl From<WireDocument> for LinearDocument {
     fn from(raw: WireDocument) -> Self {
+        let archived = raw.is_removed();
         let (project_id, project_name) = raw.project.map(|p| (p.id, p.name)).unzip();
         let (initiative_id, initiative_name) = raw.initiative.map(|i| (i.id, i.name)).unzip();
         Self {
+            archived,
             id: raw.id,
             title: raw.title,
             content: Some(raw.content.unwrap_or_default()),
@@ -150,6 +152,17 @@ query {name}($first: Int!, $after: String{extra_var}) {{
             .execute_graphql(&query, Some(json!({ "id": id.trim() })))
             .await?;
         Ok(data.document.into())
+    }
+
+    pub async fn delete_document(&self, id: &str) -> Result<()> {
+        self.catalog_delete("documentDelete", id).await
+    }
+
+    pub async fn unarchive_document(&self, id: &str) -> Result<LinearDocument> {
+        let document: WireDocument = self
+            .catalog_restore("documentUnarchive", id, DOCUMENT_FIELDS)
+            .await?;
+        Ok(document.into())
     }
 
     pub async fn create_document(

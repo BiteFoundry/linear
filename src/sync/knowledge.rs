@@ -40,8 +40,8 @@ pub async fn sync_knowledge(
     })
 }
 
-/// Fetches documents updated at or after the stored cursor, with their content, and drops
-/// the ones that were archived or trashed.
+/// Fetches documents updated at or after the stored cursor, including archived or trashed rows
+/// so that they can still be resolved and restored by name.
 async fn sync_documents(client: &LinearClient, storage: &Storage) -> Result<()> {
     let previous = storage.get_sync_cursor(DOCUMENTS_UPDATED_AT_CURSOR_KEY)?;
     let mut newest = previous.clone();
@@ -59,9 +59,7 @@ async fn sync_documents(client: &LinearClient, storage: &Storage) -> Result<()> 
             }
         }
         storage.upsert_documents(&page.documents)?;
-        for document in &page.removed {
-            storage.delete_document(&document.id)?;
-        }
+        storage.upsert_documents(&page.removed)?;
         after = page.page_info.end_cursor.filter(|c| !c.trim().is_empty());
         if !page.page_info.has_next_page || after.is_none() {
             break;

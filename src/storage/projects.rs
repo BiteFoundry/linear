@@ -4,10 +4,13 @@ use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 
 use super::Storage;
-use crate::models::{LinearProject, ProjectDetail, ProjectHealth, ProjectMilestone, ProjectUpdate};
+use crate::models::{
+    LinearProject, ProjectDetail, ProjectHealth, ProjectLabel, ProjectMilestone, ProjectOverview,
+    ProjectUpdate,
+};
 
 pub(super) const PROJECT_SELECT_COLS: &str = "id, name, state, progress, target_date, lead_name, \
-     description, status_name, health, start_date, url";
+     description, status_name, health, start_date, url, archived";
 
 pub(super) fn map_project_row(row: &Row<'_>) -> rusqlite::Result<LinearProject> {
     Ok(LinearProject {
@@ -22,6 +25,7 @@ pub(super) fn map_project_row(row: &Row<'_>) -> rusqlite::Result<LinearProject> 
         health: health_from_row(row, 8)?,
         start_date: row.get(9)?,
         url: row.get(10)?,
+        archived: row.get(11)?,
     })
 }
 
@@ -33,8 +37,8 @@ fn health_from_row(row: &Row<'_>, idx: usize) -> rusqlite::Result<Option<Project
 pub(super) fn upsert_project_conn(conn: &Connection, p: &LinearProject) -> rusqlite::Result<()> {
     conn.prepare_cached(
         "INSERT INTO projects (id, name, state, progress, target_date, lead_name, description,
-                               status_name, health, start_date, url)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                               status_name, health, start_date, url, archived)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            state = excluded.state,
@@ -45,7 +49,8 @@ pub(super) fn upsert_project_conn(conn: &Connection, p: &LinearProject) -> rusql
            status_name = excluded.status_name,
            health = excluded.health,
            start_date = excluded.start_date,
-           url = excluded.url",
+           url = excluded.url,
+           archived = excluded.archived",
     )?
     .execute(params![
         p.id,
@@ -58,7 +63,8 @@ pub(super) fn upsert_project_conn(conn: &Connection, p: &LinearProject) -> rusql
         p.status_name,
         p.health.map(ProjectHealth::as_str),
         p.start_date,
-        p.url
+        p.url,
+        p.archived,
     ])?;
     Ok(())
 }
@@ -88,10 +94,20 @@ impl Storage {
     }
 
     pub fn list_projects(&self) -> Result<Vec<LinearProject>> {
+        self.projects_with_archive(false)
+    }
+
+    pub fn archived_projects(&self) -> Result<Vec<LinearProject>> {
+        self.projects_with_archive(true)
+    }
+
+    fn projects_with_archive(&self, archived: bool) -> Result<Vec<LinearProject>> {
         let conn = self.pool.read_conn()?;
-        let sql = format!("SELECT {PROJECT_SELECT_COLS} FROM projects ORDER BY name ASC");
+        let sql = format!(
+            "SELECT {PROJECT_SELECT_COLS} FROM projects WHERE archived = ?1 ORDER BY name ASC"
+        );
         let mut stmt = conn.prepare_cached(&sql)?;
-        let rows = stmt.query_map([], map_project_row)?;
+        let rows = stmt.query_map([archived], map_project_row)?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
@@ -104,6 +120,22 @@ impl Storage {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .context("Failed to start project detail transaction")?;
         upsert_project_conn(&tx, &detail.project)?;
+        let overview = &detail.overview;
+        tx.execute(
+            "UPDATE projects SET content = ?2, members_json = ?3, external_links_json = ?4,
+             label_ids_json = ?5, label_names_json = ?6, scope_history_json = ?7,
+             completed_scope_history_json = ?8 WHERE id = ?1",
+            params![
+                project_id,
+                overview.content,
+                serde_json::to_string(&overview.members)?,
+                serde_json::to_string(&overview.external_links)?,
+                serde_json::to_string(&overview.label_ids)?,
+                serde_json::to_string(&overview.label_names)?,
+                serde_json::to_string(&overview.scope_history)?,
+                serde_json::to_string(&overview.completed_scope_history)?,
+            ],
+        )?;
         tx.execute(
             "DELETE FROM project_milestones WHERE project_id = ?1",
             [project_id],
@@ -113,20 +145,7 @@ impl Storage {
             [project_id],
         )?;
         for m in &detail.milestones {
-            tx.execute(
-                "INSERT OR REPLACE INTO project_milestones
-                   (id, project_id, name, description, target_date, sort_order, progress)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    m.id,
-                    project_id,
-                    m.name,
-                    m.description,
-                    m.target_date,
-                    m.sort_order,
-                    m.progress
-                ],
-            )?;
+            insert_milestone(&tx, m)?;
         }
         for update in &detail.updates {
             insert_update(&tx, update)?;
@@ -152,17 +171,7 @@ impl Storage {
              FROM project_milestones WHERE project_id = ?1 ORDER BY sort_order ASC, name ASC",
         )?;
         let milestones = stmt
-            .query_map([&project.id], |row| {
-                Ok(ProjectMilestone {
-                    id: row.get(0)?,
-                    project_id: row.get(1)?,
-                    name: row.get(2)?,
-                    description: row.get(3)?,
-                    target_date: row.get(4)?,
-                    sort_order: row.get(5)?,
-                    progress: row.get(6)?,
-                })
-            })?
+            .query_map([&project.id], map_milestone)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
 
         let mut stmt = conn.prepare_cached(
@@ -170,20 +179,36 @@ impl Storage {
              FROM project_updates WHERE project_id = ?1 ORDER BY created_at DESC, id ASC",
         )?;
         let updates = stmt
-            .query_map([&project.id], |row| {
-                Ok(ProjectUpdate {
-                    id: row.get(0)?,
-                    project_id: row.get(1)?,
-                    body: row.get(2)?,
-                    health: health_from_row(row, 3)?,
-                    user_name: row.get(4)?,
-                    created_at: row.get(5)?,
-                    url: row.get(6)?,
-                })
-            })?
+            .query_map([&project.id], map_update)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
 
+        let (content, members, links, label_ids, label_names, scope, completed_scope) = conn
+            .query_row(
+            "SELECT content, members_json, external_links_json, label_ids_json, label_names_json,
+             scope_history_json, completed_scope_history_json FROM projects WHERE id = ?1",
+            [&project.id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, String>(5)?,
+                    row.get::<_, String>(6)?,
+                ))
+            },
+        )?;
         Ok(Some(ProjectDetail {
+            overview: ProjectOverview {
+                content,
+                members: serde_json::from_str(&members)?,
+                external_links: serde_json::from_str(&links)?,
+                label_ids: serde_json::from_str(&label_ids)?,
+                label_names: serde_json::from_str(&label_names)?,
+                scope_history: serde_json::from_str(&scope)?,
+                completed_scope_history: serde_json::from_str(&completed_scope)?,
+            },
             project,
             milestones,
             updates,
@@ -192,6 +217,126 @@ impl Storage {
 
     pub fn insert_project_update(&self, update: &ProjectUpdate) -> Result<()> {
         insert_update(&self.pool.write_conn(), update)?;
+        Ok(())
+    }
+}
+
+fn insert_milestone(conn: &Connection, m: &ProjectMilestone) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO project_milestones
+         (id, project_id, name, description, target_date, sort_order, progress)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            m.id,
+            m.project_id,
+            m.name,
+            m.description,
+            m.target_date,
+            m.sort_order,
+            m.progress
+        ],
+    )?;
+    Ok(())
+}
+
+fn map_milestone(row: &Row<'_>) -> rusqlite::Result<ProjectMilestone> {
+    Ok(ProjectMilestone {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        name: row.get(2)?,
+        description: row.get(3)?,
+        target_date: row.get(4)?,
+        sort_order: row.get(5)?,
+        progress: row.get(6)?,
+    })
+}
+
+fn map_update(row: &Row<'_>) -> rusqlite::Result<ProjectUpdate> {
+    Ok(ProjectUpdate {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        body: row.get(2)?,
+        health: health_from_row(row, 3)?,
+        user_name: row.get(4)?,
+        created_at: row.get(5)?,
+        url: row.get(6)?,
+    })
+}
+
+pub(super) fn replace_project_labels(conn: &Connection, labels: &[ProjectLabel]) -> Result<()> {
+    conn.execute("DELETE FROM project_labels", [])?;
+    let mut stmt = conn.prepare_cached(
+        "INSERT INTO project_labels (id, name, color, is_group) VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    for label in labels {
+        stmt.execute(params![label.id, label.name, label.color, label.is_group])?;
+    }
+    Ok(())
+}
+
+impl Storage {
+    pub fn list_project_labels(&self) -> Result<Vec<ProjectLabel>> {
+        let conn = self.pool.read_conn()?;
+        let mut stmt = conn.prepare_cached(
+            "SELECT id, name, color, is_group FROM project_labels ORDER BY name, id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(ProjectLabel {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                color: row.get(2)?,
+                is_group: row.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub(crate) fn set_project_labels(
+        &self,
+        project: &str,
+        labels: &[(String, String)],
+    ) -> Result<()> {
+        let (ids, names): (Vec<_>, Vec<_>) = labels.iter().map(|(id, name)| (id, name)).unzip();
+        self.pool.write_conn().execute(
+            "UPDATE projects SET label_ids_json = ?2, label_names_json = ?3 WHERE id = ?1",
+            params![
+                project,
+                serde_json::to_string(&ids)?,
+                serde_json::to_string(&names)?
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn upsert_milestone(&self, milestone: &ProjectMilestone) -> Result<()> {
+        Ok(insert_milestone(&self.pool.write_conn(), milestone)?)
+    }
+
+    pub(crate) fn get_milestone(&self, id: &str) -> Result<Option<ProjectMilestone>> {
+        Ok(self.pool.read_conn()?.query_row(
+            "SELECT id, project_id, name, description, target_date, sort_order, progress FROM project_milestones WHERE id = ?1",
+            [id], map_milestone,
+        ).optional()?)
+    }
+
+    pub(crate) fn delete_milestone(&self, id: &str) -> Result<()> {
+        self.pool
+            .write_conn()
+            .execute("DELETE FROM project_milestones WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn get_project_update(&self, id: &str) -> Result<Option<ProjectUpdate>> {
+        Ok(self.pool.read_conn()?.query_row(
+            "SELECT id, project_id, body, health, user_name, created_at, url FROM project_updates WHERE id = ?1",
+            [id], map_update,
+        ).optional()?)
+    }
+
+    pub(crate) fn delete_project_update(&self, id: &str) -> Result<()> {
+        self.pool
+            .write_conn()
+            .execute("DELETE FROM project_updates WHERE id = ?1", [id])?;
         Ok(())
     }
 }

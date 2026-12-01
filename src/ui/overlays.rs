@@ -252,12 +252,14 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         OverlayState::CommentComposer(modal) => {
             render_comment_modal(frame.buffer_mut(), area, modal, state);
         }
+        OverlayState::CatalogForm(form) => form.render(frame.buffer_mut(), area, state),
         OverlayState::Prompt(modal) => {
             render_prompt_modal(frame.buffer_mut(), area, modal, state);
         }
         OverlayState::ConfirmArchive { spec, layout, .. }
         | OverlayState::ConfirmDeleteView { spec, layout, .. }
         | OverlayState::ConfirmDeleteIssue { spec, layout, .. }
+        | OverlayState::ConfirmCatalogDelete { spec, layout, .. }
         | OverlayState::ConfirmDeleteComment { spec, layout, .. }
         | OverlayState::ConfirmQuit { spec, layout } => {
             *layout = render_confirm_modal_with_layout(

@@ -15,6 +15,9 @@ pub enum DocumentRequest {
     Refresh,
     /// Replace the Markdown body.
     SetContent(String),
+    Create(crate::service::CreateDocumentRequest),
+    Delete,
+    Restore,
 }
 
 impl DocumentRequest {
@@ -24,6 +27,9 @@ impl DocumentRequest {
         match self {
             Self::Refresh => None,
             Self::SetContent(_) => Some("Document saved"),
+            Self::Create(_) => Some("Document created"),
+            Self::Delete => Some("Document deleted"),
+            Self::Restore => Some("Document restored"),
         }
     }
 }
@@ -79,6 +85,12 @@ impl TuiState {
 
     /// Replaces a document with what Linear answered; a new one goes first.
     pub fn apply_document(&mut self, document: LinearDocument) {
+        if document.archived {
+            self.documents.retain(|d| d.id != document.id);
+            self.clamp_selections();
+            self.detail_cache.clear();
+            return;
+        }
         match self.documents.iter_mut().find(|d| d.id == document.id) {
             Some(slot) => *slot = document,
             None => self.documents.insert(0, document),

@@ -21,7 +21,8 @@ pub use knowledge::{
     CustomView, DocumentSearchHit, InitiativeDetail, LinearDocument, LinearInitiative,
 };
 pub use project::{
-    ProjectDetail, ProjectHealth, ProjectInput, ProjectMilestone, ProjectStatus, ProjectUpdate,
+    MilestoneInput, ProjectDetail, ProjectHealth, ProjectInput, ProjectLabel, ProjectLink,
+    ProjectMember, ProjectMilestone, ProjectOverview, ProjectStatus, ProjectUpdate,
 };
 pub use workspace::{
     EstimationType, LinearCycle, LinearLabel, LinearOrganization, LinearProject, LinearTeam,

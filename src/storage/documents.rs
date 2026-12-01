@@ -8,7 +8,7 @@ use super::Storage;
 use crate::models::{DocumentSearchHit, LinearDocument};
 
 const DOCUMENT_COLS: &str = "id, title, icon, slug_id, url, project_id, project_name, \
-     initiative_id, initiative_name, creator_name, created_at, updated_at";
+     initiative_id, initiative_name, creator_name, created_at, updated_at, archived";
 const SNIPPET_MAX_CHARS: usize = 140;
 
 /// Maps [`DOCUMENT_COLS`] followed by one more column: the content, or `NULL` to leave it out.
@@ -26,7 +26,8 @@ fn map_document_row(row: &Row<'_>) -> rusqlite::Result<LinearDocument> {
         creator_name: row.get(9)?,
         created_at: row.get(10)?,
         updated_at: row.get(11)?,
-        content: row.get(12)?,
+        archived: row.get(12)?,
+        content: row.get(13)?,
     })
 }
 
@@ -39,7 +40,7 @@ impl Storage {
         {
             let mut stmt = tx.prepare_cached(&format!(
                 "INSERT OR REPLACE INTO documents ({DOCUMENT_COLS}, content)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
             ))?;
             for d in documents {
                 stmt.execute(params![
@@ -55,6 +56,7 @@ impl Storage {
                     d.creator_name,
                     d.created_at,
                     d.updated_at,
+                    d.archived,
                     d.content.as_deref().unwrap_or_default(),
                 ])?;
             }
@@ -71,12 +73,22 @@ impl Storage {
         Ok(())
     }
 
+    pub fn archived_documents(&self) -> Result<Vec<LinearDocument>> {
+        let conn = self.pool.read_conn()?;
+        let sql = format!(
+            "SELECT {DOCUMENT_COLS}, content FROM documents WHERE archived = 1 ORDER BY title"
+        );
+        let mut stmt = conn.prepare_cached(&sql)?;
+        let rows = stmt.query_map([], map_document_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Lists cached documents without their content, most recently updated first.
     pub fn list_documents(&self, project_id: Option<&str>) -> Result<Vec<LinearDocument>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(&format!(
             "SELECT {DOCUMENT_COLS}, NULL FROM documents
-             WHERE ?1 IS NULL OR project_id = ?1
+             WHERE archived = 0 AND (?1 IS NULL OR project_id = ?1)
              ORDER BY updated_at DESC, title ASC"
         ))?;
         let rows = stmt
@@ -89,7 +101,7 @@ impl Storage {
     pub fn get_document(&self, id_or_slug: &str) -> Result<Option<LinearDocument>> {
         let conn = self.pool.read_conn()?;
         let sql =
-            format!("SELECT {DOCUMENT_COLS}, content FROM documents WHERE id = ?1 OR slug_id = ?1");
+            format!("SELECT {DOCUMENT_COLS}, content FROM documents WHERE archived = 0 AND (id = ?1 OR slug_id = ?1)");
         Ok(conn
             .query_row(&sql, [id_or_slug.trim()], map_document_row)
             .optional()?)
@@ -137,7 +149,7 @@ impl Storage {
         vals.push(SqlValue::Integer(limit.clamp(1, 200) as i64));
         let sql = format!(
             r"SELECT {DOCUMENT_COLS}, content FROM documents
-              WHERE {}
+              WHERE archived = 0 AND {}
               ORDER BY (title LIKE ? ESCAPE '\') DESC, updated_at DESC, title ASC
               LIMIT ?",
             clauses.join(" AND ")

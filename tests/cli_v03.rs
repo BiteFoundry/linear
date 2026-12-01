@@ -336,3 +336,104 @@ fn favorite_and_saved_view_cli_commands_in_demo() {
         true
     );
 }
+
+#[test]
+fn stage6_project_and_document_commands_use_the_demo_backend() {
+    let detail = run(&["projects", "get", "proj-sqlite"], true);
+    assert_eq!(detail["label_names"], json!(["Platform"]));
+    assert_eq!(detail["members"][0]["displayName"], "Alex Kim");
+    assert_eq!(detail["scope_history"], json!([4.0, 6.0, 6.0, 8.0]));
+    assert!(!run(&["projects", "labels"], true)["labels"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        run(&["projects", "add-label", "proj-sqlite", "Launch"], true)["ok"],
+        true
+    );
+    assert_eq!(
+        run(
+            &["projects", "remove-label", "proj-sqlite", "Platform"],
+            true
+        )["ok"],
+        true
+    );
+    assert_eq!(
+        run(&["projects", "updates", "proj-sqlite"], true)["count"],
+        2
+    );
+    let milestone = run(
+        &[
+            "projects",
+            "milestones",
+            "create",
+            "proj-sqlite",
+            "--name",
+            "Release",
+            "--target-date",
+            "2027-01-12",
+        ],
+        true,
+    );
+    assert_eq!(milestone["milestone"]["name"], "Release");
+    let milestone = run(
+        &[
+            "projects",
+            "milestones",
+            "update",
+            "ms-sqlite-1",
+            "--name",
+            "Released",
+        ],
+        true,
+    );
+    assert_eq!(milestone["milestone"]["name"], "Released");
+    let update = run(
+        &[
+            "projects",
+            "updates",
+            "edit",
+            "pupd-sqlite-2",
+            "--body",
+            "Ready",
+            "--health",
+            "at-risk",
+        ],
+        true,
+    );
+    assert_eq!(update["update"]["body"], "Ready");
+    assert_eq!(update["update"]["health"], "at_risk");
+}
+
+#[test]
+fn stage6_cli_destructive_actions_require_confirm_and_keep_the_requested_ids() {
+    for (args, result_key, expected_id) in [
+        (
+            vec!["projects", "delete", "proj-sqlite"],
+            "project",
+            "proj-sqlite",
+        ),
+        (
+            vec!["documents", "delete", "doc-sync-design"],
+            "document",
+            "doc-sync-design",
+        ),
+        (
+            vec!["projects", "milestones", "delete", "ms-sqlite-1"],
+            "milestone_id",
+            "ms-sqlite-1",
+        ),
+        (
+            vec!["projects", "updates", "archive", "pupd-sqlite-2"],
+            "update_id",
+            "pupd-sqlite-2",
+        ),
+    ] {
+        assert_eq!(run(&args, false)["error"]["code"], "invalid_argument");
+        let mut confirmed = args;
+        confirmed.push("--confirm");
+        let result = run(&confirmed, true);
+        let value = &result[result_key];
+        assert_eq!(value.get("id").unwrap_or(value), expected_id);
+    }
+}

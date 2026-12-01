@@ -188,6 +188,7 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
                 state.select_issue(&sub.id);
             }
         }
+        HitTarget::DetailProjectLink(idx) => state.click_project_link(idx),
         HitTarget::DetailAttachment(idx) => {
             let attachments = state.selected_issue_detail().map(|d| d.attachments);
             if let Some(att) = attachments.as_ref().and_then(|a| a.get(idx)) {
@@ -450,6 +451,9 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     ..
                 } => execute_archive_confirmed(state, &issue_id, &identifier),
                 OverlayState::ConfirmDeleteView { view_id, .. } => state.delete_view(view_id),
+                OverlayState::ConfirmCatalogDelete { catalog, id, .. } => {
+                    state.catalog_archive_action(catalog, id, false)
+                }
                 OverlayState::ConfirmDeleteIssue { issue_id, .. } => {
                     state.delete_issue_confirmed(&issue_id);
                 }
@@ -479,7 +483,9 @@ fn handle_button_click(state: &mut TuiState, btn: ButtonId) {
             state.push_effect(UiEffect::OpenUrl(LINEAR_API_SETTINGS_URL.to_string()));
         }
         ButtonId::CreateIssue if state.authenticated || state.demo_mode => {
-            execute_action_id(state, LinearActionId::CreateIssue);
+            if !state.catalog_shortcut(ratatui::crossterm::event::KeyCode::Char('c')) {
+                execute_action_id(state, LinearActionId::CreateIssue);
+            }
         }
         ButtonId::CommandPalette if state.authenticated || state.demo_mode => {
             execute_action_id(state, LinearActionId::CommandPalette);

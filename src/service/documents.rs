@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Input for [`LinearService::create_document`].
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CreateDocumentRequest {
     pub title: String,
     /// Markdown body.
@@ -86,6 +86,7 @@ impl LinearService {
                 let id = demo_id("doc", seq);
                 let now = now_rfc3339();
                 LinearDocument {
+                    archived: false,
                     url: format!("https://linear.app/bitefoundry-demo/document/{id}"),
                     slug_id: id.clone(),
                     id,
@@ -107,6 +108,41 @@ impl LinearService {
                     .await?
             }
         };
+        self.storage
+            .upsert_documents(std::slice::from_ref(&document))?;
+        Ok(document)
+    }
+
+    pub async fn delete_document(&self, spec: &str) -> Result<LinearDocument> {
+        let mut document = self.get_document(spec).await?;
+        if let ServiceBackend::Live { client } = &self.backend {
+            client.delete_document(&document.id).await?;
+        }
+        document.archived = true;
+        self.storage
+            .upsert_documents(std::slice::from_ref(&document))?;
+        Ok(document)
+    }
+
+    pub async fn unarchive_document(&self, spec: &str) -> Result<LinearDocument> {
+        let archived = self.storage.archived_documents()?;
+        let spec = spec.trim();
+        let cached = archived
+            .iter()
+            .find(|d| d.slug_id == spec)
+            .cloned()
+            .or_else(|| resolve::pick_by_name(&archived, spec, |d| &d.id, |d| &d.title));
+        let mut document = match &self.backend {
+            ServiceBackend::Live { client } => {
+                client
+                    .unarchive_document(cached.as_ref().map_or(spec, |d| d.id.as_str()))
+                    .await?
+            }
+            ServiceBackend::Demo { .. } => cached.ok_or_else(|| {
+                CodedError::not_found(format!("Archived document not found: {spec}"))
+            })?,
+        };
+        document.archived = false;
         self.storage
             .upsert_documents(std::slice::from_ref(&document))?;
         Ok(document)

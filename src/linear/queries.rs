@@ -72,10 +72,13 @@ query WorkspaceMetadata {
       targetDate
       startDate
       url
+      archivedAt
+      trashed
       status { name type }
       lead { name displayName }
     }
   }
+  projectLabels(first: 250) { nodes { id name color isGroup } pageInfo { hasNextPage endCursor } }
   issueLabels(first: 250) {
     nodes {
       id

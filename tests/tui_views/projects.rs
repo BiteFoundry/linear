@@ -151,6 +151,7 @@ fn a_project_answer_replaces_what_the_inspector_shows() {
         url: None,
     };
     state.apply_project_detail(ProjectDetail {
+        overview: Default::default(),
         project,
         milestones: Vec::new(),
         updates: vec![update],
@@ -217,4 +218,113 @@ fn progress_bar_fills_by_share() {
     assert_eq!(progress_bar(0.0, 4, true), "----   0%");
     assert_eq!(progress_bar(0.5, 4, true), "##--  50%");
     assert_eq!(progress_bar(1.7, 4, false), "████ 100%");
+}
+
+fn snapshot(state: &mut TuiState) -> String {
+    buffer_to_text(&draw(state, 120, 36))
+}
+
+#[test]
+fn project_forms_submit_the_selected_project_data() {
+    let mut state = projects_state();
+    type_keys(&mut state, "cNew launch");
+    insta::assert_snapshot!("create_project_120x36", snapshot(&mut state));
+    press(&mut state, KeyCode::Tab);
+    press(&mut state, KeyCode::Tab);
+    type_keys(&mut state, "Alex Kim");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { request: ProjectRequest::Create(req), .. }]
+        if req.name == "New launch" && req.teams == ["ENG"] && req.lead.as_deref() == Some("Alex Kim")));
+
+    type_keys(&mut state, "e");
+    insta::assert_snapshot!("edit_project_120x36", snapshot(&mut state));
+    type_keys(&mut state, " v2");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { project_id, request: ProjectRequest::Update(req) }]
+        if project_id == "proj-sqlite" && req.name.as_deref() == Some("Offline SQLite Sync v2") && req.lead.is_none()));
+}
+
+#[test]
+fn project_delete_and_restore_are_outside_the_issue_actions() {
+    let mut state = projects_state();
+    type_keys(&mut state, "X");
+    let screen = snapshot(&mut state);
+    assert!(screen.contains("Delete project Offline SQLite Sync?"));
+    insta::assert_snapshot!("delete_project_120x36", screen);
+    press(&mut state, KeyCode::Esc);
+    assert!(state.take_effects().is_empty());
+    type_keys(&mut state, "X");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { project_id, request: ProjectRequest::Delete }] if project_id == "proj-sqlite"));
+
+    state.open_command_palette();
+    type_keys(&mut state, "Restore project");
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "Offline SQLite Sync");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { project_id, request: ProjectRequest::Restore }] if project_id == "Offline SQLite Sync"));
+}
+
+#[test]
+fn project_pickers_create_milestones_archive_updates_and_toggle_labels() {
+    let mut state = projects_state();
+    type_keys(&mut state, "M");
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "Release");
+    press(&mut state, KeyCode::Tab);
+    type_keys(&mut state, "2027-01-05");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { request: ProjectRequest::Milestone { id: None, input }, .. }]
+        if input.name.as_deref() == Some("Release") && input.target_date.as_deref() == Some("2027-01-05")));
+
+    type_keys(&mut state, "U");
+    press(&mut state, KeyCode::Enter);
+    press(&mut state, KeyCode::Down);
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { request: ProjectRequest::ArchiveUpdate(id), .. }] if id == "pupd-sqlite-2"));
+
+    type_keys(&mut state, "l");
+    let OverlayState::ListPicker { state: list, .. } = &state.overlay else {
+        panic!("project labels picker");
+    };
+    let expected_add = list.items[0].checked != Some(true);
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Project { request: ProjectRequest::Label { add, .. }, .. }] if *add == expected_add));
+}
+
+#[test]
+fn project_inspector_opens_a_resource_link_by_enter_or_click() {
+    let mut state = projects_state();
+    let screen = snapshot(&mut state);
+    for text in ["Scope", "Done", "Overview", "Members:", "Labels:", "Links:"] {
+        assert!(screen.contains(text), "{screen}");
+    }
+    press(&mut state, KeyCode::Enter);
+    press(&mut state, KeyCode::Enter);
+    let link = "https://github.com/BiteFoundry/linear";
+    assert!(matches!(state.take_effects().as_slice(), [UiEffect::OpenUrl(url)] if url == link));
+
+    let _ = draw(&mut state, 120, 36);
+    let rect = state
+        .hitmap
+        .find_rect(|target| *target == HitTarget::DetailProjectLink(0))
+        .unwrap();
+    handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: rect.x,
+            row: rect.y,
+            modifiers: KeyModifiers::NONE,
+        },
+        None,
+    );
+    assert!(matches!(state.take_effects().as_slice(), [UiEffect::OpenUrl(url)] if url == link));
 }

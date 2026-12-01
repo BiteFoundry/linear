@@ -58,6 +58,7 @@ impl TuiState {
             favorites: Vec::new(),
             my_issues_tab: 0,
             project_extras: HashMap::new(),
+            project_labels: Vec::new(),
             documents: Vec::new(),
             initiatives: Vec::new(),
             cycle_view: None,
@@ -173,6 +174,7 @@ impl TuiState {
             workflow_states: storage.list_workflow_states(None).unwrap_or_default(),
             cycles: storage.list_cycles(None).unwrap_or_default(),
             projects: storage.list_projects().unwrap_or_default(),
+            project_labels: storage.list_project_labels().ok(),
             labels: storage.list_labels(None).unwrap_or_default(),
             users: storage.list_users().unwrap_or_default(),
             templates: storage.list_templates().ok(),
@@ -221,6 +223,7 @@ impl TuiState {
         self.saved_views = details.views;
         self.favorites = details.favorites;
         self.project_extras = details.projects;
+        self.project_labels = meta.project_labels.unwrap_or_default();
         self.documents = details.documents;
         self.initiatives = details.initiatives;
         self.rate_limit = rate_limit;

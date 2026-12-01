@@ -41,6 +41,10 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
             apply_theme_picker_outcome(state, outcome);
             true
         }
+        OverlayState::CatalogForm(form) => {
+            form.paste(&single);
+            true
+        }
         OverlayState::CreateIssue(modal) => {
             match modal.field {
                 CreateField::Title => modal.title.push_str(&single),
@@ -120,6 +124,13 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
             ListModalOutcome::Secondary(_) | ListModalOutcome::Handled => {}
         },
         OverlayState::LabelPicker(picker) => reopen = picker.handle_key(state, key),
+        OverlayState::CatalogForm(form) => reopen = form.handle_key(state, key),
+        OverlayState::ConfirmCatalogDelete {
+            catalog, id, spec, ..
+        } => {
+            reopen =
+                super::overlays_projects::handle_catalog_delete_key(state, *catalog, id, spec, key);
+        }
         OverlayState::CreateIssue(modal) => {
             reopen = handle_create_issue_key(state, modal, key);
         }
@@ -395,6 +406,7 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
         // The view options are handled by `activate_picker_row`.
         PickerKind::Filter | PickerKind::FilterValue(_) | PickerKind::Sort | PickerKind::Group => {}
         PickerKind::ProjectHealth => state.compose_project_update(issue_id, option_id),
+        PickerKind::Catalog(kind) => state.pick_catalog_row(kind, issue_id, option_id),
         PickerKind::CycleView => state.view_cycle(option_id),
         PickerKind::TriageDuplicate | PickerKind::TriageSnooze => {
             super::context_keys::apply_triage_picker(state, kind, issue_id, option_id);
@@ -525,17 +537,22 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
                 issue_id,
                 request: DetailRequest::EditComment { comment_id, body },
             },
+            CommentTarget::EditProjectUpdate { id, health } => UiEffect::Project {
+                project_id: issue_id,
+                request: ProjectRequest::EditUpdate { id, body, health },
+            },
             CommentTarget::ProjectUpdate(health) => UiEffect::Project {
                 project_id: issue_id,
                 request: ProjectRequest::PostUpdate { body, health },
             },
         };
-        let what = match modal.target {
-            CommentTarget::ProjectUpdate(_) => "update",
-            _ => "comment",
+        let verb = match modal.target {
+            CommentTarget::EditProjectUpdate { .. } => "Saving update",
+            CommentTarget::ProjectUpdate(_) => "Posting update",
+            _ => "Posting comment",
         };
         state.push_effect(effect);
-        state.toast_info(format!("Posting {what} on {}…", modal.identifier));
+        state.toast_info(format!("{verb} on {}…", modal.identifier));
         return false;
     }
     match key.code {

@@ -9,7 +9,7 @@ use bitefoundry_tui_chrome::{ListModalItem, ListModalState};
 use crate::{
     models::{
         LinearDocument, LinearInitiative, LinearProject, ProjectDetail, ProjectHealth,
-        ProjectMilestone, ProjectUpdate,
+        ProjectMilestone, ProjectOverview, ProjectUpdate,
     },
     storage::Storage,
     ui::{
@@ -43,8 +43,8 @@ impl Catalog {
     #[must_use]
     pub const fn hint(self) -> &'static str {
         match self {
-            Self::Projects => "  [Enter: open · u: post update]",
-            Self::Documents => "  [Enter: open · e: edit in $EDITOR]",
+            Self::Projects => "  [c:new e:edit X:delete M:milestones U:updates l:labels]",
+            Self::Documents => "  [c:new e:edit X:delete]",
             Self::Initiatives => "",
         }
     }
@@ -53,6 +53,7 @@ impl Catalog {
 /// Milestones (in order) and status updates (newest first) of a project, as last fetched.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProjectExtras {
+    pub overview: ProjectOverview,
     pub milestones: Vec<ProjectMilestone>,
     pub updates: Vec<ProjectUpdate>,
 }
@@ -68,6 +69,7 @@ impl ProjectExtras {
         details
             .map(|detail| {
                 let extras = Self {
+                    overview: detail.overview,
                     milestones: detail.milestones,
                     updates: detail.updates,
                 };
@@ -83,6 +85,26 @@ impl ProjectExtras {
 pub enum ProjectRequest {
     /// Re-read the project, its milestones, and its status updates from Linear.
     Refresh,
+    Pick(super::action::overlays_projects::CatalogPicker),
+    Create(crate::service::CreateProjectRequest),
+    Update(crate::service::UpdateProjectRequest),
+    Delete,
+    Restore,
+    Milestone {
+        id: Option<String>,
+        input: crate::models::MilestoneInput,
+    },
+    DeleteMilestone(String),
+    EditUpdate {
+        id: String,
+        body: String,
+        health: Option<ProjectHealth>,
+    },
+    ArchiveUpdate(String),
+    Label {
+        id: String,
+        add: bool,
+    },
     PostUpdate {
         body: String,
         health: Option<ProjectHealth>,
@@ -94,7 +116,16 @@ impl ProjectRequest {
     #[must_use]
     pub const fn done_message(&self) -> Option<&'static str> {
         match self {
-            Self::Refresh => None,
+            Self::Refresh | Self::Pick(_) => None,
+            Self::Create(_) => Some("Project created"),
+            Self::Update(_) => Some("Project saved"),
+            Self::Delete => Some("Project deleted"),
+            Self::Restore => Some("Project restored"),
+            Self::Milestone { .. } => Some("Milestone saved"),
+            Self::DeleteMilestone(_) => Some("Milestone deleted"),
+            Self::EditUpdate { .. } => Some("Project update saved"),
+            Self::ArchiveUpdate(_) => Some("Project update archived"),
+            Self::Label { .. } => Some("Project labels saved"),
             Self::PostUpdate { .. } => Some("Project update posted"),
         }
     }
@@ -300,6 +331,7 @@ impl TuiState {
     /// Replaces a project and its milestones and status updates with what Linear answered.
     pub fn apply_project_detail(&mut self, detail: ProjectDetail) {
         let extras = ProjectExtras {
+            overview: detail.overview,
             milestones: detail.milestones,
             updates: detail.updates,
         };
@@ -308,10 +340,16 @@ impl TuiState {
         self.upsert_project_in_memory(detail.project);
     }
 
-    pub(super) fn upsert_project_in_memory(&mut self, project: LinearProject) {
-        match self.projects.iter_mut().find(|p| p.id == project.id) {
-            Some(slot) => *slot = project,
-            None => self.projects.push(project),
+    pub(crate) fn upsert_project_in_memory(&mut self, project: LinearProject) {
+        if project.archived {
+            self.projects.retain(|p| p.id != project.id);
+            self.project_extras.remove(&project.id);
+            self.clamp_selections();
+        } else {
+            match self.projects.iter_mut().find(|p| p.id == project.id) {
+                Some(slot) => *slot = project,
+                None => self.projects.push(project),
+            }
         }
         self.rebuild_nav_items();
         self.detail_cache.clear();

@@ -90,8 +90,27 @@ pub enum ProjectsAction {
     /// List a project's status updates, newest first.
     Updates {
         /// Project name or ID.
-        project: String,
+        project: Option<String>,
+        #[command(subcommand)]
+        action: Option<ProjectStatusAction>,
     },
+    /// Move a project to the trash.
+    Delete {
+        project: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Restore a trashed project.
+    Unarchive { project: String },
+    /// List workspace project labels.
+    Labels,
+    /// Add a label to a project.
+    AddLabel { project: String, label: String },
+    /// Remove a label from a project.
+    RemoveLabel { project: String, label: String },
+    /// Create, edit, or delete a project milestone.
+    #[command(subcommand)]
+    Milestones(MilestonesAction),
     /// Post a status update to a project.
     PostUpdate {
         /// Project name or ID.
@@ -101,6 +120,47 @@ pub enum ProjectsAction {
         /// Health to report: on-track, at-risk, or off-track.
         #[arg(long)]
         health: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum MilestonesAction {
+    Create {
+        project: String,
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        target_date: Option<String>,
+        #[arg(long)]
+        description: Option<String>,
+    },
+    Update {
+        milestone_id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        target_date: Option<String>,
+    },
+    Delete {
+        milestone_id: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ProjectStatusAction {
+    Edit {
+        update_id: String,
+        #[arg(long)]
+        body: String,
+        #[arg(long)]
+        health: Option<String>,
+    },
+    Archive {
+        update_id: String,
+        #[arg(long)]
+        confirm: bool,
     },
 }
 
@@ -163,6 +223,14 @@ pub struct DocumentsCmd {
 /// Document subcommands under `linear documents`; without one, documents are listed.
 #[derive(Debug, Subcommand)]
 pub enum DocumentsAction {
+    /// Move a document to the trash.
+    Delete {
+        document: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Restore a trashed document.
+    Unarchive { document: String },
     /// List documents, most recently updated first.
     List {
         /// Only documents of this project (name or ID).

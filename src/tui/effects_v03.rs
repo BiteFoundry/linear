@@ -66,14 +66,7 @@ pub(super) fn apply_realtime(
                 state.set_notifications(notifications);
             }
         }
-        RealtimeUpdate::ProjectUpserted(project) => {
-            match state.projects.iter_mut().find(|p| p.id == project.id) {
-                Some(slot) => *slot = project,
-                None => state.projects.push(project),
-            }
-            state.rebuild_nav_items();
-            state.detail_cache.clear();
-        }
+        RealtimeUpdate::ProjectUpserted(project) => state.upsert_project_in_memory(project),
         RealtimeUpdate::DocumentUpserted(document) => state.apply_document(*document),
         RealtimeUpdate::DocumentRemoved(id) => {
             state.documents.retain(|doc| doc.id != id);
@@ -194,5 +187,60 @@ fn apply_label_result(state: &mut TuiState, finished: IssueOperationFinished, re
             state.detail_cache.clear();
             state.clamp_selections();
         }
+    }
+}
+
+pub(super) fn dispatch_catalog_effect(
+    state: &mut TuiState,
+    term: &mut super::effects::TerminalHandles<'_>,
+    service: Option<&Arc<LinearService>>,
+    effect: crate::ui::state::UiEffect,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    use super::{
+        effects::edit_in_editor,
+        spawn::{spawn_document_request, spawn_project_request},
+    };
+    use crate::ui::{state::UiEffect, state_knowledge::DocumentRequest};
+    match effect {
+        UiEffect::Project {
+            project_id,
+            request,
+        } => {
+            spawn_project_request(state, service, project_id, request, tx);
+        }
+        UiEffect::Document {
+            document_id,
+            request,
+        } => {
+            spawn_document_request(state, service, document_id, request, tx);
+        }
+        UiEffect::CreateDocumentInEditor(mut request) => {
+            if let Some(content) = edit_in_editor(state, term, "") {
+                request.content = Some(content);
+                spawn_document_request(
+                    state,
+                    service,
+                    String::new(),
+                    DocumentRequest::Create(request),
+                    tx,
+                );
+            }
+        }
+        UiEffect::EditDocument {
+            document_id,
+            content,
+        } => {
+            if let Some(updated) = edit_in_editor(state, term, &content) {
+                spawn_document_request(
+                    state,
+                    service,
+                    document_id,
+                    DocumentRequest::SetContent(updated),
+                    tx,
+                );
+            }
+        }
+        _ => unreachable!("catalog effect"),
     }
 }

@@ -76,8 +76,12 @@ impl CommentModal {
             .rsplit(char::is_whitespace)
             .next()?
             .strip_prefix('@')?;
-        (!token.contains('@') && !matches!(self.target, CommentTarget::ProjectUpdate(_)))
-            .then_some((self.body.len() - token.len() - 1, token))
+        (!token.contains('@')
+            && !matches!(
+                self.target,
+                CommentTarget::ProjectUpdate(_) | CommentTarget::EditProjectUpdate { .. }
+            ))
+        .then_some((self.body.len() - token.len() - 1, token))
     }
 
     pub(in crate::ui) fn mention_candidates<'a>(

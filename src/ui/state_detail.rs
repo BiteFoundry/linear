@@ -231,6 +231,7 @@ impl TuiState {
             | PromptKind::Relate(_)
             | PromptKind::Reminder
             | PromptKind::RestoreIssue
+            | PromptKind::RestoreCatalog(_)
             | PromptKind::AttachFile
             | PromptKind::AttachUrl
             | PromptKind::ViewName => String::new(),
@@ -269,6 +270,12 @@ impl TuiState {
                     return false;
                 }
                 self.save_new_view(value);
+            }
+            PromptKind::RestoreCatalog(catalog) => {
+                if value.is_empty() {
+                    return false;
+                }
+                self.catalog_archive_action(catalog, value.to_string(), true);
             }
             PromptKind::Reminder | PromptKind::RestoreIssue => {
                 return self.submit_issue_op_prompt(modal)

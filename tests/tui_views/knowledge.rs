@@ -289,3 +289,38 @@ fn a_drop_on_the_cycle_entry_goes_to_the_cycle_it_shows() {
     // A cycle belongs to one team: an issue of another team keeps going to its active one.
     assert_eq!(active(&state, "team-des").as_deref(), Some("cyc-des-14"));
 }
+
+#[test]
+fn new_document_selects_a_project_and_opens_the_editor() {
+    let mut state = documents_state();
+    type_keys(&mut state, "cLaunch plan");
+    press(&mut state, KeyCode::Tab);
+    press(&mut state, KeyCode::Right);
+    let screen = screen(&mut state);
+    assert!(screen.contains("Create document"));
+    assert!(screen.contains("Kanban Board"));
+    insta::assert_snapshot!("create_document_120x36", screen);
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::CreateDocumentInEditor(req)] if req.title == "Launch plan" && req.project == "proj-kanban"));
+}
+
+#[test]
+fn document_delete_shows_one_confirmation_and_restore_uses_the_palette() {
+    let mut state = documents_state();
+    type_keys(&mut state, "X");
+    let text = screen(&mut state);
+    assert!(text.contains("Delete document Delta sync design?"));
+    insta::assert_snapshot!("delete_document_120x36", text);
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Document { document_id, request: DocumentRequest::Delete }] if document_id == "doc-sync-design"));
+
+    state.open_command_palette();
+    type_keys(&mut state, "Restore document");
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "Delta sync design");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.take_effects().as_slice(),
+        [UiEffect::Document { document_id, request: DocumentRequest::Restore }] if document_id == "Delta sync design"));
+}

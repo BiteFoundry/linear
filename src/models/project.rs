@@ -100,6 +100,56 @@ pub struct ProjectDetail {
     pub project: LinearProject,
     pub milestones: Vec<ProjectMilestone>,
     pub updates: Vec<ProjectUpdate>,
+    #[serde(default, flatten)]
+    pub overview: ProjectOverview,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProjectOverview {
+    pub content: Option<String>,
+    pub members: Vec<ProjectMember>,
+    pub external_links: Vec<ProjectLink>,
+    pub label_ids: Vec<String>,
+    pub label_names: Vec<String>,
+    pub scope_history: Vec<f64>,
+    pub completed_scope_history: Vec<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectMember {
+    pub id: String,
+    pub name: String,
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectLink {
+    pub id: String,
+    pub label: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectLabel {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    #[serde(default)]
+    pub is_group: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MilestoneInput {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_date: Option<String>,
 }
 
 /// Fields of `projectCreate` / `projectUpdate`; unset fields are left alone.

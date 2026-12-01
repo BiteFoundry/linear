@@ -53,6 +53,7 @@ pub enum HitTarget {
     DetailPane,
     DetailSubIssue(usize),
     DetailAttachment(usize),
+    DetailProjectLink(usize),
     PaneDivider(DividerId),
     Scrollbar(ScrollbarId),
     SearchBar,

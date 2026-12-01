@@ -81,14 +81,33 @@ pub fn print_project_detail(detail: &ProjectDetail) {
     if let Some(desc) = p.description.as_deref().filter(|d| !d.trim().is_empty()) {
         println!("\n{desc}");
     }
+    if let Some(content) = &detail.overview.content {
+        println!("\n{content}");
+    }
+    if !detail.overview.members.is_empty() {
+        let members: Vec<_> = detail
+            .overview
+            .members
+            .iter()
+            .map(|m| m.display_name.as_str())
+            .collect();
+        println!("  Members: {}", members.join(", "));
+    }
+    if !detail.overview.label_names.is_empty() {
+        println!("  Labels: {}", detail.overview.label_names.join(", "));
+    }
+    for link in &detail.overview.external_links {
+        println!("  {}: {}", link.label, link.url);
+    }
     if !detail.milestones.is_empty() {
         println!("\nMilestones ({}):", detail.milestones.len());
         for m in &detail.milestones {
             println!(
-                "  {:>3}%  {}  {}",
+                "  {:>3}%  {}  {} ({})",
                 percent(m.progress),
                 m.target_date.as_deref().unwrap_or("          "),
-                m.name
+                m.name,
+                m.id,
             );
         }
     }
@@ -105,10 +124,11 @@ pub fn print_project_updates(updates: &[ProjectUpdate]) {
     }
     for u in updates {
         println!(
-            "  [{}] {} — {}",
+            "  [{}] {} — {} ({})",
             u.created_at,
             u.user_name.as_deref().unwrap_or("Unknown"),
             u.health.map_or("no health", |h| h.label()),
+            u.id,
         );
         for line in u.body.lines() {
             println!("    {line}");

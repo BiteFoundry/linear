@@ -36,6 +36,7 @@ pub enum PickerKind {
     Snooze,
     /// Health to report with a project status update; `issue_id` carries the project id.
     ProjectHealth,
+    Catalog(super::action::overlays_projects::CatalogPicker),
     /// Relation kinds to add, followed by the issue's relations to remove.
     Relation,
     /// The issue's attachments; choosing one opens its URL.
@@ -122,6 +123,10 @@ pub enum CommentTarget {
     /// A status update on a project, reporting this health; the modal's `issue_id` and
     /// `identifier` carry the project's id and name.
     ProjectUpdate(Option<ProjectHealth>),
+    EditProjectUpdate {
+        id: String,
+        health: Option<ProjectHealth>,
+    },
 }
 
 /// State for the `m` Comment composer modal.
@@ -148,6 +153,7 @@ pub enum PromptKind {
     DueDate,
     Reminder,
     RestoreIssue,
+    RestoreCatalog(super::state_catalog::Catalog),
     AttachFile,
     AttachUrl,
     ViewName,
@@ -237,6 +243,13 @@ pub enum OverlayState {
     },
     LabelPicker(super::action::overlays_v03::LabelPicker),
     CreateIssue(CreateIssueModal),
+    CatalogForm(super::action::overlays_projects::CatalogForm),
+    ConfirmCatalogDelete {
+        catalog: super::state_catalog::Catalog,
+        id: String,
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
     CommentComposer(CommentModal),
     Prompt(PromptModal),
     ConfirmDeleteView {
@@ -377,6 +390,7 @@ pub enum UiEffect {
         document_id: String,
         request: DocumentRequest,
     },
+    CreateDocumentInEditor(crate::service::CreateDocumentRequest),
     /// Edit a document's Markdown in `$EDITOR`, then save it.
     EditDocument {
         document_id: String,
