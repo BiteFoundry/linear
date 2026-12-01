@@ -10,7 +10,7 @@ use bitefoundry_serve::ApiError;
 use serde_json::{json, Value};
 
 use super::{
-    types::{map_domain_error, IssuesListQuery, TeamFilterQuery},
+    types::{map_domain_error, IssuesListQuery, RefreshQuery, TeamFilterQuery},
     ApiState,
 };
 use crate::service::IssueListQuery;
@@ -168,20 +168,25 @@ pub async fn list_issues_handler(
     })))
 }
 
-/// `GET /api/v1/issues/{id}`
+/// `GET /api/v1/issues/{id}` — `?refresh=true` re-reads the issue from Linear first.
 pub async fn get_issue_handler(
     State(state): State<Arc<ApiState>>,
     Path(id): Path<String>,
+    Query(params): Query<RefreshQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    let detail = state
-        .service
-        .get_issue(&id)
-        .await
-        .map_err(map_domain_error)?;
+    let detail = if params.refresh.unwrap_or(false) {
+        state.service.refresh_issue(&id).await
+    } else {
+        state.service.get_issue(&id).await
+    }
+    .map_err(map_domain_error)?;
     Ok(Json(json!({
         "ok": true,
         "issue": detail.issue,
         "comments": detail.comments,
         "sub_issues": detail.sub_issues,
+        "relations": detail.relations,
+        "attachments": detail.attachments,
+        "reactions": detail.reactions,
     })))
 }
