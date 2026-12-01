@@ -8,4 +8,5 @@ mod issue_extras;
 mod issue_fields;
 mod knowledge;
 mod projects;
+mod search;
 mod support;

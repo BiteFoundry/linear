@@ -209,25 +209,38 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
 fn handle_search_bar_key(state: &mut TuiState, key: KeyEvent) -> bool {
     if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
     {
-        state.search_active = false;
+        state.close_search();
         return true;
     }
     match key.code {
         KeyCode::Esc => {
-            state.search_active = false;
+            state.close_search();
             state.search_query.clear();
             state.selected_issue_idx = 0;
             state.list_scroll = 0;
             state.clamp_selections();
             true
         }
+        KeyCode::Tab => {
+            state.toggle_search_mode();
+            true
+        }
+        KeyCode::Up | KeyCode::Down if state.server_search.is_some() => {
+            let delta = if key.code == KeyCode::Up { -1 } else { 1 };
+            state.move_server_search_selection(delta);
+            true
+        }
+        KeyCode::Enter if state.server_search.is_some() => {
+            state.submit_server_search();
+            true
+        }
         KeyCode::Enter => {
-            state.search_active = false;
+            state.close_search();
             state.clamp_selections();
             true
         }
         KeyCode::Backspace => {
-            state.search_query.pop();
+            state.search_text_mut().pop();
             state.selected_issue_idx = 0;
             state.list_scroll = 0;
             state.clamp_selections();
@@ -235,7 +248,7 @@ fn handle_search_bar_key(state: &mut TuiState, key: KeyEvent) -> bool {
         }
         _ => {
             if let Some(ch) = printable_text_char(key) {
-                state.search_query.push(ch);
+                state.search_text_mut().push(ch);
                 state.selected_issue_idx = 0;
                 state.list_scroll = 0;
                 state.clamp_selections();

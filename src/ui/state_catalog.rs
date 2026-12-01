@@ -304,9 +304,13 @@ impl TuiState {
         };
         self.project_extras
             .insert(detail.project.id.clone(), extras);
-        match self.projects.iter_mut().find(|p| p.id == detail.project.id) {
-            Some(slot) => *slot = detail.project,
-            None => self.projects.push(detail.project),
+        self.upsert_project_in_memory(detail.project);
+    }
+
+    pub(super) fn upsert_project_in_memory(&mut self, project: LinearProject) {
+        match self.projects.iter_mut().find(|p| p.id == project.id) {
+            Some(slot) => *slot = project,
+            None => self.projects.push(project),
         }
         self.rebuild_nav_items();
         self.detail_cache.clear();

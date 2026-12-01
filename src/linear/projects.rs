@@ -13,7 +13,8 @@ use crate::models::{
     ProjectStatus, ProjectUpdate,
 };
 
-const PROJECT_FIELDS: &str = "id name description progress health targetDate startDate url \
+pub(super) const PROJECT_FIELDS: &str =
+    "id name description progress health targetDate startDate url \
      status { name type } lead { name displayName }";
 const PROJECT_UPDATE_FIELDS: &str = "id body health createdAt url user { name displayName }";
 

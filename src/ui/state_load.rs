@@ -86,6 +86,8 @@ impl TuiState {
             detail_max_scroll: 0,
             search_query: String::new(),
             search_active: false,
+            server_search: None,
+            revealed_issue: None,
             palette,
             theme_catalog: catalog,
             icons,

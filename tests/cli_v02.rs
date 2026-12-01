@@ -58,6 +58,34 @@ fn text(args: &[&str]) -> String {
 }
 
 #[test]
+fn remote_search_reports_all_kinds_and_supports_a_scope() {
+    let all = ok_json(&["search", "sync", "--remote", "--json"]);
+    let issues = all["issues"].as_array().unwrap();
+    let projects = all["projects"].as_array().unwrap();
+    let documents = all["documents"].as_array().unwrap();
+    assert!(!issues.is_empty());
+    assert_eq!(projects[0]["name"], "Offline SQLite Sync");
+    assert_eq!(documents[0]["title"], "Delta sync design");
+    assert_eq!(
+        all["count"],
+        json!(issues.len() + projects.len() + documents.len())
+    );
+
+    let scoped = ok_json(&[
+        "search", "sync", "--remote", "--scope", "projects", "--json",
+    ]);
+    assert_eq!(scoped["projects"], all["projects"]);
+    assert_eq!(scoped["issues"], json!([]));
+    assert_eq!(scoped["documents"], json!([]));
+
+    let printed = text(&["search", "sync", "--remote", "--print"]);
+    for group in ["Issues", "Projects", "Documents"] {
+        assert!(printed.lines().any(|line| line == group));
+    }
+    assert!(!printed.contains('\x1b'));
+}
+
+#[test]
 fn inbox_lists_and_changes_notifications() {
     let all = ok_json(&["inbox", "-j"]);
     assert_eq!(all["count"], json!(5));

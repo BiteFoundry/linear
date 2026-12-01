@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    future::{ready, Future},
     sync::{Arc, Mutex},
 };
 
@@ -57,6 +58,15 @@ pub(crate) struct MockGraphQlServer {
 
 impl MockGraphQlServer {
     pub(crate) async fn start(handler: MockHandler) -> Self {
+        Self::start_async(move |request| ready(handler(&request))).await
+    }
+
+    pub(crate) async fn start_async<F, Fut>(handler: F) -> Self
+    where
+        F: Fn(RecordedRequest) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = MockResponse> + Send + 'static,
+    {
+        let handler = Arc::new(handler);
         let listener = TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind mock server");
@@ -72,7 +82,7 @@ impl MockGraphQlServer {
                 let handler = Arc::clone(&handler);
                 let recorded = Arc::clone(&recorded_clone);
                 tokio::spawn(async move {
-                    let _ = handle_http_conn(socket, handler, recorded).await;
+                    let _ = handle_http_conn(socket, handler.as_ref(), recorded).await;
                 });
             }
         });
@@ -95,11 +105,15 @@ impl Drop for MockGraphQlServer {
     }
 }
 
-async fn handle_http_conn(
+async fn handle_http_conn<F, Fut>(
     mut socket: TcpStream,
-    handler: MockHandler,
+    handler: &F,
     recorded: Arc<Mutex<Vec<RecordedRequest>>>,
-) -> std::io::Result<()> {
+) -> std::io::Result<()>
+where
+    F: Fn(RecordedRequest) -> Fut,
+    Fut: Future<Output = MockResponse>,
+{
     let mut buf = Vec::with_capacity(4096);
     let mut header_end = None;
     let mut chunk = [0u8; 2048];
@@ -143,7 +157,7 @@ async fn handle_http_conn(
     };
     recorded.lock().expect("lock recorded").push(req.clone());
 
-    let resp = handler(&req);
+    let resp = handler(req).await;
     let payload = serde_json::to_vec(&resp.body).expect("serialize mock response");
     let status_text = match resp.status {
         200 => "200 OK",

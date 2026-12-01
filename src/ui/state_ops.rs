@@ -115,7 +115,10 @@ impl TuiState {
         let mut visible: Vec<LinearIssue> = self
             .issues
             .iter()
-            .filter(|i| !i.archived && self.matches_nav(i, nav) && self.view.matches(i))
+            .filter(|i| {
+                (matches!(nav, NavItem::AllIssues) && self.revealed_issue.as_ref() == Some(&i.id))
+                    || (!i.archived && self.matches_nav(i, nav) && self.view.matches(i))
+            })
             .filter(|i| {
                 if q.is_empty() {
                     return true;
@@ -256,6 +259,7 @@ impl TuiState {
     /// Selects a navigation item by variant matcher and resets issue selection cleanly.
     pub fn jump_to_nav(&mut self, matcher: impl Fn(&NavItem) -> bool) {
         if let Some(idx) = self.nav_items.iter().position(matcher) {
+            self.revealed_issue = None;
             self.selected_nav = idx;
             self.selected_issue_idx = 0;
             self.list_scroll = 0;

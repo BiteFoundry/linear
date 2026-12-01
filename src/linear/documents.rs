@@ -10,7 +10,8 @@ use super::{
 };
 use crate::models::LinearDocument;
 
-const DOCUMENT_FIELDS: &str = "id title content icon slugId url createdAt updatedAt archivedAt \
+pub(super) const DOCUMENT_FIELDS: &str =
+    "id title content icon slugId url createdAt updatedAt archivedAt \
      trashed creator { name displayName } project { id name } initiative { id name }";
 
 /// One page of documents, most recently updated first.
@@ -30,7 +31,7 @@ struct WireParent {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WireDocument {
+pub(super) struct WireDocument {
     id: String,
     title: String,
     #[serde(default)]
