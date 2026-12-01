@@ -52,6 +52,8 @@ impl TuiState {
             issues: Vec::new(),
             comments_by_issue: HashMap::new(),
             extras_by_issue: HashMap::new(),
+            marked: Default::default(),
+            marked_nav: 0,
             notifications: Vec::new(),
             rate_limit: RateLimitSnapshot::default(),
             nav_items: vec![

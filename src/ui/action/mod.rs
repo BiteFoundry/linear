@@ -53,6 +53,8 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::OpenCommentActions => state.open_comment_picker(),
         LinearActionId::OpenAttachments => state.open_attachment_picker(),
         LinearActionId::ReactToIssue => state.open_issue_reaction_picker(),
+        LinearActionId::ToggleMark => state.toggle_mark(true),
+        LinearActionId::MarkAll => state.mark_all_visible(),
         LinearActionId::EditExternal => {
             if let Some(issue) = state.selected_issue() {
                 state.push_effect(UiEffect::EditExternal {

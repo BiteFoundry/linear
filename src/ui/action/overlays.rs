@@ -11,7 +11,7 @@ use bitefoundry_tui_preview::{HtmlPreviewOutcome, ImagePreviewOutcome};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::{
-    models::priority_label,
+    models::{priority_label, LinearIssue},
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
         action::{copy_text_with_toast, execute_action_id},
@@ -260,99 +260,101 @@ pub fn activate_overlay_item(state: &mut TuiState, idx: usize) {
     }
 }
 
-/// Applies the confirmed archive optimistically and queues remote GraphQL archive with rollback.
+/// Applies the confirmed archive optimistically and queues the remote archive with rollback.
+/// A marked issue takes the other marked issues with it.
 pub fn execute_archive_confirmed(state: &mut TuiState, issue_id: &str, identifier: &str) {
-    let Some(pos) = state.issues.iter().position(|i| i.id == issue_id) else {
-        return;
-    };
-    let prev = state.issues[pos].clone();
-    state.issues[pos].archived = true;
+    let targets = state.batch_targets(issue_id);
+    for target in &targets {
+        if let Some(slot) = state.issues.iter_mut().find(|i| i.id == target.id) {
+            slot.archived = true;
+        }
+        state.push_effect(UiEffect::ArchiveIssue {
+            issue_id: target.id.clone(),
+            identifier: target.identifier.clone(),
+            prev_snapshot: Box::new(target.clone()),
+        });
+    }
     state.detail_cache.clear();
     state.clamp_selections();
-    state.toast_info(format!("Archived {identifier}"));
-    state.push_effect(UiEffect::ArchiveIssue {
-        issue_id: issue_id.to_string(),
-        identifier: identifier.to_string(),
-        prev_snapshot: Box::new(prev),
-    });
+    match targets.len() {
+        0 => {}
+        1 => state.toast_info(format!("Archived {identifier}")),
+        n => state.toast_info(format!("Archived {n} issues")),
+    }
+}
+
+/// A patch every target takes as it is.
+fn same_patch(
+    patch: UpdateIssueRequest,
+) -> impl Fn(&TuiState, &LinearIssue) -> Option<UpdateIssueRequest> {
+    move |_, _| Some(patch.clone())
 }
 
 fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str, option_id: &str) {
+    let option = Some(option_id.to_string());
     match kind {
         PickerKind::Status => {
-            let st_name = state
-                .workflow_states
-                .iter()
-                .find(|s| s.id == option_id)
-                .map_or("State", |s| s.name.as_str())
-                .to_string();
-            state.optimistic_update_issue(
-                issue_id,
-                UpdateIssueRequest {
-                    state: Some(option_id.to_string()),
+            let picked = state.workflow_states.iter().find(|s| s.id == option_id);
+            let Some(picked) = picked.cloned() else {
+                return;
+            };
+            // Workflow states belong to a team: an issue of another team takes its own
+            // team's state of the same name or type.
+            let summary = format!("Status -> {}", picked.name);
+            state.update_issues(issue_id, summary, |st, issue| {
+                let target = if issue.team_id == picked.team_id {
+                    Some(picked.clone())
+                } else {
+                    st.resolve_team_state(&issue.team_id, &picked.name, picked.state_type)
+                };
+                target.map(|s| UpdateIssueRequest {
+                    state: Some(s.id),
                     ..Default::default()
-                },
-                format!("Status -> {st_name}"),
-            );
+                })
+            });
         }
         PickerKind::Priority => {
             if let Ok(p) = option_id.parse::<i32>() {
-                state.optimistic_update_issue(
-                    issue_id,
-                    UpdateIssueRequest {
-                        priority: Some(p),
-                        ..Default::default()
-                    },
-                    format!("Priority -> {}", priority_label(p)),
-                );
+                let patch = UpdateIssueRequest {
+                    priority: Some(p),
+                    ..Default::default()
+                };
+                let summary = format!("Priority -> {}", priority_label(p));
+                state.update_issues(issue_id, summary, same_patch(patch));
             }
         }
         PickerKind::Assignee => {
-            let name = state
-                .users
-                .iter()
-                .find(|u| u.id == option_id)
-                .map_or("User", |u| u.display_name.as_str())
-                .to_string();
-            state.optimistic_update_issue(
-                issue_id,
-                UpdateIssueRequest {
-                    assignee: Some(option_id.to_string()),
-                    ..Default::default()
-                },
-                format!("Assigned to {name}"),
-            );
+            let user = state.users.iter().find(|u| u.id == option_id);
+            let summary = format!("Assigned to {}", user.map_or("User", |u| &u.display_name));
+            let patch = UpdateIssueRequest {
+                assignee: option,
+                ..Default::default()
+            };
+            state.update_issues(issue_id, summary, same_patch(patch));
         }
         PickerKind::Cycle => {
-            let lbl = state
-                .cycles
-                .iter()
-                .find(|c| c.id == option_id)
-                .map_or_else(|| option_id.to_string(), |c| c.display_label());
-            state.optimistic_update_issue(
-                issue_id,
-                UpdateIssueRequest {
-                    cycle: Some(option_id.to_string()),
-                    ..Default::default()
-                },
-                format!("Moved to {lbl}"),
-            );
+            let cycle = state.cycles.iter().find(|c| c.id == option_id);
+            let label = cycle.map_or_else(|| option_id.to_string(), |c| c.display_label());
+            let patch = UpdateIssueRequest {
+                cycle: option,
+                ..Default::default()
+            };
+            // Cycles belong to a team too; issues of other teams are left alone.
+            state.update_issues(issue_id, format!("Moved to {label}"), |st, issue| {
+                let cycle = st.cycles.iter().find(|c| c.id == option_id);
+                cycle
+                    .is_none_or(|c| c.team_id == issue.team_id)
+                    .then(|| patch.clone())
+            });
         }
         PickerKind::Project => {
-            let name = state
-                .projects
-                .iter()
-                .find(|p| p.id == option_id)
-                .map_or("Project", |p| p.name.as_str())
-                .to_string();
-            state.optimistic_update_issue(
-                issue_id,
-                UpdateIssueRequest {
-                    project: Some(option_id.to_string()),
-                    ..Default::default()
-                },
-                format!("Project -> {name}"),
-            );
+            let project = state.projects.iter().find(|p| p.id == option_id);
+            let summary = format!("Project -> {}", project.map_or("Project", |p| &p.name));
+            let patch = UpdateIssueRequest {
+                project: option,
+                ..Default::default()
+            };
+            state.update_issues(issue_id, summary, same_patch(patch));
         }
         PickerKind::Label => {}
         PickerKind::Snooze => {
@@ -368,6 +370,7 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
     }
 }
 
+/// Adds the label to every target when the picker's issue lacks it, and removes it otherwise.
 fn toggle_issue_label(
     state: &mut TuiState,
     issue_id: &str,
@@ -378,29 +381,29 @@ fn toggle_issue_label(
     let Some(issue) = state.issues.iter().find(|i| i.id == issue_id) else {
         return;
     };
-    let mut next_ids = issue.label_ids.clone();
-    let now_checked = if let Some(pos) = next_ids.iter().position(|id| id == label_id) {
-        next_ids.remove(pos);
-        false
-    } else {
-        next_ids.push(label_id.to_string());
-        true
-    };
+    let now_checked = !issue.label_ids.iter().any(|id| id == label_id);
     if let Some(item) = list_state.items.get_mut(row_idx) {
         item.checked = Some(now_checked);
     }
-    state.optimistic_update_issue(
-        issue_id,
-        UpdateIssueRequest {
-            labels: Some(next_ids),
+    let summary = if now_checked {
+        "Added label"
+    } else {
+        "Removed label"
+    };
+    state.update_issues(issue_id, summary, |_, issue| {
+        let mut ids = issue.label_ids.clone();
+        match (ids.iter().position(|id| id == label_id), now_checked) {
+            (None, true) => ids.push(label_id.to_string()),
+            (Some(pos), false) => {
+                ids.remove(pos);
+            }
+            _ => return None,
+        }
+        Some(UpdateIssueRequest {
+            labels: Some(ids),
             ..Default::default()
-        },
-        if now_checked {
-            "Added label"
-        } else {
-            "Removed label"
-        },
-    );
+        })
+    });
 }
 
 fn handle_create_issue_key(

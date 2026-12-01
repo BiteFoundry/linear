@@ -26,11 +26,11 @@ expression: buffer_to_text(&buf)
 │             │ Shift+M         Comment: reply/edit/react    g a             Go to All Issues            │ and Bearer ││
 │             │ Shift+A         Open issue attachment        g b             Switch to Kanban Board      │            ││
 │             │ +               React to issue               g l             Switch to Issue List        │            ││
-│             │                                              g g             Jump to top                 │            ││
-│             │ General                                                                                  │elay cursor…││
-│             │ Ctrl+K          Open Command Palette         Yank (y)                                    │            ││
-│             │ q               Quit Linear TUI              y i             Copy issue identifier (EN…  │]           ││
-│             │ r               Sync workspace delta         y u             Copy issue URL              │keys withou…││
+│             │ Space           Select issue (Esc clears)    g g             Jump to top                 │            ││
+│             │ Ctrl+A          Select all issues in view                                                │elay cursor…││
+│             │                                              Yank (y)                                    │            ││
+│             │ General                                      y i             Copy issue identifier (EN…  │]           ││
+│             │ Ctrl+K          Open Command Palette         y u             Copy issue URL              │keys withou…││
 │             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │

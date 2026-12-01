@@ -2,4 +2,5 @@
 
 mod inbox;
 mod issue_detail;
+mod selection;
 mod support;

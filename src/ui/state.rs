@@ -493,6 +493,9 @@ pub struct TuiState {
     pub focus: FocusPane,
     pub zoomed_pane: Option<FocusPane>,
     pub selected_issue_idx: usize,
+    /// Issues marked with `Space`, and the navigation item they were marked under.
+    pub marked: std::collections::HashSet<String>,
+    pub marked_nav: usize,
     /// Selected row of the Inbox, which shares `list_scroll` with the issue list.
     pub selected_notification: usize,
     pub list_scroll: usize,
