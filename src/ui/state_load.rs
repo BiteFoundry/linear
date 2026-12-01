@@ -11,12 +11,13 @@ use bitefoundry_tui_mouse::{
 
 use crate::{
     demo,
-    models::{LinearComment, LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
+    models::{LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
     service::LinearService,
     sync::now_rfc3339,
     ui::{
         hitmap::LinearHitMap,
         state::{FocusPane, NavItem, OverlayState, TuiState, ViewMode},
+        state_detail::CachedDetails,
         theme::LinearPalette,
     },
 };
@@ -50,6 +51,7 @@ impl TuiState {
             users: Vec::new(),
             issues: Vec::new(),
             comments_by_issue: HashMap::new(),
+            extras_by_issue: HashMap::new(),
             notifications: Vec::new(),
             rate_limit: RateLimitSnapshot::default(),
             nav_items: vec![
@@ -123,20 +125,13 @@ impl TuiState {
         self.viewer = Some(demo::demo_viewer_context());
         let meta = demo::demo_workspace_metadata();
         let issues = demo::demo_issues();
-        let mut comments_map: HashMap<String, Vec<LinearComment>> = HashMap::new();
-        if let Ok(storage) = demo::load_demo_storage() {
-            for iss in &issues {
-                if let Ok(Some(det)) = storage.get_issue_detail(&iss.id) {
-                    if !det.comments.is_empty() {
-                        comments_map.insert(iss.id.clone(), det.comments);
-                    }
-                }
-            }
-        }
+        let details = demo::load_demo_storage()
+            .map(|storage| CachedDetails::load(&storage, &issues))
+            .unwrap_or_default();
         self.apply_workspace_snapshot(
             meta,
             issues,
-            comments_map,
+            details,
             RateLimitSnapshot {
                 requests_limit: Some(2500),
                 requests_remaining: Some(2500),
@@ -170,15 +165,8 @@ impl TuiState {
                 ..Default::default()
             })
             .unwrap_or_default();
-        let mut comments = HashMap::new();
-        for iss in &issues {
-            if let Ok(Some(det)) = storage.get_issue_detail(&iss.id) {
-                if !det.comments.is_empty() {
-                    comments.insert(iss.id.clone(), det.comments);
-                }
-            }
-        }
-        self.apply_workspace_snapshot(meta, issues, comments, svc.rate_limit_status());
+        let details = CachedDetails::load(storage, &issues);
+        self.apply_workspace_snapshot(meta, issues, details, svc.rate_limit_status());
         self.set_notifications(
             storage
                 .list_notifications(&now_rfc3339(), false)
@@ -186,12 +174,13 @@ impl TuiState {
         );
     }
 
-    /// Replaces workspace metadata, issues, comments, and rebuilds the Left Rail items.
+    /// Replaces workspace metadata, issues, and their cached details, and rebuilds the
+    /// Left Rail items.
     pub fn apply_workspace_snapshot(
         &mut self,
         meta: WorkspaceMetadata,
         issues: Vec<LinearIssue>,
-        comments: HashMap<String, Vec<LinearComment>>,
+        details: CachedDetails,
         rate_limit: RateLimitSnapshot,
     ) {
         self.teams = meta.teams;
@@ -201,7 +190,8 @@ impl TuiState {
         self.labels = meta.labels;
         self.users = meta.users;
         self.issues = issues;
-        self.comments_by_issue = comments;
+        self.comments_by_issue = details.comments;
+        self.extras_by_issue = details.extras;
         self.rate_limit = rate_limit;
         self.rebuild_nav_items();
         self.detail_cache.clear();

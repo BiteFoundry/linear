@@ -1,4 +1,5 @@
-//! Custom CJK-safe input modals: `c` Create Issue modal and `m` Comment composer modal.
+//! Custom CJK-safe input modals: `c` Create Issue modal, `m` Comment composer modal, and
+//! the one-line property prompt.
 
 use bitefoundry_tui_chrome::{
     centered_modal_rect, clear_box_area, truncate_width, wrap_plain_text,
@@ -14,7 +15,10 @@ use crate::{
     models::priority_label,
     ui::{
         hitmap::HitTarget,
-        state::{CommentModal, CreateField, CreateIssueModal, TuiState},
+        state::{
+            CommentModal, CommentTarget, CreateField, CreateIssueModal, PromptKind, PromptModal,
+            TuiState,
+        },
     },
 };
 
@@ -217,7 +221,20 @@ pub fn render_comment_modal(
 
     let p = &state.palette;
     let surface = p.modal_surface();
-    let title = format!(" Comment on {} ", modal.identifier);
+    let (title, footer) = match modal.target {
+        CommentTarget::New => (
+            format!(" Comment on {} ", modal.identifier),
+            "Enter/Ctrl+S Post Comment · Esc Cancel",
+        ),
+        CommentTarget::Reply(_) => (
+            format!(" Reply on {} ", modal.identifier),
+            "Enter/Ctrl+S Post Reply · Esc Cancel",
+        ),
+        CommentTarget::Edit(_) => (
+            format!(" Edit comment on {} ", modal.identifier),
+            "Enter/Ctrl+S Save · Esc Cancel",
+        ),
+    };
     let block = Block::default()
         .title(Span::styled(title, p.primary_bold()))
         .borders(Borders::ALL)
@@ -259,11 +276,52 @@ pub fn render_comment_modal(
     buf.set_stringn(
         inner.x.saturating_add(1),
         footer_y,
-        truncate_width(
-            "Enter/Ctrl+S Post Comment · Esc Cancel",
-            w.saturating_sub(1),
-        ),
+        truncate_width(footer, w.saturating_sub(1)),
         w.saturating_sub(1),
         p.muted(),
     );
+}
+
+/// Renders the one-line prompt for a due date, estimate, sub-issue title, or relation.
+pub fn render_prompt_modal(
+    buf: &mut Buffer,
+    area: Rect,
+    modal: &PromptModal,
+    state: &mut TuiState,
+) {
+    let rect = centered_modal_rect(area, 60, 7);
+    if rect.width < 20 || rect.height < 7 {
+        return;
+    }
+    clear_box_area(buf, rect);
+    state.hitmap.push(rect, HitTarget::OverlayBody(rect));
+
+    let (title, hint) = match modal.kind {
+        PromptKind::DueDate => ("Due date".to_string(), "YYYY-MM-DD, or empty to clear"),
+        PromptKind::Estimate => ("Estimate".to_string(), "Points, e.g. 3"),
+        PromptKind::SubIssue => ("New sub-issue".to_string(), "Title of the sub-issue"),
+        PromptKind::Relate(kind) => (kind.label().to_string(), "Issue identifier, e.g. ENG-12"),
+    };
+    let p = &state.palette;
+    let block = Block::default()
+        .title(Span::styled(
+            format!(" {title} · {} ", modal.identifier),
+            p.primary_bold(),
+        ))
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(p.rule_focused())
+        .style(p.modal_surface());
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+
+    let x = inner.x.saturating_add(1);
+    let w = usize::from(inner.width.saturating_sub(2));
+    buf.set_stringn(x, inner.y, truncate_width(hint, w), w, p.muted());
+    let value = format!("{}▏", modal.value);
+    let row = inner.y.saturating_add(2);
+    buf.set_stringn(x, row, truncate_width(&value, w), w, p.selected());
+    let footer = "Enter Save · Esc Cancel";
+    let footer_y = inner.bottom().saturating_sub(1);
+    buf.set_stringn(x, footer_y, truncate_width(footer, w), w, p.muted());
 }

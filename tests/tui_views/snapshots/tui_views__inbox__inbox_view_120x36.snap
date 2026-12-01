@@ -3,38 +3,38 @@ source: tests/tui_views/inbox.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ Inbox (5)  3 unread                                  │ ● ENG-1  [ENG]                        │
-│┃▤ Inbox              3│▸● ENG-1    Enforce raw Authorizatio…  Assigned to you│ Enforce raw Authorization header for  │
-│ ◎ My Issues          5│ ● ENG-2    Implement Relay cursor incre…  New comment│ lin_api_ personal keys                │
-│ ◈ Triage             2│ ● DES-4    Wire Ctrl+K command palette with…  Mention│ ───────────────────────────────────── │
-│ ⟳ Active Cycle      15│   ENG-3    Add trigram FTS5 index wi…  Status changed│ Status    Done                        │
-│ ☰  All Issues       20│   Project  Offline SQLite Sync         Update created│ Priority  ▲ Urgent                    │
-│─ TEAMS ───────────────│                                                      │ Assignee  Alex Kim                    │
-│ ■ ENG · Backend & … 14│                                                      │ Cycle     Cycle 14 — Offline Engine   │
-│ ■ DES · Design Syst… 6│                                                      │ Project   Offline SQLite Sync         │
-│─ PROJECTS ────────────│                                                      │ Labels    #security  #bug             │
-│ ◆ Offline SQLite S… 10│                                                      │ Estimate  2 pts                       │
-│ ◆ Kanban Board & Dr… 6│                                                      │ ───────────────────────────────────── │
-│ ◆ AI Agent MCP Suite 4│                                                      │ Problem                               │
+│─ VIEWS ───────────────│ Inbox (5)  3 unread                                  │ ● ENG-1  [ENG]                       ││
+│┃▤ Inbox              3│▸● ENG-1    Enforce raw Authorizatio…  Assigned to you│ Enforce raw Authorization header for ││
+│ ◎ My Issues          5│ ● ENG-2    Implement Relay cursor incre…  New comment│ lin_api_ personal keys               ││
+│ ◈ Triage             2│ ● DES-4    Wire Ctrl+K command palette with…  Mention│ ─────────────────────────────────────││
+│ ⟳ Active Cycle      15│   ENG-3    Add trigram FTS5 index wi…  Status changed│ Status    Done                       ││
+│ ☰  All Issues       20│   Project  Offline SQLite Sync         Update created│ Priority  ▲ Urgent                   ││
+│─ TEAMS ───────────────│                                                      │ Assignee  Alex Kim                   ││
+│ ■ ENG · Backend & … 14│                                                      │ Cycle     Cycle 14 — Offline Engine  ││
+│ ■ DES · Design Syst… 6│                                                      │ Project   Offline SQLite Sync        ││
+│─ PROJECTS ────────────│                                                      │ Labels    #security  #bug            ││
+│ ◆ Offline SQLite S… 10│                                                      │ Estimate  2 pts                      ││
+│ ◆ Kanban Board & Dr… 6│                                                      │ Reactions :tada: 1                   ││
+│ ◆ AI Agent MCP Suite 4│                                                      │ ─────────────────────────────────────││
+│                       │                                                      │ Problem                              ││
+│                       │                                                      │                                      ││
+│                       │                                                      │ Linear rejects Bearer lin_api_...    ││
+│                       │                                                      │ with HTTP 401.                       ││
+│                       │                                                      │                                      ││
+│                       │                                                      │ Fix                                  ││
+│                       │                                                      │                                      ││
+│                       │                                                      │ Send raw key for lin_api_ and Bearer ││
+│                       │                                                      │ <token> for OAuth 2.0.               ││
+│                       │                                                      │                                      ││
+│                       │                                                      │ Relations (1)                        ││
+│                       │                                                      │  Blocks ENG-2 Implement Relay cursor…││
+│                       │                                                      │                                      ││
+│                       │                                                      │ Attachments (2)  [A: open]           ││
+│                       │                                                      │  ↗ #42 Send raw lin_api_ keys withou…││
+│                       │                                                      │  ↗ Linear API authentication         ││
 │                       │                                                      │                                       │
-│                       │                                                      │ Linear rejects Bearer lin_api_...     │
-│                       │                                                      │ with HTTP 401.                        │
-│                       │                                                      │                                       │
-│                       │                                                      │ Fix                                   │
-│                       │                                                      │                                       │
-│                       │                                                      │ Send raw key for lin_api_ and Bearer  │
-│                       │                                                      │ <token> for OAuth 2.0.                │
-│                       │                                                      │                                       │
-│                       │                                                      │ Comments (1)  [m: add comment]        │
+│                       │                                                      │ Comments (1)  [m: add · M: more]      │
 │                       │                                                      │  Alex Kim · 2026-11-28                │
 │                       │                                                      │ Confirmed against live Linear API:    │
-│                       │                                                      │ raw lin_api_... returns 200 while     │
-│                       │                                                      │ Bearer lin_api_... fails with 401.    │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
 │ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

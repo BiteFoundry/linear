@@ -17,8 +17,9 @@ use ratatui::{layout::Rect, text::Line};
 
 use crate::{
     models::{
-        LinearComment, LinearCycle, LinearIssue, LinearLabel, LinearNotification, LinearProject,
-        LinearTeam, LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
+        IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
+        LinearCycle, LinearIssue, LinearLabel, LinearNotification, LinearProject, LinearTeam,
+        LinearUser, RateLimitSnapshot, ViewerContext, WorkflowState, WorkflowStateType,
     },
     service::{CreateIssueRequest, UpdateIssueRequest},
     ui::{
@@ -142,6 +143,16 @@ pub enum PickerKind {
     Label,
     /// Inbox snooze length; the picker's `issue_id` carries the notification id.
     Snooze,
+    /// Relation kinds to add, followed by the issue's relations to remove.
+    Relation,
+    /// The issue's attachments; choosing one opens its URL.
+    Attachment,
+    /// The issue's comments; choosing one opens [`Self::CommentAction`] for it.
+    Comment,
+    /// Reply, react, edit, or delete; each option id is `<verb>:<comment id>`.
+    CommentAction,
+    /// Emoji to react with; each option id is `<comment id, or empty for the issue>|<emoji>`.
+    Reaction,
 }
 
 /// Active input field inside the `c` Create Issue modal.
@@ -191,6 +202,18 @@ impl CreateIssueModal {
     }
 }
 
+/// What the Comment composer writes when submitted.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum CommentTarget {
+    /// A new top-level comment on the issue.
+    #[default]
+    New,
+    /// A reply in the thread of this comment id.
+    Reply(String),
+    /// A new body for this comment id.
+    Edit(String),
+}
+
 /// State for the `m` Comment composer modal.
 #[derive(Debug, Clone)]
 pub struct CommentModal {
@@ -198,12 +221,76 @@ pub struct CommentModal {
     pub identifier: String,
     pub title: String,
     pub body: String,
+    pub target: CommentTarget,
 }
 
 impl CommentModal {
     pub fn has_draft(&self) -> bool {
         !self.body.trim().is_empty()
     }
+}
+
+/// The single value a [`PromptModal`] asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptKind {
+    /// `YYYY-MM-DD`, or empty to clear the due date.
+    DueDate,
+    /// Estimate in points.
+    Estimate,
+    /// Title of a new sub-issue.
+    SubIssue,
+    /// Identifier of the issue to relate to, read from the open issue's side.
+    Relate(IssueRelationKind),
+}
+
+/// State for the one-line prompt that sets a property of an issue.
+#[derive(Debug, Clone)]
+pub struct PromptModal {
+    pub kind: PromptKind,
+    pub issue_id: String,
+    pub identifier: String,
+    pub value: String,
+}
+
+/// A read or write behind the inspector: when it lands, the issue's comments, relations,
+/// attachments, and reactions are replaced by what the cache then holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DetailRequest {
+    /// Re-read the issue from Linear.
+    Refresh,
+    Link {
+        kind: IssueRelationKind,
+        other: String,
+    },
+    Unlink {
+        relation_id: String,
+    },
+    Reply {
+        comment_id: String,
+        body: String,
+    },
+    EditComment {
+        comment_id: String,
+        body: String,
+    },
+    DeleteComment {
+        comment_id: String,
+    },
+    React {
+        comment_id: Option<String>,
+        emoji: String,
+    },
+    Unreact {
+        reaction_id: String,
+    },
+}
+
+/// Relations, attachments, and reactions of an issue, as far as the cache knows them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IssueExtras {
+    pub relations: Vec<IssueRelation>,
+    pub attachments: Vec<IssueAttachment>,
+    pub reactions: Vec<IssueReaction>,
 }
 
 /// Action triggered by an item inside the right-click [`ContextMenuState`].
@@ -230,6 +317,13 @@ pub enum OverlayState {
     },
     CreateIssue(CreateIssueModal),
     CommentComposer(CommentModal),
+    Prompt(PromptModal),
+    ConfirmDeleteComment {
+        issue_id: String,
+        comment_id: String,
+        spec: ConfirmSpec,
+        layout: ConfirmModalLayout,
+    },
     ConfirmArchive {
         issue_id: String,
         identifier: String,
@@ -324,6 +418,10 @@ pub enum UiEffect {
     SubmitApiKeyLogin(String),
     StartBrowserLogin,
     InboxWrite(InboxWrite),
+    Detail {
+        issue_id: String,
+        request: DetailRequest,
+    },
 }
 
 /// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
@@ -333,10 +431,25 @@ pub struct DetailCacheKey {
     pub updated_at: String,
     pub comment_count: usize,
     pub sub_issue_count: usize,
+    /// Relations, attachments, and reactions.
+    pub extras_count: (usize, usize, usize),
     pub width: u16,
     pub theme_id: String,
     pub ascii_icons: bool,
 }
+
+/// Part of the inspector a line belongs to, so clicks on list rows can be told apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailSegment {
+    Text,
+    /// A blank line and a heading, then one line per sub-issue.
+    SubIssues,
+    /// A blank line and a heading, then one line per attachment.
+    Attachments,
+}
+
+/// Rendered inspector lines, grouped by [`DetailSegment`].
+pub type DetailStream = SegmentedLineStream<Line<'static>, DetailSegment>;
 
 /// Computed Kanban column grouping workflow states cleanly across teams.
 #[derive(Debug, Clone)]
@@ -367,6 +480,7 @@ pub struct TuiState {
     pub users: Vec<LinearUser>,
     pub issues: Vec<LinearIssue>,
     pub comments_by_issue: HashMap<String, Vec<LinearComment>>,
+    pub extras_by_issue: HashMap<String, IssueExtras>,
     /// Inbox notifications that are not snoozed, newest first.
     pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
@@ -396,7 +510,7 @@ pub struct TuiState {
     pub theme_catalog: ThemeCatalog,
     pub icons: IconSet,
     pub no_color: bool,
-    pub detail_cache: FrameLruCache<DetailCacheKey, SegmentedLineStream<Line<'static>, ()>>,
+    pub detail_cache: FrameLruCache<DetailCacheKey, DetailStream>,
 
     // Feedback, timers, and lifecycle
     pub toasts: ToastQueue,

@@ -24,7 +24,7 @@ expression: buffer_to_text(&buf)
 │                       │  #perf            │  #design          │                   │                   │ Sub-issues (1)                   │
 │                       ││ ▪ DES-6        ST│                   │                   │                   │  ○ ENG-8 Expose local HTTP…      │
 │                       ││ Capture 12       │                   │                   │                   │                                  │
-│                       ││ deterministic    │                   │                   │                   │ Comments (0)  [m: add comment]   │
+│                       ││ deterministic    │                   │                   │                   │ Comments (0)  [m: add · M: more] │
 │                       │  #design          │                   │                   │                   │   No comments yet.               │
 │                       │                   │                   │                   │                   │                                  │
 │                       │                   │                   │                   │                   │                                  │

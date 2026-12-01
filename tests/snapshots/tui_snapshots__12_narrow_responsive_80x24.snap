@@ -13,16 +13,16 @@ expression: buffer_to_text(&buf)
 │ ■ ENG · Backen… 14│ ▂ ○ ENG-7  Implement 20 std…│ Assignee  Alex Kim        ││
 │ ■ DES · Design … 6│ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 — Offli││
 │─ PROJECTS ────────│ ▪ ● ENG-9  Support corporat…│ Project   Offline SQLite S││
-│ ◆ Offline SQLi… 10│ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug ││
-│ ◆ Kanban Board … 6│ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts           ││
-│ ◆ AI Agent MCP … 4│ ▪ ● ENG-12 Case-insensitive…│ ──────────────────────────││
-│                   │ ▫ ◌ ENG-13 Benchmark 10k-is…│ Problem                    │
-│                   │ ▫ ◌ ENG-14 Add GitHub Relea…│                            │
-│                   │ ▂ ◐ DES-1  Design 3-pane Li…│ Linear rejects Bearer      │
-│                   │ ▲ ○ DES-2  Optimistic drag-…│ lin_api_... with HTTP 401. │
-│                   │ ▪ ◐ DES-3  Create `linear-d…│                            │
-│                   │ ▂ ○ DES-4  Wire Ctrl+K comm…│ Fix                        │
-│                   │ ▂ ◈ DES-5  Zero-CPU idle lo…│                            │
-│                   │ ▪ ◌ DES-6  Capture 12 deter…│ Send raw key for lin_api_  │
+│ ◆ Offline SQLi… 10│ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug  │
+│ ◆ Kanban Board … 6│ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts            │
+│ ◆ AI Agent MCP … 4│ ▪ ● ENG-12 Case-insensitive…│ Reactions :tada: 1         │
+│                   │ ▫ ◌ ENG-13 Benchmark 10k-is…│ ────────────────────────── │
+│                   │ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
+│                   │ ▂ ◐ DES-1  Design 3-pane Li…│                            │
+│                   │ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
+│                   │ ▪ ◐ DES-3  Create `linear-d…│ lin_api_... with HTTP 401. │
+│                   │ ▂ ○ DES-4  Wire Ctrl+K comm…│                            │
+│                   │ ▂ ◈ DES-5  Zero-CPU idle lo…│ Fix                        │
+│                   │ ▪ ◌ DES-6  Capture 12 deter…│                            │
 │ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────╯

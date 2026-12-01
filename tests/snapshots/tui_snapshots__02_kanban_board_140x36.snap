@@ -19,7 +19,7 @@ expression: buffer_to_text(&buf)
 │                       ││ Releases SHA-256 ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ timeout if first: 250 includes   │
 │                       │  #infra           │  #design          │  #design          │  #design          │ deeply nested comments.          │
 │                       ││ ▂ DES-5          ││ ▂ DES-4        ST│                   │                   │                                  │
-│                       ││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add comment]   │
+│                       ││ Zero-CPU idle    ││ Wire Ctrl+K      │                   │                   │ Comments (0)  [m: add · M: more] │
 │                       ││ loop verification││ command palette  │                   │                   │   No comments yet.               │
 │                       │  #perf            │  #design          │                   │                   │                                  │
 │                       ││ ▪ DES-6        ST│                   │                   │                   │                                  │

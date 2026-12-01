@@ -1,0 +1,48 @@
+---
+source: tests/tui_views/issue_detail.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│ ◐ ENG-2  [ENG]                                                                                   │
+│ Implement Relay cursor incremental delta sync via updatedAt                                      │
+│ ────────────────────────────────────────────────────────                                         │
+│ Status    In Progress                                                                            │
+│ Priority  ▲ Urgent                                                                               │
+│ Assignee  Alex Kim                                                                               │
+│ Cycle     Cycle 14 — Offline Engine                                                              │
+│ Project   Offline SQLite Sync                                                                    │
+│ Labels    #feature  #perf                                                                        │
+│ Estimate  5 pts                                                                                  │
+│ Due       2026-12-24                                                                             │
+│ ────────────────────────────────────────────────────────                                         │
+│ Track issues_updated_at in sync_cursors so background sync only pulls changed issues and         │
+│ preserves API quota.                                                                             │
+│                                                                                                  │
+│ Sub-issues (2)                                                                                   │
+│  ◐ ENG-3 Add trigram FTS5 index with Korean CJK LIKE fallback                                    │
+│  ● ENG-4 Parse X-RateLimit-Requests and Complexity headers on every response                     │
+│                                                                                                  │
+│ Relations (2)                                                                                    │
+│  Blocked by ENG-1 Enforce raw Authorization header for lin_api_ personal keys                    │
+│  Related to ENG-3 Add trigram FTS5 index with Korean CJK LIKE fallback                           │
+│                                                                                                  │
+│ Comments (3)  [m: add · M: more]                                                                 │
+│  Jordan Lee · 2026-11-29                                                                         │
+│ Relay endCursor pagination now caps at 100 issues per page and commits transactionally.          │
+│                                                                                                  │
+│  ↳ Minji Park · 2026-11-29 (edited)                                                              │
+│    Agreed. Shipping it with the next sync build.                                                 │
+│    :rocket: 1                                                                                    │
+│                                                                                                  │
+│  Alex Kim · 2026-11-30                                                                           │
+│ Verified watermark advances strictly monotonically on updatedAt.                                 │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│ ZOOM:Detail · API 2500/2500 · Id… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

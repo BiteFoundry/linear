@@ -17,7 +17,7 @@ expression: buffer_to_text(&buf)
 │ ◆ Kanban Board & Dr… 6│                                                      │ workspaces hits 30s timeout if first: │
 │ ◆ AI Agent MCP Suite 4│                                                      │ 250 includes deeply nested comments.  │
 │                       │                                                      │                                       │
-│                       │                                                      │ Comments (0)  [m: add comment]        │
+│                       │                                                      │ Comments (0)  [m: add · M: more]      │
 │                       │                                                      │   No comments yet.                    │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │

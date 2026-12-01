@@ -5,7 +5,7 @@ use bitefoundry_tui_chrome::{ListModalItem, ListModalState};
 
 use crate::{
     models::LinearNotification,
-    ui::state::{FocusPane, InboxWrite, NavItem, OverlayState, PickerKind, TuiState, UiEffect},
+    ui::state::{InboxWrite, NavItem, OverlayState, PickerKind, TuiState, UiEffect},
 };
 
 /// Snooze lengths offered by the picker: label and hours.
@@ -107,7 +107,7 @@ impl TuiState {
         if target.is_unread() {
             self.mark_notification_read(&target.id, true);
         }
-        self.focus = FocusPane::Detail;
+        self.open_selected_issue();
     }
 
     /// Opens the picker that asks how long to snooze the selected notification.

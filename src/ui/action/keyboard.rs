@@ -275,14 +275,6 @@ fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
             state.focus = state.focus.prev();
             true
         }
-        KeyCode::Char('1') => {
-            execute_action_id(state, LinearActionId::ViewList);
-            true
-        }
-        KeyCode::Char('2') => {
-            execute_action_id(state, LinearActionId::ViewBoard);
-            true
-        }
         KeyCode::Char('j') | KeyCode::Down => {
             move_vertical(state, 1);
             true
@@ -309,16 +301,8 @@ fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
             if state.focus == FocusPane::Nav {
                 state.focus = FocusPane::Main;
             } else if state.focus == FocusPane::Main {
-                state.focus = FocusPane::Detail;
+                state.open_selected_issue();
             }
-            true
-        }
-        KeyCode::Char('J') => {
-            execute_action_id(state, LinearActionId::PreviewScrollDown);
-            true
-        }
-        KeyCode::Char('K') => {
-            execute_action_id(state, LinearActionId::PreviewScrollUp);
             true
         }
         KeyCode::Char('G') => {
@@ -333,80 +317,56 @@ fn handle_plain_key(state: &mut TuiState, code: KeyCode) -> bool {
             state.leader = Some(LeaderState::new('y', Instant::now()));
             true
         }
-        KeyCode::Char('c') => {
-            execute_action_id(state, LinearActionId::CreateIssue);
-            true
-        }
-        KeyCode::Char('s') => {
-            execute_action_id(state, LinearActionId::OpenStatusPicker);
-            true
-        }
-        KeyCode::Char('p') => {
-            execute_action_id(state, LinearActionId::OpenPriorityPicker);
-            true
-        }
-        KeyCode::Char('a') => {
-            execute_action_id(state, LinearActionId::OpenAssigneePicker);
-            true
-        }
-        KeyCode::Char('C') => {
-            execute_action_id(state, LinearActionId::OpenCyclePicker);
-            true
-        }
-        KeyCode::Char('P') => {
-            execute_action_id(state, LinearActionId::OpenProjectPicker);
-            true
-        }
-        KeyCode::Char('m') => {
-            execute_action_id(state, LinearActionId::OpenCommentComposer);
-            true
-        }
-        KeyCode::Char('x') | KeyCode::Delete => {
+        KeyCode::Delete => {
             execute_action_id(state, LinearActionId::ArchiveIssue);
             true
         }
-        KeyCode::Char('e') => {
-            execute_action_id(state, LinearActionId::EditExternal);
-            true
-        }
-        KeyCode::Char('H') => {
-            execute_action_id(state, LinearActionId::OpenHtmlPreview);
-            true
-        }
-        KeyCode::Char('v') => {
-            execute_action_id(state, LinearActionId::OpenImagePreview);
-            true
-        }
-        KeyCode::Char('r') => {
-            execute_action_id(state, LinearActionId::SyncWorkspace);
-            true
-        }
-        KeyCode::Char('z') => {
-            execute_action_id(state, LinearActionId::ToggleZoom);
-            true
-        }
-        KeyCode::Char('t') => {
-            execute_action_id(state, LinearActionId::OpenThemePicker);
-            true
-        }
-        KeyCode::Char('/') => {
-            execute_action_id(state, LinearActionId::Search);
-            true
-        }
-        KeyCode::Char('0') => {
-            execute_action_id(state, LinearActionId::ResetPaneWidths);
-            true
-        }
-        KeyCode::Char('?') => {
-            execute_action_id(state, LinearActionId::OpenHelp);
-            true
-        }
-        KeyCode::Char('q') => {
-            execute_action_id(state, LinearActionId::Quit);
-            true
-        }
+        KeyCode::Char(key) => match action_for_key(key) {
+            Some(action) => {
+                execute_action_id(state, action);
+                true
+            }
+            None => false,
+        },
         _ => false,
     }
+}
+
+/// Single keys bound straight to one registry action.
+fn action_for_key(key: char) -> Option<LinearActionId> {
+    use LinearActionId as Id;
+    Some(match key {
+        '1' => Id::ViewList,
+        '2' => Id::ViewBoard,
+        'J' => Id::PreviewScrollDown,
+        'K' => Id::PreviewScrollUp,
+        'c' => Id::CreateIssue,
+        's' => Id::OpenStatusPicker,
+        'p' => Id::OpenPriorityPicker,
+        'a' => Id::OpenAssigneePicker,
+        'C' => Id::OpenCyclePicker,
+        'P' => Id::OpenProjectPicker,
+        'm' => Id::OpenCommentComposer,
+        'M' => Id::OpenCommentActions,
+        'S' => Id::CreateSubIssue,
+        'R' => Id::OpenRelationPicker,
+        'D' => Id::SetDueDate,
+        'E' => Id::SetEstimate,
+        'A' => Id::OpenAttachments,
+        '+' => Id::ReactToIssue,
+        'x' => Id::ArchiveIssue,
+        'e' => Id::EditExternal,
+        'H' => Id::OpenHtmlPreview,
+        'v' => Id::OpenImagePreview,
+        'r' => Id::SyncWorkspace,
+        'z' => Id::ToggleZoom,
+        't' => Id::OpenThemePicker,
+        '/' => Id::Search,
+        '0' => Id::ResetPaneWidths,
+        '?' => Id::OpenHelp,
+        'q' => Id::Quit,
+        _ => return None,
+    })
 }
 
 fn move_vertical(state: &mut TuiState, delta: isize) {

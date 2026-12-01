@@ -16,8 +16,8 @@ use crate::{
     ui::{
         action::{copy_text_with_toast, execute_action_id},
         state::{
-            CommentModal, ContextAction, CreateField, CreateIssueModal, OverlayState, PickerKind,
-            TuiState, UiEffect,
+            CommentModal, CommentTarget, ContextAction, CreateField, CreateIssueModal,
+            DetailRequest, OverlayState, PickerKind, PromptModal, TuiState, UiEffect,
         },
         theme::LinearPalette,
     },
@@ -46,6 +46,10 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
         }
         OverlayState::CommentComposer(modal) => {
             modal.body.push_str(text);
+            true
+        }
+        OverlayState::Prompt(modal) => {
+            modal.value.push_str(single.trim());
             true
         }
         OverlayState::None if !state.authenticated && !state.demo_mode => {
@@ -123,6 +127,22 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
         OverlayState::CommentComposer(modal) => {
             reopen = handle_comment_key(state, modal, key);
         }
+        OverlayState::Prompt(modal) => {
+            reopen = handle_prompt_key(state, modal, key);
+        }
+        OverlayState::ConfirmDeleteComment {
+            issue_id,
+            comment_id,
+            spec,
+            ..
+        } => match spec.handle_key(key) {
+            ConfirmOutcome::Confirmed => {
+                reopen = false;
+                state.delete_comment_confirmed(issue_id, comment_id);
+            }
+            ConfirmOutcome::Cancelled => reopen = false,
+            ConfirmOutcome::Ignored => {}
+        },
         OverlayState::ConfirmArchive {
             issue_id,
             identifier,
@@ -340,6 +360,11 @@ fn apply_picker_selection(state: &mut TuiState, kind: PickerKind, issue_id: &str
                 state.snooze_notification(issue_id, hours);
             }
         }
+        PickerKind::Relation
+        | PickerKind::Attachment
+        | PickerKind::Comment
+        | PickerKind::CommentAction
+        | PickerKind::Reaction => state.apply_detail_picker(kind, issue_id, option_id),
     }
 }
 
@@ -471,11 +496,23 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
             state.toast_warn("Comment body cannot be empty");
             return true;
         }
-        state.push_effect(UiEffect::AddComment {
-            issue_id: modal.issue_id.clone(),
-            identifier: modal.identifier.clone(),
-            body,
-        });
+        let issue_id = modal.issue_id.clone();
+        let effect = match modal.target.clone() {
+            CommentTarget::New => UiEffect::AddComment {
+                issue_id,
+                identifier: modal.identifier.clone(),
+                body,
+            },
+            CommentTarget::Reply(comment_id) => UiEffect::Detail {
+                issue_id,
+                request: DetailRequest::Reply { comment_id, body },
+            },
+            CommentTarget::Edit(comment_id) => UiEffect::Detail {
+                issue_id,
+                request: DetailRequest::EditComment { comment_id, body },
+            },
+        };
+        state.push_effect(effect);
         state.toast_info(format!("Posting comment on {}…", modal.identifier));
         return false;
     }
@@ -487,6 +524,26 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
         _ => {
             if let Some(ch) = printable_text_char(key) {
                 modal.body.push(ch);
+            }
+        }
+    }
+    true
+}
+
+/// Keys of the one-line property prompt. Returns `false` once it should close.
+fn handle_prompt_key(state: &mut TuiState, modal: &mut PromptModal, key: KeyEvent) -> bool {
+    if key.modifiers.contains(KeyModifiers::CONTROL) {
+        return !matches!(key.code, KeyCode::Char('c' | 'C'));
+    }
+    match key.code {
+        KeyCode::Esc => return false,
+        KeyCode::Enter => return !state.submit_prompt(modal),
+        KeyCode::Backspace => {
+            modal.value.pop();
+        }
+        _ => {
+            if let Some(ch) = printable_text_char(key) {
+                modal.value.push(ch);
             }
         }
     }
