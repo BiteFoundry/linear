@@ -11,8 +11,10 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use crate::ui::{
     action::{execute_action_id, overlays::handle_overlay_key},
     registry::{LinearActionId, LINEAR_ACTIONS},
-    state::{FocusPane, TuiState, ViewMode},
+    state::{FocusPane, TuiState, UiEffect, ViewMode},
 };
+
+const LINEAR_API_SETTINGS_URL: &str = "https://linear.app/settings/api";
 
 /// Processes one terminal [`KeyEvent`] and returns `true` when the UI should repaint.
 pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
@@ -87,28 +89,64 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
 
 fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     let key = normalize_ime_key(raw_key);
-    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
-    {
-        state.should_quit = true;
-        return true;
+    if key.modifiers.contains(KeyModifiers::CONTROL) {
+        return match key.code {
+            KeyCode::Char('c' | 'C') => {
+                state.should_quit = true;
+                true
+            }
+            KeyCode::Char('o' | 'O') => {
+                state.push_effect(UiEffect::OpenUrl(LINEAR_API_SETTINGS_URL.to_string()));
+                true
+            }
+            KeyCode::Char('t' | 'T') => {
+                state.open_theme_picker();
+                true
+            }
+            KeyCode::Char('u' | 'U') if !state.onboarding_submitting => {
+                state.onboarding_api_key.clear();
+                state.onboarding_error = None;
+                true
+            }
+            _ => false,
+        };
+    }
+    if key.modifiers.contains(KeyModifiers::ALT) {
+        return false;
     }
     match key.code {
-        KeyCode::Char('q') | KeyCode::Esc => {
+        KeyCode::Esc => {
             state.should_quit = true;
             true
         }
-        KeyCode::Char('d' | 'D') | KeyCode::Enter => {
-            state.load_demo_workspace();
-            state.toast_info("Launched 20-issue offline demo workspace");
+        KeyCode::Enter => {
+            state.submit_onboarding_api_key();
             true
         }
-        KeyCode::Char('t') => {
-            state.open_theme_picker();
+        KeyCode::Backspace if !state.onboarding_submitting => {
+            state.onboarding_api_key.pop();
+            state.onboarding_error = None;
             true
         }
-        KeyCode::Char('?') => {
+        KeyCode::Char('q')
+            if state.onboarding_api_key.is_empty() && !state.onboarding_submitting =>
+        {
+            state.should_quit = true;
+            true
+        }
+        KeyCode::Char('?')
+            if state.onboarding_api_key.is_empty() && !state.onboarding_submitting =>
+        {
             execute_action_id(state, LinearActionId::OpenHelp);
             true
+        }
+        _ if !state.onboarding_submitting => {
+            if let Some(ch) = printable_text_char(raw_key) {
+                state.onboarding_api_key.push(ch);
+                state.onboarding_error = None;
+                return true;
+            }
+            false
         }
         _ => false,
     }

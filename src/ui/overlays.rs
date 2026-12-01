@@ -20,14 +20,14 @@ use crate::ui::{
     state::{OverlayState, TuiState},
 };
 
-/// Calm frameless onboarding screen shown when launched unauthenticated (0.0% idle CPU).
+/// Calm frameless onboarding sign-in screen shown when launched unauthenticated (0.0% idle CPU).
 pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     if inner.width < 20 || inner.height < 8 {
         return;
     }
-    let col_w = inner.width.saturating_sub(6).min(68);
+    let col_w = inner.width.saturating_sub(6).min(76);
     let x = inner.x + inner.width.saturating_sub(col_w) / 2;
-    let y = inner.y + inner.height.saturating_sub(14) / 2;
+    let y = inner.y + inner.height.saturating_sub(16) / 2;
     let buf = frame.buffer_mut();
     let p = &state.palette;
     let w = usize::from(col_w);
@@ -40,37 +40,107 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
         }
     };
 
-    put(buf, &mut row, "Linear — 60fps Terminal Client", p.accent());
+    put(buf, &mut row, "Sign in to Linear", p.accent());
     put(buf, &mut row, &"━".repeat(w.min(36)), p.rule_focused());
     row = row.saturating_add(1);
     put(
         buf,
         &mut row,
-        "Not signed in yet. Try the built-in 20-issue offline demo or sign in:",
+        "Paste your Linear Personal API Key (lin_api_...) to connect your workspace.",
         p.body(),
     );
     row = row.saturating_add(1);
 
+    // Masked Personal API Key input field (never renders raw secret characters)
     if row < inner.bottom() {
-        let label = "[ Launch Offline Demo (d) ]";
-        let bw = u16::try_from(label.width()).unwrap_or(0).min(col_w);
-        let btn_rect = Rect::new(x, row, bw, 1);
-        let style = if state.hover.is_hovered(btn_rect) {
+        let field_bg = p.code_bg();
+        buf.set_stringn(x, row, " ".repeat(w), w, field_bg);
+        let prompt_prefix = " > ";
+        buf.set_stringn(x, row, prompt_prefix, 3, p.accent());
+        let val_x = x.saturating_add(3);
+        let val_w = w.saturating_sub(4);
+        let (display_val, is_placeholder) = format_masked_api_key(
+            &state.onboarding_api_key,
+            state.onboarding_submitting,
+            val_w,
+        );
+        let val_style = if is_placeholder {
+            p.muted()
+        } else {
+            p.primary_bold()
+        };
+        buf.set_stringn(
+            val_x,
+            row,
+            truncate_width(&display_val, val_w),
+            val_w,
+            val_style,
+        );
+        row = row.saturating_add(1);
+    }
+
+    // Inline verification / error status line
+    if state.onboarding_submitting {
+        put(buf, &mut row, "Verifying API key...", p.accent());
+    } else if let Some(ref err) = state.onboarding_error {
+        put(buf, &mut row, err, p.badge_err());
+    } else {
+        row = row.saturating_add(1);
+    }
+    row = row.saturating_add(1);
+
+    // Primary Sign In & Open API Key Settings clickable buttons
+    if row < inner.bottom() {
+        let sign_in_lbl = "[ Sign In (Enter) ]";
+        let sign_in_w = u16::try_from(sign_in_lbl.width()).unwrap_or(0).min(col_w);
+        let sign_in_rect = Rect::new(x, row, sign_in_w, 1);
+        let sign_in_style = if state.onboarding_submitting {
+            p.muted()
+        } else if state.hover.is_hovered(sign_in_rect) {
             p.selected()
         } else {
             p.accent()
         };
-        buf.set_stringn(x, row, label, usize::from(bw), style);
+        buf.set_stringn(x, row, sign_in_lbl, usize::from(sign_in_w), sign_in_style);
         state
             .hitmap
-            .push(btn_rect, HitTarget::Button(ButtonId::LaunchDemo));
+            .push(sign_in_rect, HitTarget::Button(ButtonId::SubmitSignIn));
+
+        let settings_lbl = "[ Open linear.app/settings/api (^O) ]";
+        let settings_w = u16::try_from(settings_lbl.width()).unwrap_or(0).min(col_w);
+        let gap = 2u16;
+        let (sx, sy) = if sign_in_w.saturating_add(gap).saturating_add(settings_w) <= col_w {
+            (x.saturating_add(sign_in_w).saturating_add(gap), row)
+        } else {
+            row = row.saturating_add(1);
+            (x, row)
+        };
+        if sy < inner.bottom() {
+            let settings_rect = Rect::new(sx, sy, settings_w, 1);
+            let settings_style = if state.hover.is_hovered(settings_rect) {
+                p.selected()
+            } else {
+                p.link()
+            };
+            buf.set_stringn(
+                sx,
+                sy,
+                settings_lbl,
+                usize::from(settings_w),
+                settings_style,
+            );
+            state.hitmap.push(
+                settings_rect,
+                HitTarget::Button(ButtonId::OpenApiKeySettings),
+            );
+        }
         row = row.saturating_add(2);
     }
 
     put(
         buf,
         &mut row,
-        "10-Second Personal API Key:",
+        "Or authenticate from your shell:",
         p.primary_bold(),
     );
     put(
@@ -79,8 +149,12 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
         "  linear login --api-key lin_api_...",
         p.body(),
     );
-    row = row.saturating_add(1);
-    put(buf, &mut row, "Environment / CI Token:", p.primary_bold());
+    put(
+        buf,
+        &mut row,
+        "  linear login --oauth --client-id <CLIENT_ID>",
+        p.body(),
+    );
     put(
         buf,
         &mut row,
@@ -91,9 +165,20 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     put(
         buf,
         &mut row,
-        "Press d for Demo · t for Theme Picker · ? for Help · q to Quit",
+        "Enter Sign In · ^O Get API Key · ^T Theme · Esc Quit",
         p.muted(),
     );
+}
+
+fn format_masked_api_key(key: &str, submitting: bool, max_chars: usize) -> (String, bool) {
+    let cursor = if submitting { "" } else { "▏" };
+    if key.is_empty() {
+        return (format!("lin_api_...{cursor}"), true);
+    }
+    let count = key.chars().count();
+    let avail = max_chars.saturating_sub(if submitting { 0 } else { 1 });
+    let bullets = "•".repeat(count.min(avail));
+    (format!("{bullets}{cursor}"), false)
 }
 
 /// Renders whichever floating modal overlay is active, blocking background hit-targets.

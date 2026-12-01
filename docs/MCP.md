@@ -30,14 +30,6 @@ Pass `--read-only` to expose only the **12 read-only tools** in `tools/list` and
 linear mcp --read-only
 ```
 
-### Zero-Login Demo Mode (`--demo`)
-
-Test any MCP client completely offline against the deterministic 20-issue workspace without touching keychain or network:
-
-```sh
-linear --demo mcp
-```
-
 ### Safety & Transport Guarantees
 
 - **Bounded Stdio Framing**: Enforces an 8 MiB (`MAX_RPC_LINE_BYTES`) line cap; oversized frames receive JSON-RPC `INVALID_REQUEST` (`-32600`) and the server recovers cleanly on the next line.

@@ -257,6 +257,9 @@ fn handle_right_click(state: &mut TuiState, col: u16, row: u16) -> bool {
         state.close_overlay();
         return true;
     }
+    if !state.authenticated && !state.demo_mode {
+        return false;
+    }
     if let Some(target) = state.hitmap.hit(col, row) {
         match target {
             HitTarget::ListRow(idx) => {
@@ -421,17 +424,29 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
 
 fn handle_button_click(state: &mut TuiState, btn: ButtonId) {
     match btn {
-        ButtonId::CreateIssue => execute_action_id(state, LinearActionId::CreateIssue),
-        ButtonId::CommandPalette => execute_action_id(state, LinearActionId::CommandPalette),
+        ButtonId::SubmitSignIn => state.submit_onboarding_api_key(),
+        ButtonId::OpenApiKeySettings => {
+            state.push_effect(UiEffect::OpenUrl(
+                "https://linear.app/settings/api".to_string(),
+            ));
+        }
+        ButtonId::CreateIssue if state.authenticated || state.demo_mode => {
+            execute_action_id(state, LinearActionId::CreateIssue);
+        }
+        ButtonId::CommandPalette if state.authenticated || state.demo_mode => {
+            execute_action_id(state, LinearActionId::CommandPalette);
+        }
         ButtonId::ThemePicker => execute_action_id(state, LinearActionId::OpenThemePicker),
         ButtonId::Help => execute_action_id(state, LinearActionId::OpenHelp),
-        ButtonId::Sync => execute_action_id(state, LinearActionId::SyncWorkspace),
-        ButtonId::LaunchDemo => {
-            state.load_demo_workspace();
-            state.toast_info("Launched 20-issue offline demo workspace");
+        ButtonId::Sync if state.authenticated || state.demo_mode => {
+            execute_action_id(state, LinearActionId::SyncWorkspace);
         }
         ButtonId::Quit => state.request_quit(),
-        ButtonId::ConfirmOk | ButtonId::ConfirmCancel => {}
+        ButtonId::CreateIssue
+        | ButtonId::CommandPalette
+        | ButtonId::Sync
+        | ButtonId::ConfirmOk
+        | ButtonId::ConfirmCancel => {}
     }
 }
 

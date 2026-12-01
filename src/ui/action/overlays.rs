@@ -48,6 +48,19 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
             modal.body.push_str(text);
             true
         }
+        OverlayState::None if !state.authenticated && !state.demo_mode => {
+            if state.onboarding_submitting {
+                return false;
+            }
+            let cleaned: String = text.chars().filter(|&c| c != '\r' && c != '\n').collect();
+            let trimmed = cleaned.trim();
+            if trimmed.is_empty() {
+                return false;
+            }
+            state.onboarding_api_key.push_str(trimmed);
+            state.onboarding_error = None;
+            true
+        }
         OverlayState::None if state.search_active => {
             state.search_query.push_str(single.trim());
             state.selected_issue_idx = 0;

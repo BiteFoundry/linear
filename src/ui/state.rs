@@ -308,6 +308,7 @@ pub enum UiEffect {
     EmitOsc52(String),
     OpenUrl(String),
     ToggleMouseCapture(bool),
+    SubmitApiKeyLogin(String),
 }
 
 /// Cache key for rendered Markdown detail lines in [`FrameLruCache`].
@@ -336,6 +337,9 @@ pub struct TuiState {
     pub viewer: Option<ViewerContext>,
     pub authenticated: bool,
     pub demo_mode: bool,
+    pub onboarding_api_key: String,
+    pub onboarding_error: Option<String>,
+    pub onboarding_submitting: bool,
     pub teams: Vec<LinearTeam>,
     pub workflow_states: Vec<WorkflowState>,
     pub cycles: Vec<LinearCycle>,
@@ -409,7 +413,7 @@ impl TuiState {
     #[must_use]
     pub fn has_active_spinner(&self) -> bool {
         if !self.authenticated && !self.demo_mode {
-            return false;
+            return self.onboarding_submitting;
         }
         self.syncing || self.tasks.first_running().is_some()
     }

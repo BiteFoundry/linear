@@ -5,7 +5,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 ## Highlights
 
 - **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
-- **10-Second Onboarding & Zero-Login Demo**: Authenticate with a Linear Personal API key (`lin_api_...`), OAuth 2.0 PKCE, or external token broker — or run immediately offline with `--demo`.
+- **10-Second Sign-In (In-TUI, CLI & CI)**: Paste your Linear Personal API key (`lin_api_...`) directly inside the TUI sign-in screen, authenticate via `linear login` / OAuth 2.0 PKCE, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
 - **20 Safe MCP Tools**: Powered by `bitefoundry-mcp` (8 MiB bounded stdio framing, lazy initialization, `--read-only` mode hiding/blocking all 8 write tools, and literal `confirm: true` guard on `archive_issue`).
@@ -15,30 +15,31 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 ## Quick Start
 
 ```sh
-# Explore immediately with zero login using the built-in 20-issue demo workspace
-linear --demo issues list
-linear --demo issues get ENG-12 --print
-linear --demo search "결제 오류" --json
-
 # Sign in with a Linear Personal API key (10 seconds)
 linear login --api-key lin_api_...
 # Or pipe non-interactively in scripts/CI
 printf '%s\n' "$LINEAR_API_KEY" | linear login --api-key-stdin
 
-# Sync workspace metadata + incremental issues into local SQLite
+# Launch the interactive 60fps TUI (also supports direct in-TUI API key sign-in)
+linear
+
+# Sync workspace metadata + incremental issues and query via CLI/JSON
 linear sync
+linear issues list --json
+linear issues get ENG-12 --print
+linear search "cursor pagination" --json
 ```
 
 ## Authentication
 
-1. **External Token Broker / Environment** (CI, containers, AI agents):
+1. **In-TUI Sign-In**:
+   - Running `linear` in an interactive terminal without saved credentials opens a clean **Sign in to Linear** screen with masked API key input (`Ctrl+O` opens `https://linear.app/settings/api`).
+2. **OS Keyring (`bitefoundry-linear`)**:
+   - `linear login` (Personal API key) or `linear login --oauth --client-id <CLIENT_ID>` (OAuth 2.0 PKCE loopback flow with `LINEAR_OAUTH_CLIENT_ID`).
+   - Set `LINEAR_DISABLE_KEYRING=1` to use the atomic `0600` fallback file.
+3. **External Token Broker / Environment** (CI, containers, AI agents):
    - `LINEAR_API_KEY` (Personal API Key `lin_api_...` — sent as raw `Authorization: lin_api_...`, **never** `Bearer `, per Linear API requirements)
    - `LINEAR_ACCESS_TOKEN`, `LINEAR_TOKEN_FILE`, `LINEAR_TOKEN_REFRESH_CMD` (OAuth 2.0 tokens sent as `Authorization: Bearer <token>`)
-2. **OS Keyring (`bitefoundry-linear`)**:
-   - `linear login` (Personal API key) or `linear login --oauth` (OAuth 2.0 PKCE loopback flow with `LINEAR_OAUTH_CLIENT_ID`).
-   - Set `LINEAR_DISABLE_KEYRING=1` to use the atomic `0600` fallback file.
-3. **Zero-Login Demo (`--demo`)**:
-   - Deterministic in-memory workspace (`ENG` & `DES` teams, active Cycle 14, 3 projects, 20 realistic issues with sub-issues, comments, and labels).
 
 ## CLI Reference
 
@@ -48,7 +49,6 @@ linear sync
 | :--- | :--- |
 | `-j`, `--json` | Machine-readable JSON output (errors emit `JsonErrorEnvelope` on `stdout` + exit code `1`). |
 | `-p`, `--print` | Clean print-friendly Markdown output without interactive chrome. |
-| `--demo` | Use the offline 20-issue deterministic demo workspace (zero credentials required). |
 | `--no-color` | Disable ANSI colors in terminal output. |
 | `--no-nerd-fonts` | Force 7-bit ASCII icon fallback instead of Unicode/Nerd Font glyphs in the TUI. |
 | `--theme <THEME>` | Override TUI color theme preset (`linear-dark`, `linear-light`, or any built-in theme). |
@@ -103,8 +103,8 @@ See [docs/MCP.md](docs/MCP.md) for full tool schemas, `--read-only` policy, `con
 # Loopback bind generates a per-session 64-hex Bearer token automatically
 linear serve
 
-# Offline demo HTTP API
-linear --demo serve --port 8794
+# Bind with an explicit Bearer token
+linear serve --port 8794 --token "$LINEAR_SERVE_TOKEN"
 ```
 
 See [docs/MCP.md](docs/MCP.md) for endpoint details and [docs/design.md](docs/design.md) for architecture and security invariants.

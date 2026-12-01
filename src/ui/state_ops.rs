@@ -48,6 +48,9 @@ impl TuiState {
             viewer: None,
             authenticated: false,
             demo_mode: false,
+            onboarding_api_key: String::new(),
+            onboarding_error: None,
+            onboarding_submitting: false,
             teams: Vec::new(),
             workflow_states: Vec::new(),
             cycles: Vec::new(),
@@ -543,5 +546,21 @@ impl TuiState {
             self.detail_scroll = 0;
             self.clamp_selections();
         }
+    }
+
+    /// Validates and submits the unauthenticated onboarding API key input.
+    pub fn submit_onboarding_api_key(&mut self) {
+        if self.onboarding_submitting {
+            return;
+        }
+        let trimmed = self.onboarding_api_key.trim().to_string();
+        if trimmed.is_empty() {
+            self.onboarding_error =
+                Some("Paste your Linear Personal API Key (lin_api_...) first.".to_string());
+            return;
+        }
+        self.onboarding_submitting = true;
+        self.onboarding_error = None;
+        self.push_effect(UiEffect::SubmitApiKeyLogin(trimmed));
     }
 }
