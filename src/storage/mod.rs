@@ -3,6 +3,7 @@
 pub mod inbox;
 pub mod issue_extras;
 pub mod issues;
+pub mod projects;
 pub mod schema;
 pub mod search;
 pub mod workspace;

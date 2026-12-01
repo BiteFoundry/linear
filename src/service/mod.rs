@@ -6,6 +6,7 @@
 pub mod batch;
 pub mod inbox;
 pub mod issue_extras;
+pub mod projects;
 pub mod reads;
 pub mod resolve;
 pub mod writes;
@@ -17,6 +18,8 @@ use std::{
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+
+pub use self::projects::{CreateProjectRequest, UpdateProjectRequest};
 
 use crate::{
     auth::LinearAuthManager,

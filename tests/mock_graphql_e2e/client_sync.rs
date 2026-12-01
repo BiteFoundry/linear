@@ -134,7 +134,7 @@ async fn bootstrap_and_incremental_relay_delta_sync_into_storage() {
                     "teams": { "nodes": [{ "id": "team-eng", "key": "ENG", "name": "Engineering", "description": null, "color": "#5E6AD2" }] },
                     "workflowStates": { "nodes": [{ "id": "st-prog", "name": "In Progress", "type": "started", "color": "#F2C94C", "position": 1.0, "team": { "id": "team-eng" } }] },
                     "cycles": { "nodes": [{ "id": "cyc-14", "number": 14, "name": "Cycle 14", "startsAt": "2026-11-23T00:00:00Z", "endsAt": "2026-12-07T00:00:00Z", "progress": 0.6, "isActive": true, "team": { "id": "team-eng" } }] },
-                    "projects": { "nodes": [{ "id": "proj-1", "name": "Offline Sync", "state": "started", "progress": 0.5, "targetDate": "2026-12-15", "description": "Sync engine", "lead": { "name": "Alex", "displayName": "Alex Kim" } }] },
+                    "projects": { "nodes": [{ "id": "proj-1", "name": "Offline Sync", "status": { "name": "In Progress", "type": "started" }, "progress": 0.5, "targetDate": "2026-12-15", "description": "Sync engine", "lead": { "name": "Alex", "displayName": "Alex Kim" } }] },
                     "issueLabels": { "nodes": [{ "id": "lbl-1", "name": "perf", "color": "#F2C94C", "team": { "id": "team-eng" } }] },
                     "users": { "nodes": [{ "id": "usr-1", "name": "Alex Kim", "displayName": "Alex Kim", "email": "alex@bitefoundry.dev", "active": true }] }
                 }

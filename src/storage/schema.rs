@@ -12,6 +12,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (2, migrate_v2),
     (3, migrate_v3),
     (4, migrate_v4),
+    (5, migrate_v5),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
@@ -233,6 +234,41 @@ fn migrate_v4(tx: &Transaction<'_>) -> Result<()> {
         "#,
     )
     .context("Failed to execute Linear SQLite v4 schema migration")?;
+    Ok(())
+}
+
+fn migrate_v5(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        r#"
+        ALTER TABLE projects ADD COLUMN status_name TEXT;
+        ALTER TABLE projects ADD COLUMN health TEXT;
+        ALTER TABLE projects ADD COLUMN start_date TEXT;
+        ALTER TABLE projects ADD COLUMN url TEXT;
+
+        CREATE TABLE project_milestones (
+            id          TEXT PRIMARY KEY,
+            project_id  TEXT NOT NULL,
+            name        TEXT NOT NULL,
+            description TEXT,
+            target_date TEXT,
+            sort_order  REAL NOT NULL DEFAULT 0.0,
+            progress    REAL NOT NULL DEFAULT 0.0
+        );
+        CREATE INDEX idx_project_milestones_project ON project_milestones (project_id, sort_order);
+
+        CREATE TABLE project_updates (
+            id         TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            body       TEXT NOT NULL,
+            health     TEXT,
+            user_name  TEXT,
+            created_at TEXT NOT NULL,
+            url        TEXT
+        );
+        CREATE INDEX idx_project_updates_project ON project_updates (project_id, created_at DESC);
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v5 schema migration")?;
     Ok(())
 }
 

@@ -6,4 +6,5 @@ mod client_sync;
 mod inbox;
 mod issue_extras;
 mod issue_fields;
+mod projects;
 mod support;

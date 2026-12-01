@@ -295,7 +295,7 @@ impl LinearClient {
     }
 
     /// Runs a mutation whose payload is `{ success, <entity> }` and returns the entity.
-    async fn mutate<T: DeserializeOwned>(
+    pub(super) async fn mutate<T: DeserializeOwned>(
         &self,
         query: &str,
         variables: Value,

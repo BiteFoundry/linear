@@ -4,10 +4,10 @@
 use anyhow::{Context, Result};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 
-use super::Storage;
+use super::{projects::upsert_project_conn, Storage};
 use crate::models::{
-    LinearCycle, LinearLabel, LinearProject, LinearTeam, LinearUser, WorkflowState,
-    WorkflowStateType, WorkspaceMetadata,
+    LinearCycle, LinearLabel, LinearTeam, LinearUser, WorkflowState, WorkflowStateType,
+    WorkspaceMetadata,
 };
 
 impl Storage {
@@ -83,29 +83,8 @@ impl Storage {
             }
         }
 
-        {
-            let mut stmt = tx.prepare_cached(
-                "INSERT INTO projects (id, name, state, progress, target_date, lead_name, description)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT(id) DO UPDATE SET
-                   name = excluded.name,
-                   state = excluded.state,
-                   progress = excluded.progress,
-                   target_date = excluded.target_date,
-                   lead_name = excluded.lead_name,
-                   description = excluded.description",
-            )?;
-            for p in &meta.projects {
-                stmt.execute(params![
-                    p.id,
-                    p.name,
-                    p.state,
-                    p.progress,
-                    p.target_date,
-                    p.lead_name,
-                    p.description
-                ])?;
-            }
+        for p in &meta.projects {
+            upsert_project_conn(&tx, p)?;
         }
 
         {
@@ -213,26 +192,6 @@ impl Storage {
             }
         }
         Ok(out)
-    }
-
-    pub fn list_projects(&self) -> Result<Vec<LinearProject>> {
-        let conn = self.pool.read_conn()?;
-        let mut stmt = conn.prepare_cached(
-            "SELECT id, name, state, progress, target_date, lead_name, description
-             FROM projects ORDER BY name ASC",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok(LinearProject {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                state: row.get(2)?,
-                progress: row.get(3)?,
-                target_date: row.get(4)?,
-                lead_name: row.get(5)?,
-                description: row.get(6)?,
-            })
-        })?;
-        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
     pub fn list_labels(&self, team_id: Option<&str>) -> Result<Vec<LinearLabel>> {

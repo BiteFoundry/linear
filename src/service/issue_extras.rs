@@ -268,7 +268,7 @@ pub(super) fn demo_comment(
     }
 }
 
-fn demo_id(prefix: &str, seq: &AtomicU64) -> String {
+pub(super) fn demo_id(prefix: &str, seq: &AtomicU64) -> String {
     format!("{prefix}-demo-{}", seq.fetch_add(1, Ordering::Relaxed))
 }
 
