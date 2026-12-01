@@ -1,0 +1,434 @@
+//! Inspector power features: property prompts, relations, attachments, comment threads,
+//! and reactions (Wave L2-2c).
+
+use ratatui::crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+
+use linear_cli::{
+    models::{IssueReaction, IssueRelationKind, LinearComment},
+    tui::effects::{apply_async_result, AsyncResult},
+    ui::{
+        action::handle_mouse_event,
+        hitmap::HitTarget,
+        state::{
+            CommentTarget, DetailRequest, OverlayState, PickerKind, PromptKind, TuiState, UiEffect,
+        },
+    },
+};
+
+use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+
+/// Demo state with `identifier` selected in All Issues.
+fn state_on(identifier: &str) -> TuiState {
+    let mut state = demo_state();
+    let idx = state
+        .visible_issues()
+        .iter()
+        .position(|i| i.identifier == identifier)
+        .expect("demo issue");
+    state.selected_issue_idx = idx;
+    state
+}
+
+fn detail_requests(state: &mut TuiState) -> Vec<(String, DetailRequest)> {
+    state
+        .take_effects()
+        .into_iter()
+        .filter_map(|effect| match effect {
+            UiEffect::Detail { issue_id, request } => Some((issue_id, request)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn picker_kind(state: &TuiState) -> Option<PickerKind> {
+    match &state.overlay {
+        OverlayState::ListPicker { kind, .. } => Some(*kind),
+        _ => None,
+    }
+}
+
+fn picker_rows(state: &TuiState) -> usize {
+    match &state.overlay {
+        OverlayState::ListPicker { state, .. } => state.items.len(),
+        _ => 0,
+    }
+}
+
+fn click(state: &mut TuiState, target: HitTarget) {
+    let row = state
+        .hitmap
+        .find_rect(|t| *t == target)
+        .expect("clickable inspector row");
+    let event = MouseEvent {
+        kind: MouseEventKind::Down(MouseButton::Left),
+        column: row.x + 4,
+        row: row.y,
+        modifiers: KeyModifiers::NONE,
+    };
+    let _ = handle_mouse_event(state, event, None);
+}
+
+#[test]
+fn snapshot_issue_detail_sections_100x44() {
+    let mut state = state_on("ENG-2");
+    type_keys(&mut state, "D2026-12-24");
+    press(&mut state, KeyCode::Enter);
+    state
+        .comments_by_issue
+        .get_mut("iss-eng-2")
+        .expect("ENG-2 comments")
+        .push(LinearComment {
+            id: "cmt-reply".into(),
+            issue_id: "iss-eng-2".into(),
+            body: "Agreed. Shipping it with the next sync build.".into(),
+            user_id: Some("usr-minji".into()),
+            user_name: Some("Minji Park".into()),
+            created_at: "2026-11-29T11:00:00Z".into(),
+            updated_at: "2026-11-29T11:30:00Z".into(),
+            parent_id: Some("cmt-2".into()),
+            edited_at: Some("2026-11-29T11:30:00Z".into()),
+        });
+    state
+        .extras_by_issue
+        .get_mut("iss-eng-2")
+        .expect("ENG-2 extras")
+        .reactions
+        .push(IssueReaction {
+            id: "rxn-reply".into(),
+            issue_id: "iss-eng-2".into(),
+            comment_id: Some("cmt-reply".into()),
+            emoji: "rocket".into(),
+            user_id: Some("usr-alex".into()),
+            user_name: Some("Alex Kim".into()),
+        });
+    state.detail_cache.clear();
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "z");
+    state.toasts.clear();
+    let buf = draw(&mut state, 100, 44);
+    insta::assert_snapshot!("issue_detail_sections_100x44", buffer_to_text(&buf));
+}
+
+#[test]
+fn snapshot_due_date_prompt_80x24() {
+    let mut state = state_on("ENG-1");
+    type_keys(&mut state, "D2026-12");
+    let buf = draw(&mut state, 80, 24);
+    insta::assert_snapshot!("due_date_prompt_80x24", buffer_to_text(&buf));
+    assert!(!state.has_active_spinner());
+}
+
+#[test]
+fn prompts_set_due_date_and_estimate_and_create_a_sub_issue() {
+    let mut state = state_on("ENG-1");
+
+    // A malformed date keeps the prompt open; a valid one is applied at once.
+    type_keys(&mut state, "D2026-13-40");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(state.overlay, OverlayState::Prompt(_)));
+    for _ in 0..5 {
+        press(&mut state, KeyCode::Backspace);
+    }
+    type_keys(&mut state, "12-24");
+    press(&mut state, KeyCode::Enter);
+    assert!(!state.overlay.is_open());
+    let issue = state.selected_issue().expect("selected issue");
+    assert_eq!(issue.due_date.as_deref(), Some("2026-12-24"));
+
+    // The estimate prompt starts from the current value.
+    type_keys(&mut state, "E");
+    let OverlayState::Prompt(prompt) = &state.overlay else {
+        panic!("estimate prompt");
+    };
+    assert_eq!(
+        (prompt.kind, prompt.value.as_str()),
+        (PromptKind::Estimate, "2")
+    );
+    press(&mut state, KeyCode::Backspace);
+    type_keys(&mut state, "5");
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(state.selected_issue().expect("issue").estimate, Some(5.0));
+
+    // An empty due date clears it.
+    type_keys(&mut state, "D");
+    for _ in 0..10 {
+        press(&mut state, KeyCode::Backspace);
+    }
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(state.selected_issue().expect("issue").due_date, None);
+
+    type_keys(&mut state, "SWrite the migration test");
+    press(&mut state, KeyCode::Enter);
+
+    let effects = state.take_effects();
+    let patches: Vec<_> = effects
+        .iter()
+        .filter_map(|effect| match effect {
+            UiEffect::UpdateIssue { patch, .. } => {
+                Some((patch.due_date.as_deref(), patch.estimate))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        patches,
+        [
+            (Some("2026-12-24"), None),
+            (None, Some(5.0)),
+            (Some(""), None)
+        ]
+    );
+    let created = effects.iter().find_map(|effect| match effect {
+        UiEffect::CreateIssue(req) => Some(req),
+        _ => None,
+    });
+    let created = created.expect("sub-issue request");
+    assert_eq!(created.title, "Write the migration test");
+    assert_eq!(created.team, "ENG");
+    assert_eq!(created.parent.as_deref(), Some("iss-eng-1"));
+}
+
+#[test]
+fn relation_picker_links_by_identifier_and_unlinks() {
+    let mut state = state_on("ENG-1");
+
+    type_keys(&mut state, "Rj");
+    assert_eq!(picker_kind(&state), Some(PickerKind::Relation));
+    assert_eq!(
+        picker_rows(&state),
+        5,
+        "four kinds and the existing relation"
+    );
+    press(&mut state, KeyCode::Enter);
+    type_keys(&mut state, "eng-3");
+    press(&mut state, KeyCode::Enter);
+
+    type_keys(&mut state, "Rjjjj");
+    press(&mut state, KeyCode::Enter);
+
+    assert_eq!(
+        detail_requests(&mut state),
+        [
+            (
+                "iss-eng-1".to_string(),
+                DetailRequest::Link {
+                    kind: IssueRelationKind::BlockedBy,
+                    other: "eng-3".into()
+                }
+            ),
+            (
+                "iss-eng-1".to_string(),
+                DetailRequest::Unlink {
+                    relation_id: "rel-1".into()
+                }
+            ),
+        ]
+    );
+}
+
+#[test]
+fn comment_actions_reply_react_edit_and_delete_an_own_comment() {
+    // ENG-1 has one comment, written by the demo viewer, so `M` goes straight to its actions.
+    let mut state = state_on("ENG-1");
+
+    type_keys(&mut state, "M");
+    assert_eq!(picker_kind(&state), Some(PickerKind::CommentAction));
+    assert_eq!(picker_rows(&state), 4);
+    press(&mut state, KeyCode::Enter);
+    let OverlayState::CommentComposer(modal) = &state.overlay else {
+        panic!("reply composer");
+    };
+    assert_eq!(modal.target, CommentTarget::Reply("cmt-1".into()));
+    type_keys(&mut state, "ok");
+    press(&mut state, KeyCode::Enter);
+
+    type_keys(&mut state, "Mj");
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(picker_kind(&state), Some(PickerKind::Reaction));
+    press(&mut state, KeyCode::Enter);
+
+    type_keys(&mut state, "Mjj");
+    press(&mut state, KeyCode::Enter);
+    let OverlayState::CommentComposer(modal) = &state.overlay else {
+        panic!("edit composer");
+    };
+    assert!(modal.body.starts_with("Confirmed against live Linear API"));
+    type_keys(&mut state, "!");
+    press(&mut state, KeyCode::Enter);
+
+    type_keys(&mut state, "Mjjj");
+    press(&mut state, KeyCode::Enter);
+    assert!(matches!(
+        state.overlay,
+        OverlayState::ConfirmDeleteComment { .. }
+    ));
+    type_keys(&mut state, "Y");
+    assert!(!state.overlay.is_open());
+
+    let requests = detail_requests(&mut state);
+    assert!(requests.iter().all(|(issue_id, _)| issue_id == "iss-eng-1"));
+    let requests: Vec<DetailRequest> = requests.into_iter().map(|(_, r)| r).collect();
+    assert_eq!(requests.len(), 4);
+    assert_eq!(
+        requests[0],
+        DetailRequest::Reply {
+            comment_id: "cmt-1".into(),
+            body: "ok".into()
+        }
+    );
+    assert_eq!(
+        requests[1],
+        DetailRequest::React {
+            comment_id: Some("cmt-1".into()),
+            emoji: "👍".into()
+        }
+    );
+    assert!(matches!(
+        &requests[2],
+        DetailRequest::EditComment { comment_id, body } if comment_id == "cmt-1" && body.ends_with('!')
+    ));
+    assert_eq!(
+        requests[3],
+        DetailRequest::DeleteComment {
+            comment_id: "cmt-1".into()
+        }
+    );
+}
+
+#[test]
+fn comment_picker_lists_threads_and_hides_edit_for_other_authors() {
+    // ENG-2 has two comments; the first one is Jordan's, not the viewer's.
+    let mut state = state_on("ENG-2");
+    type_keys(&mut state, "M");
+    assert_eq!(picker_kind(&state), Some(PickerKind::Comment));
+    assert_eq!(picker_rows(&state), 2);
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(picker_kind(&state), Some(PickerKind::CommentAction));
+    assert_eq!(picker_rows(&state), 2, "reply and react only");
+}
+
+#[test]
+fn reacting_twice_with_the_same_emoji_removes_the_reaction() {
+    let mut state = state_on("ENG-1");
+    type_keys(&mut state, "+j");
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(
+        detail_requests(&mut state),
+        [(
+            "iss-eng-1".to_string(),
+            DetailRequest::React {
+                comment_id: None,
+                emoji: "🎉".into()
+            }
+        )]
+    );
+
+    // The write lands: the cache now holds the viewer's reaction under Linear's shortcode.
+    let mut detail = state.selected_issue_detail().expect("detail");
+    detail.reactions.push(IssueReaction {
+        id: "rxn-mine".into(),
+        issue_id: "iss-eng-1".into(),
+        comment_id: None,
+        emoji: "tada".into(),
+        user_id: Some("usr-alex".into()),
+        user_name: Some("Alex Kim".into()),
+    });
+    apply_async_result(
+        &mut state,
+        &mut None,
+        AsyncResult::IssueDetailLoaded {
+            task_id: "detail:iss-eng-1".into(),
+            done: Some("Reaction added"),
+            result: Ok(Box::new(detail)),
+        },
+    );
+    let text = buffer_to_text(&draw(&mut state, 120, 36));
+    assert!(text.contains("Reactions :tada: 2"), "{text}");
+
+    type_keys(&mut state, "+j");
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(
+        detail_requests(&mut state),
+        [(
+            "iss-eng-1".to_string(),
+            DetailRequest::Unreact {
+                reaction_id: "rxn-mine".into()
+            }
+        )]
+    );
+}
+
+#[test]
+fn failed_detail_request_leaves_the_issue_as_it_was() {
+    let mut state = state_on("ENG-1");
+    let before = state.selected_issue_detail();
+    apply_async_result(
+        &mut state,
+        &mut None,
+        AsyncResult::IssueDetailLoaded {
+            task_id: "detail:iss-eng-1".into(),
+            done: Some("Relation added"),
+            result: Err("Issue not found: ENG-99".into()),
+        },
+    );
+    assert_eq!(state.selected_issue_detail(), before);
+}
+
+#[test]
+fn opening_an_issue_refreshes_it_when_signed_in_and_never_in_the_demo() {
+    let mut state = state_on("ENG-1");
+    press(&mut state, KeyCode::Enter);
+    assert!(detail_requests(&mut state).is_empty());
+
+    let mut state = state_on("ENG-1");
+    state.demo_mode = false;
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(
+        detail_requests(&mut state),
+        [("iss-eng-1".to_string(), DetailRequest::Refresh)]
+    );
+}
+
+#[test]
+fn branch_name_is_copied_and_attachments_open_from_keys_and_mouse() {
+    let mut state = state_on("ENG-1");
+    type_keys(&mut state, "yb");
+    let effects = state.take_effects();
+    assert!(effects
+        .iter()
+        .any(|e| matches!(e, UiEffect::CopyClipboard(text) if text == "demo/eng-1")));
+
+    type_keys(&mut state, "Aj");
+    assert_eq!(picker_kind(&state), Some(PickerKind::Attachment));
+    press(&mut state, KeyCode::Enter);
+
+    let _ = draw(&mut state, 120, 36);
+    click(&mut state, HitTarget::DetailAttachment(0));
+
+    let urls: Vec<String> = state
+        .take_effects()
+        .into_iter()
+        .filter_map(|effect| match effect {
+            UiEffect::OpenUrl(url) => Some(url),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        urls,
+        [
+            "https://linear.app/developers/graphql",
+            "https://github.com/bitefoundry-demo/linear/pull/42"
+        ]
+    );
+}
+
+#[test]
+fn clicking_a_sub_issue_selects_it() {
+    let mut state = state_on("ENG-2");
+    let _ = draw(&mut state, 120, 36);
+    let first = state.selected_issue_detail().expect("detail").sub_issues[0].clone();
+    click(&mut state, HitTarget::DetailSubIssue(0));
+    let selected = state.selected_issue().expect("selected issue");
+    assert_eq!(selected.id, first.id);
+    assert_eq!(selected.parent_identifier.as_deref(), Some("ENG-2"));
+}

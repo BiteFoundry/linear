@@ -137,7 +137,7 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.selected_issue_idx = idx;
             state.detail_scroll = 0;
             if click_kind == ClickKind::Double {
-                state.focus = FocusPane::Detail;
+                state.open_selected_issue();
             } else {
                 let _ = arm_item_drag(&target, col, row, state);
             }
@@ -156,7 +156,7 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.board_row = r;
             state.detail_scroll = 0;
             if click_kind == ClickKind::Double {
-                state.focus = FocusPane::Detail;
+                state.open_selected_issue();
             } else {
                 let _ = arm_item_drag(&target, col, row, state);
             }
@@ -170,6 +170,18 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
             state.focus = FocusPane::Detail;
             if let Some(pane) = state.detail_rect {
                 state.drag_selection.on_down(pane, pos);
+            }
+        }
+        HitTarget::DetailSubIssue(idx) => {
+            let subs = state.selected_issue_detail().map(|d| d.sub_issues);
+            if let Some(sub) = subs.as_ref().and_then(|s| s.get(idx)) {
+                state.select_issue(&sub.id);
+            }
+        }
+        HitTarget::DetailAttachment(idx) => {
+            let attachments = state.selected_issue_detail().map(|d| d.attachments);
+            if let Some(att) = attachments.as_ref().and_then(|a| a.get(idx)) {
+                state.push_effect(UiEffect::OpenUrl(att.url.clone()));
             }
         }
         HitTarget::SearchBar => {
@@ -422,6 +434,11 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     identifier,
                     ..
                 } => execute_archive_confirmed(state, &issue_id, &identifier),
+                OverlayState::ConfirmDeleteComment {
+                    issue_id,
+                    comment_id,
+                    ..
+                } => state.delete_comment_confirmed(&issue_id, &comment_id),
                 OverlayState::ConfirmQuit { .. } => state.should_quit = true,
                 other => state.overlay = other,
             }

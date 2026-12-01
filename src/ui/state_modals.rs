@@ -11,8 +11,8 @@ use crate::{
     ui::{
         registry::build_palette_entries,
         state::{
-            CommentModal, CreateField, CreateIssueModal, NavItem, OverlayState, PickerKind,
-            TuiState,
+            CommentModal, CommentTarget, CreateField, CreateIssueModal, NavItem, OverlayState,
+            PickerKind, TuiState,
         },
         state_inbox::snooze_picker_options,
     },
@@ -122,6 +122,12 @@ impl TuiState {
                 (format!("Labels · {}", issue.identifier), items, ids, 0)
             }
             PickerKind::Snooze => snooze_picker_options(),
+            // The inspector pickers are built by `state_detail.rs`.
+            PickerKind::Relation
+            | PickerKind::Attachment
+            | PickerKind::Comment
+            | PickerKind::CommentAction
+            | PickerKind::Reaction => (String::new(), Vec::new(), Vec::new(), 0),
         }
     }
 
@@ -184,6 +190,7 @@ impl TuiState {
             identifier: issue.identifier,
             title: issue.title,
             body: String::new(),
+            target: CommentTarget::New,
         }));
     }
 

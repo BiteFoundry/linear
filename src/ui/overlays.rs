@@ -15,7 +15,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::ui::{
     hitmap::{ButtonId, HitTarget},
-    overlays_extra::{render_comment_modal, render_create_issue_modal},
+    overlays_extra::{render_comment_modal, render_create_issue_modal, render_prompt_modal},
     registry::LINEAR_ACTIONS,
     state::{OverlayState, TuiState},
 };
@@ -248,7 +248,11 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         OverlayState::CommentComposer(modal) => {
             render_comment_modal(frame.buffer_mut(), area, modal, state);
         }
+        OverlayState::Prompt(modal) => {
+            render_prompt_modal(frame.buffer_mut(), area, modal, state);
+        }
         OverlayState::ConfirmArchive { spec, layout, .. }
+        | OverlayState::ConfirmDeleteComment { spec, layout, .. }
         | OverlayState::ConfirmQuit { spec, layout } => {
             *layout = render_confirm_modal_with_layout(
                 frame.buffer_mut(),

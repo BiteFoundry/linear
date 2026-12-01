@@ -1,5 +1,5 @@
-//! Background tasks behind TUI effects: workspace sync, issue writes, and Inbox writes. Each reports back
-//! through an [`AsyncResult`].
+//! Background tasks behind TUI effects: workspace sync, issue writes, inspector requests,
+//! and Inbox writes. Each reports back through an [`AsyncResult`].
 
 use std::sync::Arc;
 
@@ -11,7 +11,11 @@ use crate::{
     models::{LinearIssue, WorkspaceMetadata},
     service::{LinearService, UpdateIssueRequest},
     sync::now_rfc3339,
-    ui::{state::InboxWrite, TuiState},
+    ui::{
+        state::{DetailRequest, InboxWrite},
+        state_detail::CachedDetails,
+        TuiState,
+    },
 };
 
 pub(super) fn spawn_sync(
@@ -43,19 +47,12 @@ pub(super) fn spawn_sync(
                 limit: 500,
                 ..Default::default()
             })?;
-            let mut comments = std::collections::HashMap::new();
-            for iss in &issues {
-                if let Some(det) = storage.get_issue_detail(&iss.id)? {
-                    if !det.comments.is_empty() {
-                        comments.insert(iss.id.clone(), det.comments);
-                    }
-                }
-            }
+            let details = CachedDetails::load(storage, &issues);
             Ok::<_, anyhow::Error>(Box::new(SyncSnapshot {
                 viewer,
                 meta,
                 issues,
-                comments,
+                details,
                 notifications: storage.list_notifications(&now_rfc3339(), false)?,
                 rate_limit: svc.rate_limit_status(),
             }))
@@ -175,6 +172,58 @@ pub(super) fn spawn_archive_issue(
     });
 }
 
+/// Runs an inspector request, then reads the issue back from the cache.
+pub(super) fn spawn_detail_request(
+    state: &mut TuiState,
+    service: Option<&Arc<LinearService>>,
+    issue_id: String,
+    request: DetailRequest,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let Some(svc) = service.cloned() else {
+        return;
+    };
+    let task_id = format!("detail:{issue_id}");
+    state.tasks.start(&task_id, "Update issue details");
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let res = async {
+            match &request {
+                DetailRequest::Refresh => return svc.refresh_issue(&issue_id).await,
+                DetailRequest::Link { kind, other } => {
+                    svc.link_issues(&issue_id, *kind, other).await?;
+                }
+                DetailRequest::Unlink { relation_id } => svc.unlink_issues(relation_id).await?,
+                DetailRequest::Reply { comment_id, body } => {
+                    svc.reply_to_comment(comment_id, body).await?;
+                }
+                DetailRequest::EditComment { comment_id, body } => {
+                    svc.edit_comment(comment_id, body).await?;
+                }
+                DetailRequest::DeleteComment { comment_id } => {
+                    svc.delete_comment(comment_id).await?;
+                }
+                DetailRequest::React { comment_id, emoji } => {
+                    match comment_id {
+                        Some(comment_id) => svc.react_to_comment(comment_id, emoji).await?,
+                        None => svc.react_to_issue(&issue_id, emoji).await?,
+                    };
+                }
+                DetailRequest::Unreact { reaction_id } => svc.remove_reaction(reaction_id).await?,
+            }
+            svc.get_issue(&issue_id).await
+        }
+        .await
+        .map(Box::new)
+        .map_err(|e| format!("{e:#}"));
+        let _ = tx.send(AsyncResult::IssueDetailLoaded {
+            task_id,
+            done: request.done_message(),
+            result: res,
+        });
+    });
+}
+
 pub(super) fn spawn_inbox_write(
     state: &mut TuiState,
     service: Option<&Arc<LinearService>>,
@@ -223,6 +272,64 @@ mod tests {
         let (tx, mut rx) = unbounded_channel();
         spawn_inbox_write(&mut state, Some(svc), write, &tx);
         rx.recv().await.expect("inbox write result")
+    }
+
+    async fn request_detail(svc: &Arc<LinearService>, request: DetailRequest) -> AsyncResult {
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        let (tx, mut rx) = unbounded_channel();
+        spawn_detail_request(&mut state, Some(svc), "iss-eng-1".into(), request, &tx);
+        rx.recv().await.expect("detail result")
+    }
+
+    #[tokio::test]
+    async fn detail_requests_write_through_the_service_and_return_the_cached_issue() {
+        let svc = Arc::new(LinearService::demo().expect("demo service"));
+        let requests = [
+            DetailRequest::Reply {
+                comment_id: "cmt-1".into(),
+                body: "Thanks".into(),
+            },
+            DetailRequest::React {
+                comment_id: None,
+                emoji: "🚀".into(),
+            },
+            DetailRequest::Link {
+                kind: crate::models::IssueRelationKind::Related,
+                other: "ENG-3".into(),
+            },
+            DetailRequest::Unlink {
+                relation_id: "rel-1".into(),
+            },
+        ];
+        let mut last = None;
+        for request in requests {
+            let AsyncResult::IssueDetailLoaded { done, result, .. } =
+                request_detail(&svc, request).await
+            else {
+                panic!("detail requests answer with IssueDetailLoaded");
+            };
+            assert!(done.is_some());
+            last = Some(result.expect("request succeeds"));
+        }
+        let detail = last.expect("four results");
+        assert_eq!(detail.comments.len(), 2);
+        assert_eq!(detail.comments[1].parent_id.as_deref(), Some("cmt-1"));
+        assert_eq!(detail.reactions.len(), 4);
+        let related: Vec<&str> = detail
+            .relations
+            .iter()
+            .map(|r| r.other_identifier.as_str())
+            .collect();
+        assert_eq!(related, ["ENG-3"]);
+
+        let missing = DetailRequest::DeleteComment {
+            comment_id: "cmt-missing".into(),
+        };
+        let AsyncResult::IssueDetailLoaded { result, .. } = request_detail(&svc, missing).await
+        else {
+            panic!("detail requests answer with IssueDetailLoaded");
+        };
+        assert!(result.expect_err("unknown comment").contains("cmt-missing"));
     }
 
     #[tokio::test]

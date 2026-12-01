@@ -3,38 +3,38 @@ source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
-│ ⟳ Active Cyc╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮             │
-│┃☰  All Issue│ Issues                                       Reader                                      │             │
-│─ TEAMS ─────│ c               Create new issue             H               Open Markdown/HTML reader…  │             │
-│ ■ ENG · Back│ s               Change issue status          v               Preview issue image attac…  │ine Engine   │
-│ ■ DES · Desi│ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync         │
-│─ PROJECTS ──│ a               Assign issue                                                             │             │
-│ ◆ Offline SQ│ l               Toggle issue labels          Inbox                                       │             │
-│ ◆ Kanban Boa│ Shift+C         Move issue to Cycle          r               Mark read / unread          │──────────── │
-│ ◆ AI Agent M│ Shift+P         Move issue to Project        h               Snooze notification         │             │
-│             │ m               Add comment to issue         e               Archive notification        │             │
-│             │ x               Archive issue (Shift+Y co…                                               │_api_...     │
-│             │ e               Edit description in $EDIT…   Go (g)                                      │             │
-│             │                                              g i             Go to Inbox                 │             │
-│             │ General                                      g m             Go to My Issues             │             │
-│             │ Ctrl+K          Open Command Palette         g t             Go to Triage                │             │
-│             │ q               Quit Linear TUI              g c             Go to Active Cycle          │ and Bearer  │
-│             │ r               Sync workspace delta         g a             Go to All Issues            │             │
-│             │ Alt+M           Toggle terminal mouse cap…   g b             Switch to Kanban Board      │             │
-│             │ ?               Show keyboard & mouse help   g l             Switch to Issue List        │ment]        │
-│             │                                              g g             Jump to top                 │             │
-│             │ Navigation                                                                               │near API:    │
-│             │ /               Search issues locally (FT…   Yank (y)                                    │00 while     │
-│             │ Tab             Cycle pane focus (Nav -> …   y i             Copy issue identifier (EN…  │with 401.    │
-│             │ J               Scroll detail preview dow…   y u             Copy issue URL              │             │
-│             │ [j/k] Scroll   [Esc] Close                                                               │             │
+│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
+│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
+│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
+│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ⟳ Active Cyc╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮            ││
+│┃☰  All Issue│ Issues                                       Reader                                      │            ││
+│─ TEAMS ─────│ c               Create new issue             H               Open Markdown/HTML reader…  │            ││
+│ ■ ENG · Back│ s               Change issue status          v               Preview issue image attac…  │ine Engine  ││
+│ ■ DES · Desi│ p               Set issue priority (0..4)    Alt+P           Print issue with ANSI for…  │Sync        ││
+│─ PROJECTS ──│ a               Assign issue                                                             │            ││
+│ ◆ Offline SQ│ l               Toggle issue labels          Inbox                                       │            ││
+│ ◆ Kanban Boa│ Shift+C         Move issue to Cycle          r               Mark read / unread          │            ││
+│ ◆ AI Agent M│ Shift+P         Move issue to Project        h               Snooze notification         │────────────││
+│             │ m               Add comment to issue         e               Archive notification        │            ││
+│             │ x               Archive issue (Shift+Y co…                                               │            ││
+│             │ e               Edit description in $EDIT…   Go (g)                                      │_api_...    ││
+│             │ Shift+S         Create sub-issue             g i             Go to Inbox                 │            ││
+│             │ Shift+R         Edit issue relations         g m             Go to My Issues             │            ││
+│             │ Shift+D         Set due date                 g t             Go to Triage                │            ││
+│             │ Shift+E         Set estimate                 g c             Go to Active Cycle          │            ││
+│             │ Shift+M         Comment: reply/edit/react    g a             Go to All Issues            │ and Bearer ││
+│             │ Shift+A         Open issue attachment        g b             Switch to Kanban Board      │            ││
+│             │ +               React to issue               g l             Switch to Issue List        │            ││
+│             │                                              g g             Jump to top                 │            ││
+│             │ General                                                                                  │elay cursor…││
+│             │ Ctrl+K          Open Command Palette         Yank (y)                                    │            ││
+│             │ q               Quit Linear TUI              y i             Copy issue identifier (EN…  │]           ││
+│             │ r               Sync workspace delta         y u             Copy issue URL              │keys withou…││
+│             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
+│                       │                                                      │ Comments (1)  [m: add · M: more]      │
+│                       │                                                      │  Alex Kim · 2026-11-28                │
+│                       │                                                      │ Confirmed against live Linear API:    │
 │ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -24,6 +24,13 @@ pub enum LinearActionId {
     OpenLabelPicker,
     OpenCommentComposer,
     ArchiveIssue,
+    CreateSubIssue,
+    OpenRelationPicker,
+    SetDueDate,
+    SetEstimate,
+    OpenCommentActions,
+    OpenAttachments,
+    ReactToIssue,
     EditExternal,
     PrintIssue,
     OpenHtmlPreview,
@@ -58,6 +65,7 @@ pub enum LinearActionId {
     YankUrl,
     YankMarkdown,
     YankTitle,
+    YankBranch,
 }
 
 use LinearActionId as Id;
@@ -138,6 +146,13 @@ const ACTIONS: &[Action] = &[
     action(Id::OpenCommentComposer, &["m"], "Add comment to issue", "Issues", 18),
     action(Id::ArchiveIssue, &["x"], "Archive issue (Shift+Y confirm)", "Issues", 19),
     action(Id::EditExternal, &["e"], "Edit description in $EDITOR", "Issues", 20),
+    action(Id::CreateSubIssue, &["Shift+S"], "Create sub-issue", "Issues", 60),
+    action(Id::OpenRelationPicker, &["Shift+R"], "Edit issue relations", "Issues", 61),
+    action(Id::SetDueDate, &["Shift+D"], "Set due date", "Issues", 62),
+    action(Id::SetEstimate, &["Shift+E"], "Set estimate", "Issues", 63),
+    action(Id::OpenCommentActions, &["Shift+M"], "Comment: reply/edit/react", "Issues", 64),
+    action(Id::OpenAttachments, &["Shift+A"], "Open issue attachment", "Issues", 65),
+    action(Id::ReactToIssue, &["+"], "React to issue", "Issues", 66),
     action(Id::OpenHtmlPreview, &["H"], "Open Markdown/HTML reader modal", "Reader", 21),
     action(Id::OpenImagePreview, &["v"], "Preview issue image attachment", "Reader", 22),
     action(Id::PrintIssue, &["Alt+P"], "Print issue with ANSI formatting", "Reader", 23),
@@ -169,6 +184,7 @@ const ACTIONS: &[Action] = &[
     chord(Id::YankUrl, &["y", "u"], "Copy issue URL", "Yank (y)", 51),
     chord(Id::YankMarkdown, &["y", "m"], "Copy issue Markdown", "Yank (y)", 52),
     chord(Id::YankTitle, &["y", "t"], "Copy issue title", "Yank (y)", 53),
+    chord(Id::YankBranch, &["y", "b"], "Copy git branch name", "Yank (y)", 54),
 ];
 
 /// Single-source-of-truth registry for Linear TUI.

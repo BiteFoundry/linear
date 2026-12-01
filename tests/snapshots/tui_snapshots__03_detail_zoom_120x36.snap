@@ -13,6 +13,7 @@ expression: buffer_to_text(&buf)
 │ Project   Offline SQLite Sync                                                                                        │
 │ Labels    #security  #bug                                                                                            │
 │ Estimate  2 pts                                                                                                      │
+│ Reactions :tada: 1                                                                                                   │
 │ ────────────────────────────────────────────────────────                                                             │
 │ Problem                                                                                                              │
 │                                                                                                                      │
@@ -22,18 +23,17 @@ expression: buffer_to_text(&buf)
 │                                                                                                                      │
 │ Send raw key for lin_api_ and Bearer <token> for OAuth 2.0.                                                          │
 │                                                                                                                      │
-│ Comments (1)  [m: add comment]                                                                                       │
+│ Relations (1)                                                                                                        │
+│  Blocks ENG-2 Implement Relay cursor incremental delta sync via updatedAt                                            │
+│                                                                                                                      │
+│ Attachments (2)  [A: open]                                                                                           │
+│  ↗ #42 Send raw lin_api_ keys without the Bearer prefix · Merged                                                     │
+│  ↗ Linear API authentication                                                                                         │
+│                                                                                                                      │
+│ Comments (1)  [m: add · M: more]                                                                                     │
 │  Alex Kim · 2026-11-28                                                                                               │
 │ Confirmed against live Linear API: raw lin_api_... returns 200 while Bearer lin_api_... fails with 401.              │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│ :+1: 2                                                                                                               │
 │                                                                                                                      │
 │                                                                                                                      │
 │ ZOOM:Detail · API 2500/2500 · Idle                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │

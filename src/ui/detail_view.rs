@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use bitefoundry_html::rich_ast::{parse_markdown_to_blocks, RichBlock, RichSpan};
 use bitefoundry_tui_chrome::{
-    truncate_width, wrap_plain_text, SegmentedLineStream, SegmentedLineStreamBuilder, ASCII_ICONS,
+    truncate_width, wrap_plain_text, SegmentedLineStreamBuilder, ASCII_ICONS,
 };
 use bitefoundry_tui_mouse::{render_scrollbar, ScrollbarGeom, ScrollbarStyle};
 use ratatui::{
@@ -19,10 +19,11 @@ use ratatui::{
 use crate::{
     models::{priority_label, IssueDetail},
     ui::{
+        detail_extras::{push_extra_segments, reaction_summary},
         hitmap::{HitTarget, ScrollbarId},
         inbox_view::render_notification_summary,
         list_view::{priority_glyph, state_glyph},
-        state::{DetailCacheKey, FocusPane, TuiState},
+        state::{DetailCacheKey, DetailSegment, DetailStream, FocusPane, TuiState},
         theme::LinearPalette,
     },
 };
@@ -61,6 +62,11 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         updated_at: detail.issue.updated_at.clone(),
         comment_count: detail.comments.len(),
         sub_issue_count: detail.sub_issues.len(),
+        extras_count: (
+            detail.relations.len(),
+            detail.attachments.len(),
+            detail.reactions.len(),
+        ),
         width: content_w,
         theme_id: state.palette.resolved_id.clone(),
         ascii_icons: ascii,
@@ -91,12 +97,25 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         area.width.saturating_sub(1)
     };
 
+    // Sub-issue and attachment rows are clickable; each follows a blank line and a heading.
+    let scroll = state.detail_scroll;
+    let mut row_hits: Vec<(u16, HitTarget)> = Vec::new();
     let mut visible_lines: Vec<Line<'static>> = Vec::with_capacity(view_h);
-    stream.for_each_visible_line(state.detail_scroll, view_h, |_g, _l, _m, line| {
+    stream.for_each_visible_line(scroll, view_h, |global, local, segment, line| {
         visible_lines.push(line.clone());
+        let target = match (segment, local.checked_sub(2)) {
+            (DetailSegment::SubIssues, Some(idx)) => HitTarget::DetailSubIssue(idx),
+            (DetailSegment::Attachments, Some(idx)) => HitTarget::DetailAttachment(idx),
+            _ => return,
+        };
+        row_hits.push(((global - scroll) as u16, target));
     });
 
     let text_area = Rect::new(area.x.saturating_add(1), area.y, text_w, area.height);
+    for (row, target) in row_hits {
+        let row_rect = Rect::new(text_area.x, area.y.saturating_add(row), text_w, 1);
+        state.hitmap.push(row_rect, target);
+    }
     let para = Paragraph::new(visible_lines).style(if focused {
         state.palette.primary()
     } else {
@@ -126,14 +145,14 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
 }
 
-/// Builds a [`SegmentedLineStream`] for an [`IssueDetail`] (also reused by ANSI print output).
+/// Builds the inspector lines for an [`IssueDetail`] (also reused by ANSI print output).
 #[must_use]
 pub fn build_detail_stream(
     detail: &IssueDetail,
     width: usize,
     palette: &LinearPalette,
     ascii: bool,
-) -> SegmentedLineStream<Line<'static>, ()> {
+) -> DetailStream {
     let mut builder = SegmentedLineStreamBuilder::new();
     let issue = &detail.issue;
     let rule_str = if ascii { "-" } else { "─" }.repeat(width.min(56));
@@ -195,8 +214,22 @@ pub fn build_detail_stream(
             palette,
         ));
     }
+    if let Some(ref due) = issue.due_date {
+        header_lines.push(meta_line("Due", due, palette.primary(), palette));
+    }
+    if let Some(ref parent) = issue.parent_identifier {
+        header_lines.push(meta_line("Parent", parent, palette.accent(), palette));
+    }
+    if let Some(reactions) = reaction_summary(&detail.reactions, None) {
+        header_lines.push(meta_line(
+            "Reactions",
+            &reactions,
+            palette.sub_accent(),
+            palette,
+        ));
+    }
     header_lines.push(Line::from(Span::styled(rule_str.clone(), palette.rule())));
-    builder.push_segment((), Arc::from(header_lines));
+    builder.push_segment(DetailSegment::Text, Arc::from(header_lines));
 
     // Segment 2: Markdown Description parsed via `bitefoundry_html::rich_ast::parse_markdown_to_blocks`
     let mut desc_lines = Vec::new();
@@ -208,63 +241,9 @@ pub fn build_detail_stream(
         .unwrap_or("_No description provided. Press `e` to edit in $EDITOR._");
     let blocks = parse_markdown_to_blocks(desc_text);
     render_rich_blocks(&blocks, width, palette, ascii, &mut desc_lines);
-    builder.push_segment((), Arc::from(desc_lines));
+    builder.push_segment(DetailSegment::Text, Arc::from(desc_lines));
 
-    // Segment 3: Sub-issues
-    if !detail.sub_issues.is_empty() {
-        let mut sub_lines = Vec::new();
-        sub_lines.push(Line::from(""));
-        sub_lines.push(Line::from(Span::styled(
-            format!("Sub-issues ({})", detail.sub_issues.len()),
-            palette.sub_accent(),
-        )));
-        for sub in &detail.sub_issues {
-            let sg = state_glyph(sub.state_type, ascii);
-            sub_lines.push(Line::from(vec![
-                Span::styled(format!(" {sg} "), palette.state_style(sub.state_type)),
-                Span::styled(format!("{} ", sub.identifier), palette.accent()),
-                Span::styled(
-                    truncate_width(&sub.title, width.saturating_sub(14)),
-                    palette.primary(),
-                ),
-            ]));
-        }
-        builder.push_segment((), Arc::from(sub_lines));
-    }
-
-    // Segment 4: Comments
-    let mut cmt_lines = Vec::new();
-    cmt_lines.push(Line::from(""));
-    cmt_lines.push(Line::from(Span::styled(
-        format!("Comments ({})  [m: add comment]", detail.comments.len()),
-        palette.sub_accent(),
-    )));
-    if detail.comments.is_empty() {
-        cmt_lines.push(Line::from(Span::styled(
-            "  No comments yet.",
-            palette.muted(),
-        )));
-    } else {
-        for cmt in &detail.comments {
-            let author = cmt.user_name.as_deref().unwrap_or("Unknown");
-            let date = cmt.created_at.get(..10).unwrap_or(&cmt.created_at);
-            cmt_lines.push(Line::from(vec![
-                Span::styled(format!(" {author}"), palette.primary_bold()),
-                Span::styled(format!(" · {date}"), palette.muted()),
-            ]));
-            let c_blocks = parse_markdown_to_blocks(&cmt.body);
-            render_rich_blocks(
-                &c_blocks,
-                width.saturating_sub(2),
-                palette,
-                ascii,
-                &mut cmt_lines,
-            );
-            cmt_lines.push(Line::from(""));
-        }
-    }
-    builder.push_segment((), Arc::from(cmt_lines));
-
+    push_extra_segments(&mut builder, detail, width, palette, ascii);
     builder.build()
 }
 
@@ -275,7 +254,7 @@ fn meta_line(label: &str, value: &str, val_style: Style, palette: &LinearPalette
     ])
 }
 
-fn render_rich_blocks(
+pub(super) fn render_rich_blocks(
     blocks: &[RichBlock],
     width: usize,
     palette: &LinearPalette,

@@ -108,6 +108,13 @@ impl TuiState {
                 })
                 .collect();
         }
+        if let Some(est) = patch.estimate {
+            next.estimate = Some(est);
+        }
+        if let Some(ref due) = patch.due_date {
+            // An empty date clears it, as in the service.
+            next.due_date = Some(due.clone()).filter(|d| !d.is_empty());
+        }
         let identifier = next.identifier.clone();
         let summary_str = summary.into();
         self.issues[pos] = next;

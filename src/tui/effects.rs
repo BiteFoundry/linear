@@ -18,20 +18,22 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::{
     login::{spawn_api_key_login, spawn_browser_login},
     spawn::{
-        spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_inbox_write, spawn_sync,
-        spawn_update_issue,
+        spawn_add_comment, spawn_archive_issue, spawn_create_issue, spawn_detail_request,
+        spawn_inbox_write, spawn_sync, spawn_update_issue,
     },
 };
 use crate::{
     auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
     models::{
-        LinearComment, LinearIssue, LinearNotification, RateLimitSnapshot, ViewerContext,
-        WorkspaceMetadata,
+        IssueDetail, LinearComment, LinearIssue, LinearNotification, RateLimitSnapshot,
+        ViewerContext, WorkspaceMetadata,
     },
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
-    ui::{detail_view::build_detail_stream, state::UiEffect, TuiState},
+    ui::{
+        detail_view::build_detail_stream, state::UiEffect, state_detail::CachedDetails, TuiState,
+    },
 };
 
 /// Snapshot returned when a background workspace sync finishes.
@@ -39,7 +41,7 @@ pub struct SyncSnapshot {
     pub viewer: Option<ViewerContext>,
     pub meta: WorkspaceMetadata,
     pub issues: Vec<LinearIssue>,
-    pub comments: std::collections::HashMap<String, Vec<LinearComment>>,
+    pub details: CachedDetails,
     pub notifications: Vec<LinearNotification>,
     pub rate_limit: RateLimitSnapshot,
 }
@@ -70,6 +72,13 @@ pub enum AsyncResult {
         identifier: String,
         prev_snapshot: Box<LinearIssue>,
         result: Result<(), String>,
+    },
+    /// An inspector request finished; on success it carries the issue as the cache now
+    /// holds it and the toast to show, if any.
+    IssueDetailLoaded {
+        task_id: String,
+        done: Option<&'static str>,
+        result: Result<Box<IssueDetail>, String>,
     },
     /// An Inbox write finished. On failure it carries the error and the cached inbox, which
     /// replaces the optimistic one.
@@ -173,6 +182,10 @@ pub fn dispatch_effects(
                 spawn_inbox_write(state, service, write, async_tx);
                 mutated = true;
             }
+            UiEffect::Detail { issue_id, request } => {
+                spawn_detail_request(state, service, issue_id, request, async_tx);
+                mutated = true;
+            }
             UiEffect::CreateIssue(req) => {
                 spawn_create_issue(state, service, req, async_tx);
                 mutated = true;
@@ -243,7 +256,7 @@ pub fn apply_async_result(
                     state.apply_workspace_snapshot(
                         snap.meta,
                         snap.issues,
-                        snap.comments,
+                        snap.details,
                         snap.rate_limit,
                     );
                     state.set_notifications(snap.notifications);
@@ -314,6 +327,23 @@ pub fn apply_async_result(
             Err(err) => {
                 state.tasks.fail(&task_id, err.clone());
                 state.rollback_issue(*prev_snapshot, &err);
+            }
+        },
+        AsyncResult::IssueDetailLoaded {
+            task_id,
+            done,
+            result,
+        } => match result {
+            Ok(detail) => {
+                state.tasks.finish(&task_id);
+                state.apply_issue_detail(*detail);
+                if let Some(msg) = done {
+                    state.toast_info(msg);
+                }
+            }
+            Err(err) => {
+                state.tasks.fail(&task_id, err.clone());
+                state.toast_error(format!("Issue update failed: {err}"));
             }
         },
         AsyncResult::InboxWritten { task_id, failure } => match failure {

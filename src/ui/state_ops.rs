@@ -168,7 +168,7 @@ impl TuiState {
         }
     }
 
-    /// Builds full [`IssueDetail`] (issue + comments + sub-issues) for the selected issue.
+    /// Builds full [`IssueDetail`] for the selected issue from what is held in memory.
     #[must_use]
     pub fn selected_issue_detail(&self) -> Option<IssueDetail> {
         let issue = self.selected_issue()?;
@@ -183,13 +183,18 @@ impl TuiState {
             .filter(|i| !i.archived && i.parent_id.as_deref() == Some(issue.id.as_str()))
             .cloned()
             .collect();
+        let extras = self
+            .extras_by_issue
+            .get(&issue.id)
+            .cloned()
+            .unwrap_or_default();
         Some(IssueDetail {
             issue,
             comments,
             sub_issues,
-            relations: Vec::new(),
-            attachments: Vec::new(),
-            reactions: Vec::new(),
+            relations: extras.relations,
+            attachments: extras.attachments,
+            reactions: extras.reactions,
         })
     }
 

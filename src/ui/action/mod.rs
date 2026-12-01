@@ -9,7 +9,9 @@ use bitefoundry_tui_mouse::encode_osc52_auto;
 
 use crate::ui::{
     registry::LinearActionId,
-    state::{FocusPane, NavItem, OverlayState, PickerKind, TuiState, UiEffect, ViewMode},
+    state::{
+        FocusPane, NavItem, OverlayState, PickerKind, PromptKind, TuiState, UiEffect, ViewMode,
+    },
 };
 
 pub use keyboard::handle_key_event;
@@ -44,6 +46,13 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::OpenLabelPicker => state.open_property_picker(PickerKind::Label),
         LinearActionId::OpenCommentComposer => state.open_comment_modal(),
         LinearActionId::ArchiveIssue => state.open_archive_confirm(),
+        LinearActionId::CreateSubIssue => state.open_prompt(PromptKind::SubIssue),
+        LinearActionId::OpenRelationPicker => state.open_relation_picker(),
+        LinearActionId::SetDueDate => state.open_prompt(PromptKind::DueDate),
+        LinearActionId::SetEstimate => state.open_prompt(PromptKind::Estimate),
+        LinearActionId::OpenCommentActions => state.open_comment_picker(),
+        LinearActionId::OpenAttachments => state.open_attachment_picker(),
+        LinearActionId::ReactToIssue => state.open_issue_reaction_picker(),
         LinearActionId::EditExternal => {
             if let Some(issue) = state.selected_issue() {
                 state.push_effect(UiEffect::EditExternal {
@@ -144,7 +153,8 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         LinearActionId::YankIdentifier
         | LinearActionId::YankUrl
         | LinearActionId::YankMarkdown
-        | LinearActionId::YankTitle => yank_issue_field(state, action),
+        | LinearActionId::YankTitle
+        | LinearActionId::YankBranch => yank_issue_field(state, action),
     }
 }
 
@@ -172,6 +182,10 @@ fn yank_issue_field(state: &mut TuiState, action: LinearActionId) {
             copy_text_with_toast(state, "Markdown", md);
         }
         LinearActionId::YankTitle => copy_text_with_toast(state, "Title", issue.title),
+        LinearActionId::YankBranch => match issue.branch_name {
+            Some(branch) => copy_text_with_toast(state, "Branch name", branch),
+            None => state.toast_warn("No branch name cached yet. Press r to sync"),
+        },
         _ => {}
     }
 }

@@ -3,38 +3,38 @@ source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                        │
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for  │
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys                │
-│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ───────────────────────────────────── │
-│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                        │
-│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                    │
-│─ TEAMS ───────────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                    │
-│ ■ ENG · Backend & … 14╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine   │
-│ ■ DES · Design Syst… 6│ > Type a Linear command or shortcut…                                 │ne SQLite Sync         │
-│─ PROJECTS ────────────│                                                                      │rity  #bug             │
-│ ◆ Offline SQLite S… 10│ Create new issue                                                   c │                       │
-│ ◆ Kanban Board & Dr… 6│ Change issue status                                                s │────────────────────── │
-│ ◆ AI Agent MCP Suite 4│ Set issue priority (0..4)                                          p │                       │
-│                       │ Open Command Palette                                          Ctrl+K │                       │
-│                       │ Search issues locally (FTS5 / CJK)                                 / │Bearer lin_api_...     │
-│                       │ Quit Linear TUI                                                    q │                       │
-│                       │ Switch to Issue List view                                          1 │                       │
-│                       │ Switch to Kanban Board view                                        2 │                       │
-│                       │ Toggle pane zoom (Esc unzoom)                                      z │                       │
-│                       │ Open Theme Picker (16+ presets)                                    t │r lin_api_ and Bearer  │
-│                       │ Assign issue                                                       a │th 2.0.                │
-│                       │ Toggle issue labels                                                l │                       │
-│                       │ Move issue to Cycle                                          Shift+C │m: add comment]        │
-│                       │ Move issue to Project                                        Shift+P │6-11-28                │
-│                       │ Add comment to issue                                               m │st live Linear API:    │
-│                       │ Archive issue (Shift+Y confirm)                                    x │ returns 200 while     │
-│                       ╰──────────────────────────────────────────────────────────────────────╯... fails with 401.    │
+│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ ● ENG-1  [ENG]                       ││
+│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
+│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
+│ ◈ Triage             2│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
+│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
+│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
+│─ TEAMS ───────────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
+│ ■ ENG · Backend & … 14╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine  ││
+│ ■ DES · Design Syst… 6│ > Type a Linear command or shortcut…                                 │ne SQLite Sync        ││
+│─ PROJECTS ────────────│                                                                      │rity  #bug            ││
+│ ◆ Offline SQLite S… 10│ Create new issue                                                   c │                      ││
+│ ◆ Kanban Board & Dr… 6│ Change issue status                                                s │: 1                   ││
+│ ◆ AI Agent MCP Suite 4│ Set issue priority (0..4)                                          p │──────────────────────││
+│                       │ Open Command Palette                                          Ctrl+K │                      ││
+│                       │ Search issues locally (FTS5 / CJK)                                 / │                      ││
+│                       │ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
+│                       │ Switch to Issue List view                                          1 │                      ││
+│                       │ Switch to Kanban Board view                                        2 │                      ││
+│                       │ Toggle pane zoom (Esc unzoom)                                      z │                      ││
+│                       │ Open Theme Picker (16+ presets)                                    t │                      ││
+│                       │ Assign issue                                                       a │r lin_api_ and Bearer ││
+│                       │ Toggle issue labels                                                l │th 2.0.               ││
+│                       │ Move issue to Cycle                                          Shift+C │                      ││
+│                       │ Move issue to Project                                        Shift+P │                      ││
+│                       │ Add comment to issue                                               m │mplement Relay cursor…││
+│                       │ Archive issue (Shift+Y confirm)                                    x │                      ││
+│                       ╰──────────────────────────────────────────────────────────────────────╯  [A: open]           ││
+│                       │                                                      │  ↗ #42 Send raw lin_api_ keys withou…││
+│                       │                                                      │  ↗ Linear API authentication         ││
 │                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
+│                       │                                                      │ Comments (1)  [m: add · M: more]      │
+│                       │                                                      │  Alex Kim · 2026-11-28                │
+│                       │                                                      │ Confirmed against live Linear API:    │
 │ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
