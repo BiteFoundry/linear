@@ -15,6 +15,8 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent         4│                             │                            │
 │─ WORKSPACE ───────│                             │                            │
 │ ▣ Projects       3│                             │                            │
+│ ▣ Documents      3│                             │                            │
+│ ▣ Initiatives    2│                             │                            │
 │─ TEAMS ───────────│                             │                            │
 │ ■ ENG · Backen… 14│                             │                            │
 │ ■ DES · Design … 6│                             │                            │
@@ -22,7 +24,5 @@ expression: buffer_to_text(&buf)
 │ ◆ Offline SQLi… 10│                             │                            │
 │ ◆ Kanban Board … 6│                             │                            │
 │ ◆ AI Agent MCP … 4│                             │                            │
-│                   │                             │                            │
-│                   │                             │                            │
 │ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────╯

@@ -20,11 +20,14 @@ use crate::{
     models::{priority_label, IssueDetail},
     ui::{
         detail_extras::{push_extra_segments, reaction_summary},
+        docs_view::selected_document_inspector,
         hitmap::{HitTarget, ScrollbarId},
         inbox_view::render_notification_summary,
+        initiatives_view::selected_initiative_inspector,
         list_view::{priority_glyph, state_glyph},
         projects_view::selected_project_inspector,
         state::{DetailCacheKey, DetailSegment, DetailStream, FocusPane, TuiState},
+        state_catalog::Catalog,
         theme::LinearPalette,
     },
 };
@@ -127,9 +130,20 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
 /// The lines the inspector shows: the selected row of the open catalog, or else the selected
 /// issue. Built once per cache key.
 fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<DetailStream> {
-    if state.active_catalog().is_some() {
-        let (key, build) = selected_project_inspector(state, width, ascii)?;
-        return Some(cached_stream(state, key, build));
+    match state.active_catalog() {
+        Some(Catalog::Projects) => {
+            let (key, build) = selected_project_inspector(state, width, ascii)?;
+            return Some(cached_stream(state, key, build));
+        }
+        Some(Catalog::Documents) => {
+            let (key, build) = selected_document_inspector(state, width, ascii)?;
+            return Some(cached_stream(state, key, build));
+        }
+        Some(Catalog::Initiatives) => {
+            let (key, build) = selected_initiative_inspector(state, width, ascii)?;
+            return Some(cached_stream(state, key, build));
+        }
+        None => {}
     }
     let detail = state.selected_issue_detail()?;
     let key = DetailCacheKey {

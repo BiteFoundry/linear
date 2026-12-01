@@ -189,7 +189,7 @@ fn demo_cycles() -> Vec<LinearCycle> {
         LinearCycle {
             id: "cyc-eng-14".into(),
             number: 14,
-            name: Some("Cycle 14 — Offline Engine".into()),
+            name: Some("Offline Engine".into()),
             starts_at: Some("2026-11-23T00:00:00Z".into()),
             ends_at: Some("2026-12-07T00:00:00Z".into()),
             progress: 0.65,
@@ -199,7 +199,7 @@ fn demo_cycles() -> Vec<LinearCycle> {
         LinearCycle {
             id: "cyc-eng-13".into(),
             number: 13,
-            name: Some("Cycle 13 — Auth Hardening".into()),
+            name: Some("Auth Hardening".into()),
             starts_at: Some("2026-11-09T00:00:00Z".into()),
             ends_at: Some("2026-11-23T00:00:00Z".into()),
             progress: 1.0,
@@ -209,7 +209,7 @@ fn demo_cycles() -> Vec<LinearCycle> {
         LinearCycle {
             id: "cyc-des-14".into(),
             number: 14,
-            name: Some("Cycle 14 — Kanban Polish".into()),
+            name: Some("Kanban Polish".into()),
             starts_at: Some("2026-11-23T00:00:00Z".into()),
             ends_at: Some("2026-12-07T00:00:00Z".into()),
             progress: 0.55,

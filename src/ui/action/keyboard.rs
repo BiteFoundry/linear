@@ -385,6 +385,8 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         'F' => Id::ResetView,
         'o' => Id::OpenSort,
         'O' => Id::OpenGroup,
+        '[' => Id::PrevCycle,
+        ']' => Id::NextCycle,
         'u' => Id::PostProjectUpdate,
         'x' => Id::ArchiveIssue,
         'e' => Id::EditExternal,

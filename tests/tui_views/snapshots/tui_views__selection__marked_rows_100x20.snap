@@ -15,10 +15,10 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent        4││ ▪ ● ENG-9  Support corporate proxy … C14 ST││ Project   Offline SQLite Sync ││
 │─ WORKSPACE ──────││ ▲ ◈ ENG-10 Investigate occasional timeout …││ Labels    #infra              ││
 │ ▣ Projects      3││ ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… C14 AK││ Estimate  2 pts               ││
-│─ TEAMS ──────────││ ▪ ● ENG-12 Case-insensitive issue i… C14 MP││ Parent    ENG-2               ││
-│ ■ ENG · Backe… 14││ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST │ ────────────────────────────── │
-│ ■ DES · Design… 6││ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel… │ Expose live remaining requests │
-│─ PROJECTS ─────── │ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP │ and complexity budget in       │
-│ ◆ Offline SQL… 10 │ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP │ linear doctor, status bar, and │
+│ ▣ Documents     3││ ▪ ● ENG-12 Case-insensitive issue i… C14 MP││ Parent    ENG-2               ││
+│ ▣ Initiatives   2 │ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST │ ────────────────────────────── │
+│─ TEAMS ────────── │ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel… │ Expose live remaining requests │
+│ ■ ENG · Backe… 14 │ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP │ and complexity budget in       │
+│ ■ DES · Design… 6 │ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP │ linear doctor, status bar, and │
 │ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

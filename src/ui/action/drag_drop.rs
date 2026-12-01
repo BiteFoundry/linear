@@ -156,13 +156,13 @@ pub fn resolve_drop_feedback(
             let nav = state.nav_items.get(nav_idx)?;
             match nav {
                 NavItem::ActiveCycle => {
-                    let cyc = state.active_cycle_for_team(team_id)?;
+                    let cyc = state.drop_cycle_for_team(team_id)?;
                     let target = LinearDropTarget::NavActiveCycle;
                     if current_cycle_id.as_deref() == Some(cyc.id.as_str()) {
                         Some(DropFeedback::invalid(
                             DropPosition::Into(target),
                             row_rect,
-                            "Already in active cycle",
+                            "Already in this cycle",
                         ))
                     } else {
                         Some(DropFeedback::valid(
@@ -266,7 +266,7 @@ fn execute_item_drop(
             }
         }
         DropPosition::Into(LinearDropTarget::NavActiveCycle) => {
-            if let Some(cyc) = state.active_cycle_for_team(&team_id) {
+            if let Some(cyc) = state.drop_cycle_for_team(&team_id) {
                 let label = cyc.display_label();
                 state.optimistic_update_issue(
                     &issue_id,

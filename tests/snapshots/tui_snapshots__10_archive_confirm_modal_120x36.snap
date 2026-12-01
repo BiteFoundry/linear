@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug            ││
 │─ WORKSPACE ───────────│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
 │ ▣ Projects           3│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Reactions :tada: 1                   ││
-│─ TEAMS ───────────────╭─ Archive Linear Issue ───────────────────────────────────────────────╮──────────────────────││
-│ ■ ENG · Backend & … 14│                                                                      │                      ││
-│ ■ DES · Design Syst… 6│ Archive this issue remotely and remove it from active views.         │                      ││
-│─ PROJECTS ────────────│                                                                      │Bearer lin_api_...    ││
-│ ◆ Offline SQLite S… 10│ Issue         ENG-1 — Enforce raw Authorization header for lin_api_… │                      ││
-│ ◆ Kanban Board & Dr… 6│ Team / State  ENG / Done                                             │                      ││
-│ ◆ AI Agent MCP Suite 4│ Impact        0 sub-issue(s), 1 comment(s)                           │                      ││
-│                       │──────────────────────────────────────────────────────────────────────│                      ││
-│                       │ [Shift+Y] Confirm   [Esc/n] Cancel                                   │r lin_api_ and Bearer ││
+│ ▣ Documents          3╭─ Archive Linear Issue ───────────────────────────────────────────────╮──────────────────────││
+│ ▣ Initiatives        2│                                                                      │                      ││
+│─ TEAMS ───────────────│ Archive this issue remotely and remove it from active views.         │                      ││
+│ ■ ENG · Backend & … 14│                                                                      │Bearer lin_api_...    ││
+│ ■ DES · Design Syst… 6│ Issue         ENG-1 — Enforce raw Authorization header for lin_api_… │                      ││
+│─ PROJECTS ────────────│ Team / State  ENG / Done                                             │                      ││
+│ ◆ Offline SQLite S… 10│ Impact        0 sub-issue(s), 1 comment(s)                           │                      ││
+│ ◆ Kanban Board & Dr… 6│──────────────────────────────────────────────────────────────────────│                      ││
+│ ◆ AI Agent MCP Suite 4│ [Shift+Y] Confirm   [Esc/n] Cancel                                   │r lin_api_ and Bearer ││
 │                       ╰──────────────────────────────────────────────────────────────────────╯th 2.0.               ││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Relations (1)                        ││

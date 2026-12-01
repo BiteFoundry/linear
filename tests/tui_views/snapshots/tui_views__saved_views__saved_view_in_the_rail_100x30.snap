@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │┃◇ Urgent         4│                                             │ Project   Offline SQLite Sync ││
 │─ WORKSPACE ───────│                                             │ Labels    #security  #bug     ││
 │ ▣ Projects       3│                                             │ Estimate  2 pts               ││
-│─ TEAMS ───────────│                                             │ Reactions :tada: 1            ││
-│ ■ ENG · Backen… 14│                                             │ ──────────────────────────────││
-│ ■ DES · Design … 6│                                             │ Problem                       ││
-│─ PROJECTS ────────│                                             │                               ││
-│ ◆ Offline SQLi… 10│                                             │ Linear rejects Bearer         ││
-│ ◆ Kanban Board … 6│                                             │ lin_api_... with HTTP 401.    ││
+│ ▣ Documents      3│                                             │ Reactions :tada: 1            ││
+│ ▣ Initiatives    2│                                             │ ──────────────────────────────││
+│─ TEAMS ───────────│                                             │ Problem                       ││
+│ ■ ENG · Backen… 14│                                             │                               ││
+│ ■ DES · Design … 6│                                             │ Linear rejects Bearer         ││
+│─ PROJECTS ────────│                                             │ lin_api_... with HTTP 401.    ││
+│ ◆ Offline SQLi… 10│                                             │                                │
+│ ◆ Kanban Board … 6│                                             │ Fix                            │
 │ ◆ AI Agent MCP … 4│                                             │                                │
-│                   │                                             │ Fix                            │
-│                   │                                             │                                │
 │                   │                                             │ Send raw key for lin_api_ and  │
 │                   │                                             │ Bearer <token> for OAuth 2.0.  │
 │                   │                                             │                                │

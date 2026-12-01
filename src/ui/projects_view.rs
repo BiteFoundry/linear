@@ -37,7 +37,7 @@ pub fn progress_bar(progress: f64, cells: usize, ascii: bool) -> String {
     )
 }
 
-fn health_style(health: Option<ProjectHealth>, palette: &LinearPalette) -> Style {
+pub(super) fn health_style(health: Option<ProjectHealth>, palette: &LinearPalette) -> Style {
     match health {
         Some(ProjectHealth::OnTrack) => palette.badge_ok(),
         Some(ProjectHealth::AtRisk) => palette.badge_warn(),
@@ -47,7 +47,7 @@ fn health_style(health: Option<ProjectHealth>, palette: &LinearPalette) -> Style
 }
 
 /// A dot in the color of the health; hollow when none was reported.
-fn health_mark(
+pub(super) fn health_mark(
     health: Option<ProjectHealth>,
     palette: &LinearPalette,
     ascii: bool,

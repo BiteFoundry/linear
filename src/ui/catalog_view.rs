@@ -6,7 +6,9 @@ use ratatui::{buffer::Buffer, layout::Rect, text::Span};
 use unicode_width::UnicodeWidthStr;
 
 use crate::ui::{
+    docs_view::document_rows,
     hitmap::HitTarget,
+    initiatives_view::initiative_rows,
     list_view::render_rows_scrollbar,
     projects_view::project_rows,
     state::{FocusPane, TuiState},
@@ -36,10 +38,12 @@ pub fn render_catalog_view(buf: &mut Buffer, area: Rect, state: &mut TuiState, c
     let ascii = state.icons == ASCII_ICONS;
     let rows = match catalog {
         Catalog::Projects => project_rows(state, ascii),
+        Catalog::Documents => document_rows(state, ascii),
+        Catalog::Initiatives => initiative_rows(state, ascii),
     };
     let total = rows.len();
 
-    let header = format!(" {} ({total})", catalog.title());
+    let header = format!(" {} ({total}){}", catalog.title(), catalog.hint());
     buf.set_stringn(
         area.x,
         area.y,

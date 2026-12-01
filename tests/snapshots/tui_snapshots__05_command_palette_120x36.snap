@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4│                                                                      │rity  #bug            ││
 │─ WORKSPACE ───────────│ Create new issue                                                   c │                      ││
 │ ▣ Projects           3│ Change issue status                                                s │: 1                   ││
-│─ TEAMS ───────────────│ Set issue priority (0..4)                                          p │──────────────────────││
-│ ■ ENG · Backend & … 14│ Open Command Palette                                          Ctrl+K │                      ││
-│ ■ DES · Design Syst… 6│ Search issues locally (FTS5 / CJK)                                 / │                      ││
-│─ PROJECTS ────────────│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
-│ ◆ Offline SQLite S… 10│ Switch to Issue List view                                          1 │                      ││
-│ ◆ Kanban Board & Dr… 6│ Switch to Kanban Board view                                        2 │                      ││
-│ ◆ AI Agent MCP Suite 4│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
-│                       │ Open Theme Picker (16+ presets)                                    t │                      ││
-│                       │ Assign issue                                                       a │r lin_api_ and Bearer ││
+│ ▣ Documents          3│ Set issue priority (0..4)                                          p │──────────────────────││
+│ ▣ Initiatives        2│ Open Command Palette                                          Ctrl+K │                      ││
+│─ TEAMS ───────────────│ Search issues locally (FTS5 / CJK)                                 / │                      ││
+│ ■ ENG · Backend & … 14│ Quit Linear TUI                                                    q │Bearer lin_api_...    ││
+│ ■ DES · Design Syst… 6│ Switch to Issue List view                                          1 │                      ││
+│─ PROJECTS ────────────│ Switch to Kanban Board view                                        2 │                      ││
+│ ◆ Offline SQLite S… 10│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
+│ ◆ Kanban Board & Dr… 6│ Open Theme Picker (16+ presets)                                    t │                      ││
+│ ◆ AI Agent MCP Suite 4│ Assign issue                                                       a │r lin_api_ and Bearer ││
 │                       │ Toggle issue labels                                                l │th 2.0.               ││
 │                       │ Move issue to Cycle                                          Shift+C │                      ││
 │                       │ Move issue to Project                                        Shift+P │                      ││

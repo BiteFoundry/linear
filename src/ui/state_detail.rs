@@ -6,7 +6,10 @@ use std::collections::HashMap;
 use bitefoundry_tui_chrome::{truncate_width, ConfirmSpec, ListModalItem, ListModalState};
 
 use crate::{
-    models::{IssueDetail, IssueRelationKind, LinearComment, LinearIssue},
+    models::{
+        IssueDetail, IssueRelationKind, LinearComment, LinearDocument, LinearInitiative,
+        LinearIssue,
+    },
     service::{resolve::parse_due_date, CreateIssueRequest, UpdateIssueRequest},
     storage::Storage,
     ui::state::{
@@ -14,6 +17,7 @@ use crate::{
         PickerKind, PromptKind, PromptModal, TuiState, UiEffect, ViewMode,
     },
     ui::state_catalog::ProjectExtras,
+    ui::state_knowledge::load_documents,
     ui::state_views::SavedViews,
 };
 
@@ -36,13 +40,16 @@ const RELATION_KINDS: [IssueRelationKind; 4] = [
 ];
 
 /// What the cache holds beside the issues themselves: their comments and extras, keyed by
-/// issue id, the saved views, and the milestones and updates of projects, by project id.
+/// issue id, the saved views, the milestones and updates of projects, by project id, and
+/// the documents and initiatives.
 #[derive(Debug, Default)]
 pub struct CachedDetails {
     pub comments: HashMap<String, Vec<LinearComment>>,
     pub extras: HashMap<String, IssueExtras>,
     pub views: SavedViews,
     pub projects: HashMap<String, ProjectExtras>,
+    pub documents: Vec<LinearDocument>,
+    pub initiatives: Vec<LinearInitiative>,
 }
 
 impl CachedDetails {
@@ -52,6 +59,8 @@ impl CachedDetails {
         let mut out = Self {
             views: SavedViews::load(storage),
             projects: ProjectExtras::load_all(storage),
+            documents: load_documents(storage),
+            initiatives: storage.list_initiatives().unwrap_or_default(),
             ..Self::default()
         };
         for issue in issues {

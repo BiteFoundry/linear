@@ -50,7 +50,7 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     };
     let header_txt = format!(
         " {} · Kanban ({total_issues}){hint}",
-        state.active_nav().label()
+        state.nav_label(state.active_nav())
     );
     buf.set_stringn(
         area.x,

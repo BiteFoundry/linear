@@ -1,0 +1,34 @@
+---
+source: tests/tui_views/knowledge.rs
+expression: buffer_to_text(&buf)
+---
+╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
+│─ VIEWS ───────────│ Initiatives (2)                             │ Agent-ready workspace          │
+│ I Inbox          3│>- Agent-ready workspace 1 project   Planned │ ------------------------------ │
+│ @ My Issues      5│ + Offline-first termin… 2 projects  Active  │ Status    Planned              │
+│ ! Triage         2│                                             │ Health    Not reported         │
+│ * Active Cycle  15│                                             │ Owner     Jordan Lee           │
+│ # All Issues    20│                                             │ Target    2027-03-31           │
+│─ SAVED VIEWS ─────│                                             │ ------------------------------ │
+│ V Bugs           2│                                             │ Let coding agents read and     │
+│ V My issues      5│                                             │ update issues safely.          │
+│ V Urgent         4│                                             │                                │
+│─ WORKSPACE ───────│                                             │ Projects (1)                   │
+│ W Projects       3│                                             │  + AI Agent MCP… ###-----  35% │
+│ W Documents      3│                                             │                                │
+│>W Initiatives    2│                                             │                                │
+│─ TEAMS ───────────│                                             │                                │
+│ T ENG · Backen… 14│                                             │                                │
+│ T DES · Design … 6│                                             │                                │
+│─ PROJECTS ────────│                                             │                                │
+│ P Offline SQLi… 10│                                             │                                │
+│ P Kanban Board … 6│                                             │                                │
+│ P AI Agent MCP … 4│                                             │                                │
+│                   │                                             │                                │
+│                   │                                             │                                │
+│                   │                                             │                                │
+│                   │                                             │                                │
+│                   │                                             │                                │
+│                   │                                             │                                │
+│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

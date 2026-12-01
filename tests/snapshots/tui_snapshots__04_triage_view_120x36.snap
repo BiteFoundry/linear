@@ -15,15 +15,15 @@ expression: buffer_to_text(&buf)
 │ ◇ Urgent             4│                                                      │ ───────────────────────────────────── │
 │─ WORKSPACE ───────────│                                                      │ Triage report: initial sync on large  │
 │ ▣ Projects           3│                                                      │ workspaces hits 30s timeout if first: │
-│─ TEAMS ───────────────│                                                      │ 250 includes deeply nested comments.  │
-│ ■ ENG · Backend & … 14│                                                      │                                       │
-│ ■ DES · Design Syst… 6│                                                      │ Comments (0)  [m: add · M: more]      │
-│─ PROJECTS ────────────│                                                      │   No comments yet.                    │
+│ ▣ Documents          3│                                                      │ 250 includes deeply nested comments.  │
+│ ▣ Initiatives        2│                                                      │                                       │
+│─ TEAMS ───────────────│                                                      │ Comments (0)  [m: add · M: more]      │
+│ ■ ENG · Backend & … 14│                                                      │   No comments yet.                    │
+│ ■ DES · Design Syst… 6│                                                      │                                       │
+│─ PROJECTS ────────────│                                                      │                                       │
 │ ◆ Offline SQLite S… 10│                                                      │                                       │
 │ ◆ Kanban Board & Dr… 6│                                                      │                                       │
 │ ◆ AI Agent MCP Suite 4│                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │
 │                       │                                                      │                                       │
