@@ -158,6 +158,8 @@ fn update_issue_input(input: &UpdateIssueInput) -> anyhow::Result<Value> {
     insert_opt(&mut obj, "description", &input.description);
     insert_opt(&mut obj, "priority", &input.priority);
     insert_opt(&mut obj, "estimate", &input.estimate);
+    insert_opt(&mut obj, "sortOrder", &input.sort_order);
+    insert_opt(&mut obj, "subIssueSortOrder", &input.sub_issue_sort_order);
     insert_opt(&mut obj, "stateId", &input.state_id);
     insert_opt(&mut obj, "assigneeId", &input.assignee_id);
     insert_opt(&mut obj, "cycleId", &input.cycle_id);

@@ -117,6 +117,14 @@ pub const ISSUE_FIELDS: &str = r#"
   dueDate
   branchName
   sortOrder
+  subIssueSortOrder
+  slaStartedAt
+  slaMediumRiskAt
+  slaHighRiskAt
+  slaBreachesAt
+  slaType
+  completedAt
+  canceledAt
   state { id name type }
   team { id key }
   assignee { id name displayName }

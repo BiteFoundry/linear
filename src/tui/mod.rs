@@ -123,7 +123,13 @@ async fn bootstrap_tui(
         TuiState::new_unauthenticated(theme_id, opts.no_color, opts.no_nerd_fonts, false);
     let viewer = svc.whoami().await.ok();
     state.load_from_storage(&svc, viewer);
-    if state.issues.is_empty() || state.users.iter().all(|u| u.url.is_none()) {
+    let issue_cursor = svc
+        .storage()
+        .get_sync_cursor(crate::sync::ISSUES_UPDATED_AT_CURSOR_KEY)?;
+    if issue_cursor.is_none()
+        || state.issues.is_empty()
+        || state.users.iter().all(|u| u.url.is_none())
+    {
         state.syncing = true;
         state.push_effect(crate::ui::UiEffect::SyncWorkspace { open_branch: true });
     } else {

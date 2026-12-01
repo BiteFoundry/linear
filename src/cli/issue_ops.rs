@@ -4,7 +4,7 @@ use serde_json::json;
 
 use super::{
     args::IssuesAction,
-    format::{print_json, print_labels, OutputOptions},
+    format::{issue_json, print_json, print_labels, OutputOptions},
 };
 use crate::{
     models::CodedError,
@@ -86,7 +86,7 @@ pub async fn handle_issue_operation(
         _ => unreachable!("issue operation dispatch"),
     };
     if out.json {
-        print_json(&json!({ "ok": true, "issue": issue }))
+        print_json(&json!({ "ok": true, "issue": issue_json(&issue) }))
     } else {
         println!("{action} {}", issue.identifier);
         Ok(())

@@ -195,6 +195,16 @@ pub enum IssuesAction {
     Create(IssueCreateArgs),
     /// Update fields on an existing Linear issue.
     Update(IssueUpdateArgs),
+    /// Place an issue immediately before or after another issue in manual order.
+    #[command(group(clap::ArgGroup::new("placement").args(["before", "after"]).required(true)))]
+    Reorder {
+        #[arg(value_name = "ISSUE")]
+        id_or_key: String,
+        #[arg(long, value_name = "ANCHOR")]
+        before: Option<String>,
+        #[arg(long, value_name = "ANCHOR")]
+        after: Option<String>,
+    },
     /// Apply the same change to several issues at once.
     Batch(IssueBatchArgs),
     /// Move an issue across teams, workflow states, cycles, projects, or parent issues.

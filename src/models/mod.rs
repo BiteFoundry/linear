@@ -4,9 +4,11 @@ pub mod errors;
 pub mod inbox;
 pub mod issue;
 pub mod issue_extras;
+pub(crate) mod issue_order;
 pub mod issue_stage3;
 pub mod knowledge;
 pub mod project;
+pub mod sla;
 pub mod v04;
 pub mod workspace;
 

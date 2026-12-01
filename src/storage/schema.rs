@@ -7,7 +7,7 @@ use rusqlite::{Connection, Transaction};
 /// Name of the FTS5 virtual table indexing Linear issues.
 pub const ISSUES_FTS_TABLE: &str = "issues_fts";
 
-const MIGRATIONS: &[(i64, MigrationFn)] = &[
+pub(super) const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (1, migrate_v1),
     (2, migrate_v2),
     (3, migrate_v3),
@@ -19,6 +19,7 @@ const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (9, migrate_v9),
     (10, migrate_v10),
     (11, migrate_v11),
+    (12, super::schema_v12::migrate_v12),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.

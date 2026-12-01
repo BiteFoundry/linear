@@ -3,7 +3,7 @@ use clap::Subcommand;
 use serde_json::json;
 
 use super::{
-    format::{print_json, OutputOptions},
+    format::{issue_json, print_json, OutputOptions},
     inbox::snooze_until,
 };
 use crate::service::{triage::TriageAction, LinearService};
@@ -47,7 +47,7 @@ pub(super) async fn handle_triage(
     };
     let issue = service.apply_triage(&id, action).await?;
     if out.json {
-        print_json(&json!({ "ok": true, "issue": issue }))
+        print_json(&json!({ "ok": true, "issue": issue_json(&issue) }))
     } else {
         println!("{verb} {}", issue.identifier);
         Ok(())

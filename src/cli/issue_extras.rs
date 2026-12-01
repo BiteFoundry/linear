@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::{
     args::IssueBatchArgs,
-    format::{print_issues, print_json, OutputOptions},
+    format::{issues_json, print_issues, print_json, OutputOptions},
 };
 use crate::{
     models::{CodedError, IssueRelationKind},
@@ -31,7 +31,7 @@ pub async fn cmd_batch(
     };
     let issues = service.update_issues(&args.ids, &req).await?;
     if out.json {
-        print_json(&json!({ "ok": true, "count": issues.len(), "issues": issues }))
+        print_json(&json!({ "ok": true, "count": issues.len(), "issues": issues_json(&issues) }))
     } else {
         println!("Updated {} issues:", issues.len());
         print_issues(&issues, out);
@@ -98,7 +98,7 @@ pub async fn cmd_sub_issues(
             "ok": true,
             "parent": detail.issue.identifier,
             "count": detail.sub_issues.len(),
-            "sub_issues": detail.sub_issues,
+            "sub_issues": issues_json(&detail.sub_issues),
         }))
     } else {
         print_issues(&detail.sub_issues, out);

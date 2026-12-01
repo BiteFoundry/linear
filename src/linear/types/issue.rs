@@ -117,6 +117,14 @@ pub(crate) struct WireIssue {
     pub branch_name: Option<String>,
     #[serde(default)]
     pub sort_order: f64,
+    pub sub_issue_sort_order: Option<f64>,
+    pub sla_started_at: Option<String>,
+    pub sla_medium_risk_at: Option<String>,
+    pub sla_high_risk_at: Option<String>,
+    pub sla_breaches_at: Option<String>,
+    pub sla_type: Option<String>,
+    pub completed_at: Option<String>,
+    pub canceled_at: Option<String>,
     pub creator: Option<WireIssueUserRef>,
     pub project_milestone: Option<WireIssueProjectRef>,
     pub snoozed_until_at: Option<String>,
@@ -220,6 +228,14 @@ impl From<WireIssue> for LinearIssue {
             due_date: raw.due_date,
             branch_name: raw.branch_name.filter(|b| !b.trim().is_empty()),
             sort_order: raw.sort_order,
+            sub_issue_sort_order: raw.sub_issue_sort_order,
+            sla_started_at: raw.sla_started_at,
+            sla_medium_risk_at: raw.sla_medium_risk_at,
+            sla_high_risk_at: raw.sla_high_risk_at,
+            sla_breaches_at: raw.sla_breaches_at,
+            sla_type: raw.sla_type,
+            completed_at: raw.completed_at,
+            canceled_at: raw.canceled_at,
             creator_id,
             creator_name,
             project_milestone_id,
@@ -317,10 +333,11 @@ impl From<WireIssueDetail> for IssueDetail {
             );
             comments.push(comment.into_model(&issue_id));
         }
-        let sub_issues = raw
+        let mut sub_issues: Vec<_> = raw
             .children
             .map(|c| c.nodes.into_iter().map(LinearIssue::from).collect())
             .unwrap_or_default();
+        sub_issues.sort_by(crate::models::issue_order::compare_child_ranks);
         let outgoing = raw.relations.map(|c| c.nodes).unwrap_or_default();
         let incoming = raw.inverse_relations.map(|c| c.nodes).unwrap_or_default();
         let relations = outgoing

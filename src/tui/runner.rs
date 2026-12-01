@@ -20,6 +20,7 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
 use crate::{
     config::AppConfig,
+    models::sla::next_sla_transition,
     service::LinearService,
     tui::{
         effects::{apply_async_result, dispatch_effects, AsyncResult, TerminalHandles},
@@ -128,7 +129,7 @@ pub async fn run_event_loop(
 /// Computes the next wakeup deadline for the TUI event loop.
 ///
 /// Returns `None` (infinite OS-blocking sleep, 0.0% CPU) when `!dirty`,
-/// `!state.has_active_spinner()`, and no leader/toast expiry is pending.
+/// `!state.has_active_spinner()`, and no UI or issue deadline is pending.
 #[must_use]
 pub fn compute_loop_deadline(
     state: &TuiState,
@@ -147,6 +148,20 @@ pub fn compute_loop_deadline(
         state.next_triage_wake(now),
         now,
     )
+    .into_iter()
+    .chain(next_sla_wake(state, now))
+    .min()
+}
+
+fn next_sla_wake(state: &TuiState, now: Instant) -> Option<Instant> {
+    let inbox_issue = state
+        .inbox_active()
+        .then(|| state.selected_issue())
+        .flatten();
+    let issues = state.visible_issue_refs().chain(inbox_issue.as_ref());
+    let next = next_sla_transition(issues, state.frame_utc)?;
+    let delay = (next - chrono::Utc::now()).to_std().unwrap_or_default();
+    now.checked_add(delay)
 }
 
 fn render_frame_pass(

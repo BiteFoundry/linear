@@ -42,6 +42,7 @@ pub mod state_ops;
 pub mod state_optimistic;
 pub mod state_search;
 pub mod state_types;
+mod state_view_prefs;
 pub mod state_views;
 pub mod theme;
 

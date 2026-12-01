@@ -42,6 +42,7 @@ struct PaneLayout {
 
 /// Renders one complete frame of the Linear TUI into `frame`.
 pub fn render(frame: &mut Frame, state: &mut TuiState) {
+    state.frame_utc = chrono::Utc::now();
     let area = frame.area();
     state.term_width = area.width;
     state.term_height = area.height;

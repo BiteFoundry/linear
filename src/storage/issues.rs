@@ -21,7 +21,9 @@ pub(crate) const ISSUE_SELECT_COLS: &str = "
     label_ids_json, label_names_json, url, archived,
     created_at, updated_at, due_date, branch_name, sort_order,
     creator_id, creator_name, project_milestone_id, project_milestone_name, snoozed_until_at,
-    subscriber_ids_json, subscriber_names_json
+    subscriber_ids_json, subscriber_names_json, sub_issue_sort_order,
+    sla_started_at, sla_medium_risk_at, sla_high_risk_at,
+    sla_breaches_at, sla_type, completed_at, canceled_at
 ";
 
 impl Storage {
@@ -49,14 +51,17 @@ impl Storage {
                     label_ids_json, label_names_json, url, archived,
                     created_at, updated_at, due_date, branch_name, sort_order,
                     creator_id, creator_name, project_milestone_id, project_milestone_name,
-                    snoozed_until_at, subscriber_ids_json, subscriber_names_json
+                    snoozed_until_at, subscriber_ids_json, subscriber_names_json, sub_issue_sort_order,
+                    sla_started_at, sla_medium_risk_at, sla_high_risk_at,
+                    sla_breaches_at, sla_type, completed_at, canceled_at
                 ) VALUES (
                     ?1, ?2, ?3, ?4, ?5, ?6, ?7,
                     ?8, ?9, ?10, ?11, ?12,
                     ?13, ?14, ?15, ?16,
                     ?17, ?18, ?19, ?20,
                     ?21, ?22, ?23, ?24,
-                    ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36
+                    ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36,
+                    ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44
                 )
                 ON CONFLICT(id) DO UPDATE SET
                     identifier = excluded.identifier,
@@ -92,8 +97,16 @@ impl Storage {
                     project_milestone_id = excluded.project_milestone_id,
                     project_milestone_name = excluded.project_milestone_name,
                     snoozed_until_at = excluded.snoozed_until_at,
-                    subscriber_ids_json = CASE WHEN ?37 THEN excluded.subscriber_ids_json ELSE issues.subscriber_ids_json END,
-                    subscriber_names_json = CASE WHEN ?37 THEN excluded.subscriber_names_json ELSE issues.subscriber_names_json END",
+                    sub_issue_sort_order = excluded.sub_issue_sort_order,
+                    sla_started_at = excluded.sla_started_at,
+                    sla_medium_risk_at = excluded.sla_medium_risk_at,
+                    sla_high_risk_at = excluded.sla_high_risk_at,
+                    sla_breaches_at = excluded.sla_breaches_at,
+                    sla_type = excluded.sla_type,
+                    completed_at = excluded.completed_at,
+                    canceled_at = excluded.canceled_at,
+                    subscriber_ids_json = CASE WHEN ?45 THEN excluded.subscriber_ids_json ELSE issues.subscriber_ids_json END,
+                    subscriber_names_json = CASE WHEN ?45 THEN excluded.subscriber_names_json ELSE issues.subscriber_names_json END",
             )?;
 
             for issue in issues {
@@ -138,6 +151,14 @@ impl Storage {
                     issue.snoozed_until_at,
                     serde_json::to_string(&issue.subscriber_ids)?,
                     serde_json::to_string(&issue.subscriber_names)?,
+                    issue.sub_issue_sort_order,
+                    issue.sla_started_at,
+                    issue.sla_medium_risk_at,
+                    issue.sla_high_risk_at,
+                    issue.sla_breaches_at,
+                    issue.sla_type,
+                    issue.completed_at,
+                    issue.canceled_at,
                     subscribers,
                 ])?;
                 refresh_issue_fts(&tx, issue)?;
@@ -178,6 +199,30 @@ impl Storage {
         Ok(row)
     }
 
+    pub(crate) fn neighbor_issue_rank(
+        &self,
+        excluded: &str,
+        parent: Option<&str>,
+        anchor: f64,
+        after: bool,
+    ) -> Result<Option<f64>> {
+        let column = if parent.is_some() {
+            "sub_issue_sort_order"
+        } else {
+            "sort_order"
+        };
+        let (aggregate, side) = if after { ("MIN", ">") } else { ("MAX", "<") };
+        let sql = format!(
+            "SELECT {aggregate}({column}) FROM issues
+             WHERE archived = 0 AND id != ?1 AND (?2 IS NULL OR parent_id = ?2)
+               AND {column} {side} ?3"
+        );
+        Ok(self
+            .pool
+            .read_conn()?
+            .query_row(&sql, params![excluded, parent, anchor], |r| r.get(0))?)
+    }
+
     /// Loads an issue together with its cached comments and sub-issues.
     pub fn get_issue_detail(&self, id_or_identifier: &str) -> Result<Option<IssueDetail>> {
         let Some(issue) = self.get_issue(id_or_identifier)? else {
@@ -187,7 +232,8 @@ impl Storage {
         let comments = list_comments_conn(&conn, &issue.id)?;
         let sub_sql = format!(
             "SELECT {ISSUE_SELECT_COLS} FROM issues
-             WHERE parent_id = ?1 AND archived = 0 ORDER BY priority ASC, updated_at DESC"
+             WHERE parent_id = ?1 AND archived = 0
+             ORDER BY sub_issue_sort_order ASC NULLS LAST, priority ASC, updated_at DESC"
         );
         let mut stmt = conn.prepare_cached(&sub_sql)?;
         let sub_issues = stmt
@@ -351,6 +397,14 @@ pub(crate) fn map_issue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinearI
         due_date: row.get(25)?,
         branch_name: row.get(26)?,
         sort_order: row.get(27)?,
+        sub_issue_sort_order: row.get(35)?,
+        sla_started_at: row.get(36)?,
+        sla_medium_risk_at: row.get(37)?,
+        sla_high_risk_at: row.get(38)?,
+        sla_breaches_at: row.get(39)?,
+        sla_type: row.get(40)?,
+        completed_at: row.get(41)?,
+        canceled_at: row.get(42)?,
         creator_id: row.get(28)?,
         creator_name: row.get(29)?,
         project_milestone_id: row.get(30)?,

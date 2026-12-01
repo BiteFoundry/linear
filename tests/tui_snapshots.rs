@@ -650,3 +650,147 @@ fn safe_cursor_backend_survives_dsr_cursor_timeout_without_crashing() {
         .draw(|frame| render(frame, &mut state))
         .expect("render must succeed with SafeCursorBackend");
 }
+
+#[test]
+fn manual_keyboard_reorder_uses_midpoint_and_keeps_selection_through_rollback() {
+    let mut state = demo_state();
+    state.issues.truncate(3);
+    for (issue, rank) in state.issues.iter_mut().zip([0.0, 10.0, 20.0]) {
+        issue.sort_order = rank;
+    }
+    state.focus = FocusPane::Main;
+    press_key(&mut state, KeyCode::Down, KeyModifiers::ALT);
+    assert!(state.take_effects().is_empty());
+
+    state.view.sort = linear_cli::ui::filter_bar::SortKey::Manual;
+    let id = state.selected_issue().unwrap().id;
+    press_key(&mut state, KeyCode::Up, KeyModifiers::ALT);
+    assert!(state.take_effects().is_empty());
+    press_key(&mut state, KeyCode::Down, KeyModifiers::ALT);
+    assert_eq!(state.selected_issue_idx, 1);
+    assert_eq!(state.selected_issue().unwrap().id, id);
+    let effects = state.take_effects();
+    let [UiEffect::UpdateIssue {
+        patch,
+        prev_snapshot,
+        ..
+    }] = effects.as_slice()
+    else {
+        panic!("expected one issue update");
+    };
+    assert_eq!(patch.sort_order, Some(15.0));
+    assert!(patch.state.is_none());
+    state.rollback_issue((**prev_snapshot).clone(), "mutation rejected");
+    assert_eq!(state.selected_issue_idx, 0);
+    assert_eq!(state.selected_issue().unwrap().id, id);
+}
+
+#[test]
+fn manual_card_drops_resolve_same_and_cross_column_placement() {
+    let mut state = demo_state();
+    state.view_mode = ViewMode::Board;
+    state.view.sort = linear_cli::ui::filter_bar::SortKey::Manual;
+    for (issue, rank) in state
+        .issues
+        .iter_mut()
+        .zip((0..).map(|n| f64::from(n) * 10.0))
+    {
+        issue.sort_order = rank;
+    }
+
+    let drop_on = |state: &mut TuiState, dst_col, dst_row, drop_after| {
+        let _ = draw_to_buffer(state, 140, 36);
+        let rect = |col, row| {
+            state
+                .hitmap
+                .find_rect(|t| *t == HitTarget::BoardCard { col, row })
+                .unwrap()
+        };
+        let source = rect(1, 0);
+        let dest = rect(dst_col, dst_row);
+        let drop_y = if drop_after {
+            dest.bottom() - 1
+        } else {
+            dest.y
+        };
+        for (kind, x, y) in [
+            (
+                MouseEventKind::Down(MouseButton::Left),
+                source.x + 2,
+                source.y,
+            ),
+            (MouseEventKind::Drag(MouseButton::Left), dest.x + 2, drop_y),
+            (MouseEventKind::Up(MouseButton::Left), dest.x + 2, drop_y),
+        ] {
+            handle_mouse_event(state, mouse_ev(kind, x, y, KeyModifiers::NONE), None);
+        }
+        state.take_effects()
+    };
+
+    let before = state.board_columns();
+    let id = before[1].issues[0].id.clone();
+    let adjacent = before[1].issues[1].sort_order;
+    let next = before[1].issues.get(2).map(|i| i.sort_order);
+    let same_column_rank = next.map_or(adjacent + 1.0, |rank| adjacent.midpoint(rank));
+    let effects = drop_on(&mut state, 1, 1, true);
+    let [UiEffect::UpdateIssue {
+        patch,
+        prev_snapshot,
+        ..
+    }] = effects.as_slice()
+    else {
+        panic!("expected one rank update");
+    };
+    assert_eq!(patch.sort_order, Some(same_column_rank));
+    assert!(patch.state.is_none());
+    assert_eq!(state.selected_issue().unwrap().id, id);
+    state.rollback_issue((**prev_snapshot).clone(), "reset test position");
+
+    let anchor = &before[2].issues[0];
+    let effects = drop_on(&mut state, 2, 0, false);
+    let [UiEffect::UpdateIssue { patch, .. }] = effects.as_slice() else {
+        panic!("expected one combined rank and state update");
+    };
+    assert_eq!(patch.sort_order, Some(anchor.sort_order - 1.0));
+    assert!(patch.state.is_some());
+    assert_eq!(state.selected_issue().unwrap().id, id);
+    assert_eq!(state.board_col, 2);
+}
+
+#[test]
+fn sla_badges_schedule_a_one_shot_wake_and_render_the_exact_deadline() {
+    let mut state = demo_state();
+    let now = Instant::now();
+    let pacer = FramePacer::default();
+    let breach = chrono::Utc::now() + chrono::Duration::hours(3);
+    let deadline = breach.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    state.issues[0].sla_type = Some("all".into());
+    assert_eq!(compute_loop_deadline(&state, false, &pacer, now), None);
+
+    state.issues[0].sla_breaches_at = Some(deadline.clone());
+    state.issues[0].sla_medium_risk_at =
+        Some((chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
+    let text = buffer_to_text(&draw_to_buffer(&mut state, 150, 36));
+    assert!(
+        text.contains("SLA~") && text.contains("SLA deadline") && text.contains(&deadline),
+        "{text}"
+    );
+    let wake = compute_loop_deadline(&state, false, &pacer, now).unwrap();
+    assert!((10_795..=10_800).contains(&wake.duration_since(now).as_secs()));
+
+    state.issues[0].sla_breaches_at = None;
+    state.view_mode = ViewMode::Board;
+    let backlog_card = &state.board_columns()[0].issues[0].id;
+    let card = state
+        .issues
+        .iter_mut()
+        .find(|i| &i.id == backlog_card)
+        .unwrap();
+    card.sla_breaches_at = Some((chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
+    let text = buffer_to_text(&draw_to_buffer(&mut state, 150, 36));
+    assert!(text.contains("SLA!"), "{text}");
+    assert_eq!(
+        compute_loop_deadline(&state, false, &pacer, Instant::now()),
+        None
+    );
+}

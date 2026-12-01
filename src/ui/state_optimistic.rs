@@ -130,10 +130,16 @@ impl TuiState {
             // An empty date clears it, as in the service.
             next.due_date = Some(due.clone()).filter(|d| !d.is_empty());
         }
+        next.sort_order = patch.sort_order.unwrap_or(next.sort_order);
+        next.sub_issue_sort_order = patch.sub_issue_sort_order.or(next.sub_issue_sort_order);
+        let selected_id = patch.sort_order.and_then(|_| self.manual_selection());
         let identifier = next.identifier.clone();
         self.issues[pos] = next;
         self.detail_cache.clear();
         self.clamp_selections();
+        if let Some(id) = selected_id {
+            self.select_visible_issue(&id);
+        }
         self.push_effect(UiEffect::UpdateIssue {
             issue_id: issue_id.to_string(),
             identifier,
@@ -146,6 +152,7 @@ impl TuiState {
 
     /// Reverts an optimistic update or archive when the remote GraphQL call fails.
     pub fn rollback_issue(&mut self, prev: LinearIssue, reason: &str) {
+        let selected = self.manual_selection();
         let identifier = prev.identifier.clone();
         if let Some(slot) = self.issues.iter_mut().find(|i| i.id == prev.id) {
             *slot = prev;
@@ -154,11 +161,15 @@ impl TuiState {
         }
         self.detail_cache.clear();
         self.clamp_selections();
+        if let Some(id) = selected {
+            self.select_visible_issue(&id);
+        }
         self.toast_error(format!("Rolled back {identifier}: {reason}"));
     }
 
     /// Applies an authoritative issue record returned by GraphQL / SQLite.
     pub fn upsert_issue_in_memory(&mut self, updated: LinearIssue) {
+        let selected = self.manual_selection();
         if let Some(slot) = self.issues.iter_mut().find(|i| i.id == updated.id) {
             *slot = updated;
         } else {
@@ -166,5 +177,14 @@ impl TuiState {
         }
         self.detail_cache.clear();
         self.clamp_selections();
+        if let Some(id) = selected {
+            self.select_visible_issue(&id);
+        }
+    }
+
+    fn manual_selection(&self) -> Option<String> {
+        (self.view.sort == super::filter_bar::SortKey::Manual)
+            .then(|| self.selected_issue().map(|i| i.id))
+            .flatten()
     }
 }

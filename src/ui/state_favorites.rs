@@ -47,7 +47,10 @@ impl TuiState {
     }
 
     pub(crate) fn select_my_issues_tab(&mut self, tab: usize) {
-        self.my_issues_tab = tab;
+        if self.my_issues_tab != tab {
+            self.my_issues_tab = tab;
+            self.restore_view_pref();
+        }
         self.focus = FocusPane::Main;
         self.select_nav_row(self.selected_nav);
     }

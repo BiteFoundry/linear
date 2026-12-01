@@ -45,6 +45,14 @@ pub struct LinearIssue {
     /// Manual ordering position within Linear lists and boards.
     #[serde(default)]
     pub sort_order: f64,
+    pub sub_issue_sort_order: Option<f64>,
+    pub sla_started_at: Option<String>,
+    pub sla_medium_risk_at: Option<String>,
+    pub sla_high_risk_at: Option<String>,
+    pub sla_breaches_at: Option<String>,
+    pub sla_type: Option<String>,
+    pub completed_at: Option<String>,
+    pub canceled_at: Option<String>,
     pub creator_id: Option<String>,
     pub creator_name: Option<String>,
     pub project_milestone_id: Option<String>,
@@ -197,6 +205,8 @@ pub struct CreateIssueInput {
 /// Patch payload for `issueUpdate` GraphQL mutation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct UpdateIssueInput {
+    pub sort_order: Option<f64>,
+    pub sub_issue_sort_order: Option<f64>,
     pub title: Option<String>,
     pub description: Option<String>,
     pub priority: Option<i32>,

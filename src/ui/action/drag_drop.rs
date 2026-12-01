@@ -11,6 +11,7 @@ use crate::{
     models::{LinearIssue, WorkflowStateType},
     service::UpdateIssueRequest,
     ui::{
+        filter_bar::SortKey,
         hitmap::HitTarget,
         state::{LinearDragPayload, LinearDropTarget, NavItem, TuiState},
     },
@@ -118,12 +119,30 @@ pub fn resolve_drop_feedback(
         current_cycle_id,
         current_project_id,
         current_assignee_id,
+        issue_id,
         source_board_col,
         ..
     } = state.item_drag.active_payload()?;
 
     let hit = state.hitmap.hit(col, row)?;
     match hit {
+        HitTarget::BoardCard { col, row: card } if state.view.sort == SortKey::Manual => {
+            let rect = state.hitmap.find_rect(|target| *target == hit)?;
+            let columns = state.board_columns();
+            let anchor = columns.get(col)?.issues.get(card)?;
+            let after = row.saturating_sub(rect.y) >= rect.height.div_ceil(2);
+            ranked_feedback(anchor, issue_id, Some(col), rect, after)
+        }
+        HitTarget::ListRow(idx) if state.view.sort == SortKey::Manual => {
+            let rect = state.hitmap.find_rect(|target| *target == hit)?;
+            let list = state.visible_issues();
+            let source = list.iter().position(|issue| issue.id == *issue_id)?;
+            let anchor = list.get(idx)?;
+            if state.view.group.of(anchor) != state.view.group.of(&list[source]) {
+                return None;
+            }
+            ranked_feedback(anchor, issue_id, None, rect, idx > source)
+        }
         HitTarget::BoardColumn(dst_col) | HitTarget::BoardCard { col: dst_col, .. } => {
             let col_rect = state
                 .hitmap
@@ -236,6 +255,32 @@ pub fn resolve_drop_feedback(
     }
 }
 
+fn ranked_feedback(
+    anchor: &LinearIssue,
+    source: &str,
+    board_col: Option<usize>,
+    rect: ratatui::layout::Rect,
+    after: bool,
+) -> Option<DropFeedback<LinearDropTarget>> {
+    if anchor.id == source {
+        return None;
+    }
+    let target = LinearDropTarget::IssuePosition {
+        anchor_id: anchor.id.clone(),
+        board_col,
+    };
+    let (position, side) = if after {
+        (DropPosition::After(target), "After")
+    } else {
+        (DropPosition::Before(target), "Before")
+    };
+    Some(DropFeedback::valid(
+        position,
+        rect,
+        format!("{side} {}", anchor.identifier),
+    ))
+}
+
 fn execute_item_drop(
     payload: LinearDragPayload,
     target: DropPosition<LinearDropTarget>,
@@ -245,10 +290,33 @@ fn execute_item_drop(
         issue_id,
         identifier,
         team_id,
+        source_board_col,
         ..
     } = payload;
 
+    let after = target.is_after();
     match target {
+        DropPosition::Before(target) | DropPosition::After(target) => {
+            let LinearDropTarget::IssuePosition {
+                anchor_id,
+                board_col,
+            } = target
+            else {
+                return;
+            };
+            let lane = super::reorder::reorder_lane(state, board_col);
+            let issue = state.issues.iter().find(|i| i.id == issue_id).cloned();
+            if let Some((issue, anchor)) = issue.zip(lane.iter().position(|i| i.id == anchor_id)) {
+                super::reorder::reorder(
+                    state,
+                    &lane,
+                    &issue,
+                    anchor,
+                    after,
+                    source_board_col != board_col,
+                );
+            }
+        }
         DropPosition::Into(LinearDropTarget::BoardColumn {
             col_idx,
             state_name,

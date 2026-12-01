@@ -67,6 +67,7 @@ impl TuiState {
                 .iter()
                 .position(|item| *item == NavItem::AllIssues)
                 .expect("All Issues rail entry");
+            self.restore_view_pref();
         }
     }
 
@@ -153,16 +154,23 @@ impl TuiState {
     /// Returns filtered visible issues for the active Left Rail filter + live `/` search bar.
     #[must_use]
     pub fn visible_issues(&self) -> Vec<LinearIssue> {
+        let mut visible: Vec<_> = self.visible_issue_refs().cloned().collect();
+        // The board has its own columns, so grouping is for the list alone.
+        self.view
+            .arrange(&mut visible, self.view_mode == ViewMode::List);
+        visible
+    }
+
+    pub(crate) fn visible_issue_refs(&self) -> impl Iterator<Item = &LinearIssue> {
         let nav = self.active_nav();
         let q = self.search_query.trim().to_lowercase();
-        let mut visible: Vec<LinearIssue> = self
-            .issues
+        self.issues
             .iter()
-            .filter(|i| {
+            .filter(move |i| {
                 (matches!(nav, NavItem::AllIssues) && self.revealed_issue.as_ref() == Some(&i.id))
                     || (!i.archived && self.matches_nav(i, nav) && self.view.matches(i))
             })
-            .filter(|i| {
+            .filter(move |i| {
                 if q.is_empty() {
                     return true;
                 }
@@ -177,12 +185,6 @@ impl TuiState {
                         .is_some_and(|a| a.to_lowercase().contains(&q))
                     || i.state_name.to_lowercase().contains(&q)
             })
-            .cloned()
-            .collect();
-        // The board has its own columns, so grouping is for the list alone.
-        self.view
-            .arrange(&mut visible, self.view_mode == ViewMode::List);
-        visible
     }
 
     /// Groups [`Self::visible_issues`] into workflow state Kanban columns.
@@ -260,12 +262,13 @@ impl TuiState {
             .get(&issue.id)
             .cloned()
             .unwrap_or_default();
-        let sub_issues = self
+        let mut sub_issues: Vec<_> = self
             .issues
             .iter()
             .filter(|i| !i.archived && i.parent_id.as_deref() == Some(issue.id.as_str()))
             .cloned()
             .collect();
+        sub_issues.sort_by(crate::models::issue_order::compare_child_ranks);
         let extras = self
             .extras_by_issue
             .get(&issue.id)
@@ -315,6 +318,7 @@ impl TuiState {
         let changed_team = matches!(self.active_nav(), NavItem::Team { .. })
             || matches!(&self.nav_items[idx], NavItem::Team { .. });
         self.revealed_issue = None;
+        let switched = self.selected_nav != idx;
         self.selected_nav = idx;
         self.selected_issue_idx = 0;
         self.list_scroll = 0;
@@ -323,6 +327,9 @@ impl TuiState {
         self.detail_scroll = 0;
         if changed_team {
             self.rebuild_nav_items();
+        }
+        if switched {
+            self.restore_view_pref();
         }
         self.clamp_selections();
     }

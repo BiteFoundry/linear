@@ -2,7 +2,7 @@ use anyhow::Result;
 use clap::Subcommand;
 use serde_json::json;
 
-use super::format::{print_issues, print_json, OutputOptions};
+use super::format::{issue_json, print_issues, print_json, OutputOptions};
 use crate::{
     models::{CodedError, IssueAttachment, IssueTemplate},
     service::LinearService,
@@ -63,7 +63,7 @@ pub(super) async fn cmd_current(
 ) -> Result<()> {
     let issue = service.current_branch_issue(branch).await?;
     if out.json {
-        return print_json(&json!({ "ok": true, "issue": issue }));
+        return print_json(&json!({ "ok": true, "issue": issue_json(&issue) }));
     }
     print_issues(&[issue], out);
     Ok(())

@@ -138,6 +138,10 @@ pub enum LinearDragPayload {
 /// Valid drop destination resolved under the pointer during drag-and-drop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinearDropTarget {
+    IssuePosition {
+        anchor_id: String,
+        board_col: Option<usize>,
+    },
     BoardColumn {
         col_idx: usize,
         state_name: String,
@@ -193,6 +197,8 @@ pub struct BoardColumnData {
 pub struct TuiState {
     // Session & workspace data
     pub viewer: Option<ViewerContext>,
+    pub(crate) frame_utc: chrono::DateTime<chrono::Utc>,
+    pub(crate) view_pref_storage: Option<crate::storage::Storage>,
     pub authenticated: bool,
     pub demo_mode: bool,
     pub onboarding_api_key: String,

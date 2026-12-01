@@ -283,6 +283,8 @@ fn handle_ctrl_key(state: &mut TuiState, code: KeyCode) -> bool {
 
 fn handle_alt_key(state: &mut TuiState, code: KeyCode) -> bool {
     match code {
+        KeyCode::Up => super::reorder::reorder_selected(state, -1),
+        KeyCode::Down => super::reorder::reorder_selected(state, 1),
         KeyCode::Char('m' | 'M') => {
             execute_action_id(state, LinearActionId::ToggleMouseCapture);
             true

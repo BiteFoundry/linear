@@ -9,7 +9,9 @@ mod issue_stage3;
 pub mod issues;
 pub mod projects;
 pub mod schema;
+pub(crate) mod schema_v12;
 pub mod search;
+pub(crate) mod view_prefs;
 pub mod views;
 pub mod workspace;
 
