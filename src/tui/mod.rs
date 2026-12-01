@@ -81,7 +81,14 @@ pub async fn run_tui(opts: TuiLaunchOptions) -> Result<()> {
     let theme_id = opts.theme_override.as_deref().unwrap_or(&opts.config.theme);
 
     let (service, state) = bootstrap_tui(&opts, &cfg_dir, theme_id).await?;
-    runner::run_event_loop(state, service, opts.config, cfg_dir).await
+    runner::run_event_loop(
+        state,
+        service,
+        opts.config,
+        cfg_dir,
+        opts.config_dir_override,
+    )
+    .await
 }
 
 async fn bootstrap_tui(

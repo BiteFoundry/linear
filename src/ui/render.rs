@@ -365,7 +365,11 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
             parts.push(format!("API {rem}/{lim}"));
         }
         if state.has_active_spinner() {
-            parts.push("Syncing…".to_string());
+            if !state.authenticated && !state.demo_mode && state.onboarding_submitting {
+                parts.push("Signing in…".to_string());
+            } else {
+                parts.push("Syncing…".to_string());
+            }
         } else {
             parts.push("Idle".to_string());
         }

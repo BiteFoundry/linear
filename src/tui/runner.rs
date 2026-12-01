@@ -37,9 +37,10 @@ const SPINNER_TICK_INTERVAL: Duration = Duration::from_millis(80);
 /// Runs the resilient 60fps TUI loop with 0.0% idle CPU when no background sync is active.
 pub async fn run_event_loop(
     mut state: TuiState,
-    service: Option<Arc<LinearService>>,
+    mut service: Option<Arc<LinearService>>,
     mut cfg: AppConfig,
     cfg_dir: PathBuf,
+    config_dir_override: Option<PathBuf>,
 ) -> Result<()> {
     install_panic_hook();
     register_panic_cleanup(|| {
@@ -60,7 +61,7 @@ pub async fn run_event_loop(
 
     while !state.should_quit {
         // 1. Drain completed background GraphQL/SQLite tasks
-        drain_async_results(&mut state, &mut async_rx, &mut dirty);
+        drain_async_results(&mut state, &mut service, &mut async_rx, &mut dirty);
 
         // 2. Render synchronized frame when dirty and pacer window allows
         render_frame_pass(
@@ -82,6 +83,7 @@ pub async fn run_event_loop(
             service.as_ref(),
             &mut cfg,
             &cfg_dir,
+            config_dir_override.as_deref(),
             &mut handles,
             &async_tx,
         ) {
@@ -143,11 +145,12 @@ pub fn compute_loop_deadline(
 
 fn drain_async_results(
     state: &mut TuiState,
+    service: &mut Option<Arc<LinearService>>,
     rx: &mut UnboundedReceiver<AsyncResult>,
     dirty: &mut bool,
 ) {
     while let Ok(msg) = rx.try_recv() {
-        apply_async_result(state, msg);
+        apply_async_result(state, service, msg);
         *dirty = true;
     }
 }

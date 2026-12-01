@@ -24,7 +24,7 @@ pub struct Cli {
     pub print: bool,
 
     /// Run offline against the built-in 20-issue deterministic demo workspace (zero login).
-    #[arg(long, global = true)]
+    #[arg(long, global = true, hide = true)]
     pub demo: bool,
 
     /// Disable ANSI color sequences in terminal output.

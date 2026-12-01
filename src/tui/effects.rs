@@ -3,9 +3,10 @@
 //! and config theme persistence.
 
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use bitefoundry_auth::open_browser_if_allowed;
 use bitefoundry_theme::TerminalColorTier;
 use bitefoundry_tui_chrome::{
     edit_text_in_external_editor, lines_to_ansi_string, print_lines_with_pager,
@@ -15,7 +16,9 @@ use ratatui::text::Line;
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::{
+    auth::{oauth::NO_BROWSER_ENV, LinearAuthManager, LinearCredentials},
     config::{self, AppConfig},
+    linear::LinearClient,
     models::{LinearComment, LinearIssue, RateLimitSnapshot, ViewerContext, WorkspaceMetadata},
     service::{LinearService, UpdateIssueRequest},
     tui::runner::TuiTerminal,
@@ -58,6 +61,7 @@ pub enum AsyncResult {
         prev_snapshot: Box<LinearIssue>,
         result: Result<(), String>,
     },
+    LoginCompleted(Result<(Arc<LinearService>, ViewerContext), String>),
 }
 
 /// Terminal handles passed when temporarily suspending the TUI for `$EDITOR` or ANSI print pager.
@@ -73,6 +77,7 @@ pub fn dispatch_effects(
     service: Option<&Arc<LinearService>>,
     cfg: &mut AppConfig,
     cfg_dir: &Path,
+    config_dir_override: Option<&Path>,
     term: &mut TerminalHandles<'_>,
     async_tx: &UnboundedSender<AsyncResult>,
 ) -> bool {
@@ -95,10 +100,25 @@ pub fn dispatch_effects(
                 let _ = stdout.flush();
             }
             UiEffect::OpenUrl(url) => {
+                let opened = open_browser_if_allowed(&url, Some(NO_BROWSER_ENV));
                 if let Ok(mut cb) = arboard::Clipboard::new() {
                     let _ = cb.set_text(url.clone());
                 }
-                state.toast_info(format!("URL copied: {url}"));
+                if opened {
+                    state.toast_info(format!("Opened {url}"));
+                } else {
+                    state.toast_info(format!("URL copied: {url}"));
+                }
+                mutated = true;
+            }
+            UiEffect::SubmitApiKeyLogin(api_key) => {
+                spawn_api_key_login(
+                    api_key,
+                    cfg.clone(),
+                    cfg_dir.to_path_buf(),
+                    config_dir_override.map(Path::to_path_buf),
+                    async_tx,
+                );
                 mutated = true;
             }
             UiEffect::ToggleMouseCapture(enabled) => {
@@ -175,7 +195,11 @@ pub fn dispatch_effects(
 }
 
 /// Applies an [`AsyncResult`] received from a completed background task into `state`.
-pub fn apply_async_result(state: &mut TuiState, msg: AsyncResult) {
+pub fn apply_async_result(
+    state: &mut TuiState,
+    service: &mut Option<Arc<LinearService>>,
+    msg: AsyncResult,
+) {
     match msg {
         AsyncResult::SyncCompleted { task_id, result } => {
             state.syncing = false;
@@ -260,6 +284,24 @@ pub fn apply_async_result(state: &mut TuiState, msg: AsyncResult) {
             Err(err) => {
                 state.tasks.fail(&task_id, err.clone());
                 state.rollback_issue(*prev_snapshot, &err);
+            }
+        },
+        AsyncResult::LoginCompleted(result) => match result {
+            Ok((live_svc, viewer)) => {
+                *service = Some(Arc::clone(&live_svc));
+                state.onboarding_api_key.clear();
+                state.onboarding_api_key.shrink_to_fit();
+                state.onboarding_submitting = false;
+                state.onboarding_error = None;
+                state.load_from_storage(&live_svc, Some(viewer));
+                state.authenticated = true;
+                state.syncing = true;
+                state.push_effect(UiEffect::SyncWorkspace);
+                state.toast_info("Signed in to Linear — syncing workspace...");
+            }
+            Err(msg) => {
+                state.onboarding_submitting = false;
+                state.onboarding_error = Some(msg);
             }
         },
     }
@@ -469,4 +511,46 @@ fn spawn_archive_issue(
             result: res,
         });
     });
+}
+
+fn spawn_api_key_login(
+    api_key: String,
+    cfg: AppConfig,
+    cfg_dir: PathBuf,
+    config_dir_override: Option<PathBuf>,
+    tx: &UnboundedSender<AsyncResult>,
+) {
+    let tx = tx.clone();
+    tokio::spawn(async move {
+        let res = async {
+            let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
+            let verify_auth = auth.clone().with_api_key_override(Some(api_key.clone()));
+            let client = LinearClient::new(&cfg, verify_auth)?;
+            let viewer = client.viewer_and_org().await?;
+
+            let mut creds = LinearCredentials::personal_api_key(api_key);
+            creds.viewer_id = Some(viewer.viewer.id.clone());
+            creds.viewer_email = viewer.viewer.email.clone();
+            creds.org_name = Some(viewer.organization.name.clone());
+            auth.save_credentials(&creds)?;
+
+            let live_svc = Arc::new(LinearService::live(
+                cfg.clone(),
+                config_dir_override.as_deref(),
+            )?);
+            Ok::<_, anyhow::Error>((live_svc, viewer))
+        }
+        .await
+        .map_err(|e| sanitize_login_error(&e));
+        let _ = tx.send(AsyncResult::LoginCompleted(res));
+    });
+}
+
+fn sanitize_login_error(err: &anyhow::Error) -> String {
+    let msg = format!("{err:#}");
+    if msg.contains("lin_api_") {
+        "Authentication failed. Check your Linear Personal API Key and try again.".to_string()
+    } else {
+        msg
+    }
 }
