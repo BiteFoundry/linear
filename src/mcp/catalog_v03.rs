@@ -1,0 +1,145 @@
+//! Curated MCP tools for v0.3.0.
+
+use bitefoundry_mcp::McpToolDef;
+use serde_json::json;
+
+use super::catalog_extra::{destructive, object, read, write};
+
+pub(super) fn read_tools() -> Vec<McpToolDef> {
+    vec![
+        read(
+            "search_remote",
+            "Search Linear Workspace",
+            "Search Linear on the server for issues (including archived issues and comment matches), projects, and documents.",
+            object(&["query"], json!({
+                "query": { "type": "string", "description": "Search text." },
+                "scope": { "type": "string", "enum": ["all", "issues", "projects", "documents"], "default": "all" },
+                "limit": { "type": "integer", "minimum": 0, "default": 25, "description": "Maximum results per kind (0 uses the default of 25)." }
+            })),
+        ),
+        read(
+            "get_branch_issue",
+            "Get Issue For Git Branch",
+            "Get the Linear issue linked to a Git branch. Defaults to the current branch in the server's working directory.",
+            object(&[], json!({
+                "branch": { "type": "string", "description": "Git branch name." }
+            })),
+        ),
+    ]
+}
+
+pub(super) fn write_tools() -> Vec<McpToolDef> {
+    vec![
+        write(
+            "subscribe_issue",
+            "Set Issue Subscription",
+            true,
+            "Subscribe the viewer to an issue, or unsubscribe with subscribed: false.",
+            object(
+                &["issue"],
+                json!({
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "subscribed": { "type": "boolean", "default": true }
+                }),
+            ),
+        ),
+        write(
+            "add_issue_label",
+            "Add Issue Label",
+            true,
+            "Add a label to an issue while keeping its existing labels.",
+            object(
+                &["issue", "label"],
+                json!({
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "label": { "type": "string", "description": "Issue label name or ID." }
+                }),
+            ),
+        ),
+        write(
+            "remove_issue_label",
+            "Remove Issue Label",
+            true,
+            "Remove one label from an issue while keeping its other labels.",
+            object(
+                &["issue", "label"],
+                json!({
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "label": { "type": "string", "description": "Issue label name or ID." }
+                }),
+            ),
+        ),
+        write(
+            "mark_all_notifications_read",
+            "Mark Inbox Read",
+            true,
+            "Mark all active inbox notifications read.",
+            object(&[], json!({})),
+        ),
+        write(
+            "create_milestone",
+            "Create Project Milestone",
+            false,
+            "Create a milestone in a project.",
+            object(
+                &["project", "name"],
+                json!({
+                    "project": { "type": "string", "description": "Project name or ID." },
+                    "name": { "type": "string", "description": "Milestone name." },
+                    "target_date": { "type": "string", "description": "Target date as YYYY-MM-DD." },
+                    "description": { "type": "string", "description": "Milestone description." }
+                }),
+            ),
+        ),
+        write(
+            "update_milestone",
+            "Update Project Milestone",
+            true,
+            "Change a milestone's name, target date, or description.",
+            object(
+                &["milestone"],
+                json!({
+                    "milestone": { "type": "string", "description": "Milestone ID from get_project." },
+                    "name": { "type": "string", "description": "New milestone name." },
+                    "target_date": { "type": "string", "description": "Target date as YYYY-MM-DD, or 'none' to clear it." },
+                    "description": { "type": "string", "description": "New milestone description." }
+                }),
+            ),
+        ),
+        destructive(
+            "delete_issue",
+            "Move Issue To Trash",
+            "Move an issue to the trash. Requires literal confirm: true.",
+            object(
+                &["issue", "confirm"],
+                json!({
+                    "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
+                    "confirm": { "type": "boolean", "description": "Must be literal true." }
+                }),
+            ),
+        ),
+        destructive(
+            "archive_all_notifications",
+            "Archive Inbox",
+            "Archive all active inbox notifications. Requires literal confirm: true.",
+            object(
+                &["confirm"],
+                json!({
+                    "confirm": { "type": "boolean", "description": "Must be literal true." }
+                }),
+            ),
+        ),
+        destructive(
+            "delete_milestone",
+            "Delete Project Milestone",
+            "Delete a project milestone. Requires literal confirm: true.",
+            object(
+                &["milestone", "confirm"],
+                json!({
+                    "milestone": { "type": "string", "description": "Milestone ID from get_project." },
+                    "confirm": { "type": "boolean", "description": "Must be literal true." }
+                }),
+            ),
+        ),
+    ]
+}

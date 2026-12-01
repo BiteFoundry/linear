@@ -1,4 +1,7 @@
-use std::process::{Command, Stdio};
+use std::{
+    io::Write,
+    process::{Command, Stdio},
+};
 
 use serde_json::{json, Value};
 
@@ -19,6 +22,83 @@ fn run(args: &[&str], succeeds: bool) -> Value {
         String::from_utf8_lossy(&output.stdout)
     );
     serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn mcp_stdio_lists_tools_and_looks_up_the_current_branch_in_demo() {
+    let tmp = tempfile::tempdir().unwrap();
+    for args in [
+        vec!["init", "-q", "--initial-branch=demo/eng-1"],
+        vec![
+            "-c",
+            "user.name=Linear Test",
+            "-c",
+            "user.email=test@example.test",
+            "commit",
+            "--allow-empty",
+            "--no-gpg-sign",
+            "-qm",
+            "Test branch",
+        ],
+    ] {
+        let output = Command::new("git")
+            .current_dir(tmp.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_linear"))
+        .current_dir(tmp.path())
+        .arg("--config-dir")
+        .arg(tmp.path().join("config"))
+        .args(["--demo", "mcp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    for request in [
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
+            "name": "get_branch_issue", "arguments": {}
+        }}),
+    ] {
+        writeln!(stdin, "{request}").unwrap();
+    }
+    drop(stdin);
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let responses: Vec<Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(responses.len(), 3);
+    assert_eq!(
+        responses[0]["result"]["serverInfo"]["name"],
+        "@bitefoundry/linear"
+    );
+    assert_eq!(
+        responses[1]["result"]["tools"].as_array().unwrap().len(),
+        49
+    );
+    let result = &responses[2]["result"];
+    assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(result["structuredContent"]["issue"]["identifier"], "ENG-1");
 }
 
 #[test]

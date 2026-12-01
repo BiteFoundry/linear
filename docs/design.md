@@ -2,7 +2,7 @@
 
 ## Overview
 
-`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 38 safe stdio MCP tools, offline SQLite WAL + FTS5 search, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
+`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 49 stdio MCP tools, offline SQLite WAL + FTS5 search, realtime WebSocket subscriptions, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
 
 ## BiteFoundry Starter Pack Mapping
 
@@ -42,6 +42,8 @@ Non-TTY and `--json` invocations never open a browser or block on stdin prompts;
 - **Rate-Limit Telemetry**: Captures `X-RateLimit-Requests-Limit`, `X-RateLimit-Requests-Remaining`, `X-RateLimit-Requests-Reset`, `X-RateLimit-Complexity-Limit`, and `X-RateLimit-Complexity-Remaining` on every response.
 - **Lane 1 (Bootstrap)**: Fetches `teams`, `workflowStates`, `cycles`, `projects`, `issueLabels`, and `users` and commits them transactionally into SQLite.
 - **Lane 2 (Incremental Delta)**: Paginates `issues(filter: { updatedAt: { gte: $cursor } }, orderBy: updatedAt, first: 100, after: $after)` and advances the persisted `issues_updated_at` watermark monotonically.
+- **Realtime WebSocket Subscriptions** use `graphql-transport-ws` to apply issue, comment, inbox, project, document, and cycle events to SQLite and refresh the TUI. After reconnecting, a delta sync catches up on missed changes.
+- **SQLite Schema v11** adds project metadata and labels, plus archive flags for projects and documents.
 - **Offline FTS5 Search**: Indexes `identifier`, `title`, `description`, aggregated `comments_text`, and `labels_text`. Exact case-insensitive identifier matches (`eng-12` → `ENG-12`) rank first, followed by BM25 FTS5 matches and automatic CJK/short-token `LIKE` fallback.
 
 ### 3. Unified Domain Service (`src/service/`)
@@ -54,7 +56,7 @@ Non-TTY and `--json` invocations never open a browser or block on stdin prompts;
 
 - `#![forbid(unsafe_code)]` and `#![cfg_attr(not(test), deny(clippy::unwrap_used))]` crate-wide.
 - **HTTP (`127.0.0.1:8794`)**: Loopback bind by default, auto-generated 32-byte CSPRNG Bearer token, non-loopback keyless bind forbidden, DNS-rebinding `Host` check, `Sec-Fetch-Site: cross-site` & foreign `Origin` rejection.
-- **MCP**: 8 MiB max RPC line cap, strict `"additionalProperties": false` schemas, lazy init, `--read-only` hiding & blocking all 18 write tools, literal `confirm: true` gate for `archive_issue`, `unlink_issues`, and `archive_notification`.
+- **MCP** uses an 8 MiB RPC line cap, strict `"additionalProperties": false` schemas, and lazy initialization. `--read-only` lists 22 tools and hides and blocks all 27 write tools. The six destructive tools require literal `confirm: true`.
 - **CLI Destructive Guard**: `linear issues archive <ID>` refuses to run without `--confirm`.
 
 ### 5. 60fps TUI Architecture & Keybindings (`src/tui/`, `src/ui/`)
