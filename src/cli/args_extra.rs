@@ -1,0 +1,234 @@
+//! Clap definitions for `linear inbox`, `projects`, `documents`, `initiatives`, and `views`.
+
+use std::path::PathBuf;
+
+use clap::{Args, Subcommand};
+
+/// `linear inbox`: a subcommand, or the list flags on their own (`linear inbox --unread`).
+#[derive(Debug, Args)]
+pub struct InboxCmd {
+    #[command(subcommand)]
+    pub action: Option<InboxAction>,
+    #[command(flatten)]
+    pub list: InboxListArgs,
+}
+
+/// Inbox subcommands under `linear inbox`; without one, the inbox is listed.
+#[derive(Debug, Subcommand)]
+pub enum InboxAction {
+    /// List notifications, newest first.
+    List(InboxListArgs),
+    /// Mark a notification read.
+    Read {
+        /// Notification ID (see `linear inbox list`).
+        id: String,
+    },
+    /// Mark a notification unread.
+    Unread {
+        /// Notification ID.
+        id: String,
+    },
+    /// Hide a notification for a while.
+    Snooze {
+        /// Notification ID.
+        id: String,
+        /// How long to hide it: a number followed by `h`, `d`, or `w` (e.g. 3h, 1d, 2w).
+        #[arg(long = "for", value_name = "DURATION", default_value = "1d")]
+        duration: String,
+    },
+    /// Bring a snoozed notification back.
+    Unsnooze {
+        /// Notification ID.
+        id: String,
+    },
+    /// Archive a notification (requires `--confirm`).
+    Archive {
+        /// Notification ID.
+        id: String,
+        /// Required confirmation flag.
+        #[arg(long)]
+        confirm: bool,
+    },
+}
+
+#[derive(Debug, Args, Default)]
+pub struct InboxListArgs {
+    /// Show only unread notifications.
+    #[arg(long)]
+    pub unread: bool,
+    /// Include snoozed notifications.
+    #[arg(long)]
+    pub snoozed: bool,
+    /// Fetch the newest notifications from Linear first.
+    #[arg(long)]
+    pub refresh: bool,
+}
+
+/// Project subcommands under `linear projects`; without one, projects are listed.
+#[derive(Debug, Subcommand)]
+pub enum ProjectsAction {
+    /// List workspace projects.
+    List,
+    /// Show a project with its milestones and recent status updates.
+    Get {
+        /// Project name or ID.
+        project: String,
+    },
+    /// Create a project.
+    Create(ProjectCreateArgs),
+    /// Update fields on a project.
+    Update(ProjectUpdateArgs),
+    /// List a project's status updates, newest first.
+    Updates {
+        /// Project name or ID.
+        project: String,
+    },
+    /// Post a status update to a project.
+    PostUpdate {
+        /// Project name or ID.
+        project: String,
+        /// Markdown body of the update.
+        body: String,
+        /// Health to report: on-track, at-risk, or off-track.
+        #[arg(long)]
+        health: Option<String>,
+    },
+}
+
+#[derive(Debug, Args)]
+pub struct ProjectCreateArgs {
+    /// Project name.
+    #[arg(long)]
+    pub name: String,
+    /// Comma-separated team keys or IDs the project belongs to (e.g. ENG,DES).
+    #[arg(long, value_delimiter = ',', required = true)]
+    pub team: Vec<String>,
+    #[arg(long)]
+    pub description: Option<String>,
+    /// Lead's name, email, or user ID.
+    #[arg(long)]
+    pub lead: Option<String>,
+    /// Status name, ID, or category (e.g. planned, started).
+    #[arg(long)]
+    pub status: Option<String>,
+    /// Target date as YYYY-MM-DD.
+    #[arg(long)]
+    pub target_date: Option<String>,
+    /// Start date as YYYY-MM-DD.
+    #[arg(long)]
+    pub start_date: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct ProjectUpdateArgs {
+    /// Project name or ID.
+    pub project: String,
+    #[arg(long)]
+    pub name: Option<String>,
+    #[arg(long)]
+    pub description: Option<String>,
+    /// Lead's name, email, or user ID; `none` removes the lead.
+    #[arg(long)]
+    pub lead: Option<String>,
+    /// Status name, ID, or category (e.g. started, completed).
+    #[arg(long)]
+    pub status: Option<String>,
+    /// Target date as YYYY-MM-DD; `none` clears it.
+    #[arg(long)]
+    pub target_date: Option<String>,
+    /// Start date as YYYY-MM-DD; `none` clears it.
+    #[arg(long)]
+    pub start_date: Option<String>,
+}
+
+/// `linear documents`: a subcommand, or `--project` on its own to list one project's documents.
+#[derive(Debug, Args)]
+pub struct DocumentsCmd {
+    #[command(subcommand)]
+    pub action: Option<DocumentsAction>,
+    /// Only documents of this project (name or ID).
+    #[arg(long)]
+    pub project: Option<String>,
+}
+
+/// Document subcommands under `linear documents`; without one, documents are listed.
+#[derive(Debug, Subcommand)]
+pub enum DocumentsAction {
+    /// List documents, most recently updated first.
+    List {
+        /// Only documents of this project (name or ID).
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Show a document with its Markdown content.
+    Get {
+        /// Document title, slug ID, or ID.
+        document: String,
+        /// Re-read the document from Linear first.
+        #[arg(long)]
+        refresh: bool,
+    },
+    /// Search cached documents by title and content.
+    Search {
+        query: String,
+        /// Maximum number of matches to return.
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
+    /// Create a document in a project.
+    Create {
+        #[arg(long)]
+        title: String,
+        /// Project the document belongs to (name or ID).
+        #[arg(long)]
+        project: String,
+        #[command(flatten)]
+        body: DocumentBodyArgs,
+    },
+    /// Change a document's title or replace its content.
+    Update {
+        /// Document title, slug ID, or ID.
+        document: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[command(flatten)]
+        body: DocumentBodyArgs,
+    },
+}
+
+#[derive(Debug, Args, Default)]
+pub struct DocumentBodyArgs {
+    /// Markdown content.
+    #[arg(long, conflicts_with = "content_file")]
+    pub content: Option<String>,
+    /// Read the Markdown content from a file (`-` reads stdin).
+    #[arg(long, value_name = "PATH")]
+    pub content_file: Option<PathBuf>,
+}
+
+/// Initiative subcommands under `linear initiatives`; without one, initiatives are listed.
+#[derive(Debug, Subcommand)]
+pub enum InitiativesAction {
+    /// List initiatives.
+    List,
+    /// Show an initiative with the projects it groups.
+    Get {
+        /// Initiative name or ID.
+        initiative: String,
+    },
+}
+
+/// Saved-view subcommands under `linear views`; without one, views are listed.
+#[derive(Debug, Subcommand)]
+pub enum ViewsAction {
+    /// List saved views.
+    List,
+    /// List the issues a saved view selects.
+    Issues {
+        /// View name or ID.
+        view: String,
+        /// Ask Linear which issues the view selects now.
+        #[arg(long)]
+        refresh: bool,
+    },
+}

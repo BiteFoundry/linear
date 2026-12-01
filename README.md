@@ -59,12 +59,16 @@ linear search "cursor pagination" --json
 | Command | Description |
 | :--- | :--- |
 | `linear` | Launch the interactive 60fps Linear TUI (`1` List / `2` Kanban Board, `Ctrl+K` Command Palette, drag-and-drop). |
-| `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `move`, `comment`, `archive --confirm`. |
+| `linear issues` | Manage issues: `list`, `get`, `create`, `update`, `batch`, `move`, `comment`, `archive --confirm`, `unarchive`, `branch`, `sub-issues`, `link`, `unlink`, `attach`, `react`. |
+| `linear inbox` | List notifications (`--unread`, `--snoozed`, `--refresh`); `read`, `unread`, `snooze --for 3h`, `unsnooze`, `archive --confirm`. |
 | `linear search` | Offline SQLite FTS5 + CJK/short-token search (`--team`, `--limit`). |
 | `linear teams` | List workspace teams. |
 | `linear states` | List workflow states (`--team <KEY>`). |
 | `linear cycles` | List sprint cycles (`--team <KEY>`). |
-| `linear projects` | List workspace projects. |
+| `linear projects` | List projects; `get`, `create`, `update`, `updates`, `post-update --health`. |
+| `linear documents` | List project documents (`--project`); `get`, `search`, `create`, `update` (`--content`, `--content-file`). |
+| `linear initiatives` | List initiatives; `get` shows one with its projects. |
+| `linear views` | List saved views; `issues <VIEW>` lists the issues one selects. |
 | `linear labels` | List workspace or team issue labels (`--team <KEY>`). |
 | `linear sync` | Run metadata bootstrap + incremental `updatedAt` delta sync. |
 | `linear login` | Sign in with `--api-key`, `--api-key-stdin`, or `--oauth`. |
@@ -88,6 +92,28 @@ linear issues update ENG-12 --state "In Review" --assignee "Alex Kim" --estimate
 linear issues move ENG-12 --state Done --cycle 14 --project "Offline SQLite Sync"
 linear issues comment ENG-12 "Verified against staging."
 linear issues archive ENG-12 --confirm
+linear issues unarchive ENG-12
+linear issues batch ENG-12 ENG-13 --state Done --due 2027-01-15
+linear issues create --team ENG --title "Add retry" --parent ENG-12 --due 2027-01-20
+linear issues sub-issues ENG-12
+linear issues link ENG-12 ENG-13 --kind blocks
+linear issues attach ENG-12 https://github.com/org/repo/pull/42 --title "PR #42"
+linear issues react ENG-12 👍
+git switch -c "$(linear issues branch ENG-12)"
+```
+
+#### Inbox, Projects, Documents, Initiatives, and Views
+
+```sh
+linear inbox --unread
+linear inbox snooze <NOTIFICATION_ID> --for 1d
+linear projects get "Offline SQLite Sync"
+linear projects post-update "Offline SQLite Sync" "Search is in review." --health on-track
+linear documents search "delta sync"
+linear documents get sync-design -p > sync-design.md
+linear documents update sync-design --content-file sync-design.md
+linear initiatives get "Offline-first terminal"
+linear views issues "My issues" --json
 ```
 
 ### MCP Server

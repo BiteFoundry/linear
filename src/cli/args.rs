@@ -5,6 +5,10 @@ use std::path::PathBuf;
 use bitefoundry_mcp::DEFAULT_MAX_OUTPUT_CHARS;
 use clap::{Args, Parser, Subcommand};
 
+pub use super::args_extra::{
+    DocumentBodyArgs, DocumentsAction, DocumentsCmd, InboxAction, InboxCmd, InboxListArgs,
+    InitiativesAction, ProjectCreateArgs, ProjectUpdateArgs, ProjectsAction, ViewsAction,
+};
 use crate::config::DEFAULT_HTTP_PORT;
 
 /// Fast Linear terminal client & AI agent toolkit (CLI, TUI, HTTP API, MCP).
@@ -50,7 +54,7 @@ pub struct Cli {
 /// Top-level `linear` subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Manage Linear issues (list, get, create, update, move, comment, archive).
+    /// Manage Linear issues (list, get, create, update, batch, move, comment, link, attach, ...).
     Issues {
         #[command(subcommand)]
         action: IssuesAction,
@@ -80,8 +84,25 @@ pub enum Command {
         #[arg(long)]
         team: Option<String>,
     },
-    /// List workspace projects.
-    Projects,
+    /// List projects, or show, create, update, and post status updates to one.
+    Projects {
+        #[command(subcommand)]
+        action: Option<ProjectsAction>,
+    },
+    /// List inbox notifications, or mark one read, snoozed, or archived.
+    Inbox(InboxCmd),
+    /// List, read, search, create, and update project documents.
+    Documents(DocumentsCmd),
+    /// List initiatives, or show one with its projects.
+    Initiatives {
+        #[command(subcommand)]
+        action: Option<InitiativesAction>,
+    },
+    /// List saved views, or the issues one selects.
+    Views {
+        #[command(subcommand)]
+        action: Option<ViewsAction>,
+    },
     /// List workspace or team issue labels.
     Labels {
         /// Filter labels by team key (e.g. ENG).
@@ -130,15 +151,20 @@ pub enum Command {
 pub enum IssuesAction {
     /// List issues with optional team, state, assignee, priority, cycle, and project filters.
     List(IssueListArgs),
-    /// Show full issue detail including description, sub-issues, and comments.
+    /// Show full issue detail including description, sub-issues, relations, and comments.
     Get {
         /// Issue identifier (e.g. ENG-12) or UUID.
         id_or_key: String,
+        /// Re-read the issue from Linear first (comments, relations, attachments, reactions).
+        #[arg(long)]
+        refresh: bool,
     },
     /// Create a new Linear issue.
     Create(IssueCreateArgs),
     /// Update fields on an existing Linear issue.
     Update(IssueUpdateArgs),
+    /// Apply the same change to several issues at once.
+    Batch(IssueBatchArgs),
     /// Move an issue across workflow state, cycle, project, or parent issue.
     Move(IssueMoveArgs),
     /// Add a Markdown comment to an issue.
@@ -155,6 +181,54 @@ pub enum IssuesAction {
         /// Required confirmation flag to execute destructive archive.
         #[arg(long)]
         confirm: bool,
+    },
+    /// Restore an archived issue.
+    Unarchive {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+    },
+    /// Print the Git branch name Linear suggests for an issue.
+    Branch {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+    },
+    /// List an issue's sub-issues.
+    SubIssues {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+    },
+    /// Link an issue to another one.
+    Link {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+        /// The other issue's identifier or UUID.
+        other: String,
+        /// How the first issue relates to the other: blocks, blocked-by, duplicate-of,
+        /// duplicated-by, or related.
+        #[arg(long, default_value = "related")]
+        kind: String,
+    },
+    /// Remove a relation by its ID (see `linear issues get --json`).
+    Unlink {
+        /// Relation ID.
+        relation_id: String,
+    },
+    /// Attach a web link to an issue.
+    Attach {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+        /// Link to attach (http:// or https://).
+        url: String,
+        /// Title shown for the link; Linear derives one from the URL when omitted.
+        #[arg(long)]
+        title: Option<String>,
+    },
+    /// Add an emoji reaction to an issue.
+    React {
+        /// Issue identifier (e.g. ENG-12) or UUID.
+        id_or_key: String,
+        /// Emoji character or shortcode (e.g. 👍 or +1).
+        emoji: String,
     },
 }
 
@@ -221,6 +295,37 @@ pub struct IssueCreateArgs {
     /// Optional numeric story-point estimate.
     #[arg(long)]
     pub estimate: Option<f64>,
+    /// Optional parent issue identifier or UUID; creates a sub-issue.
+    #[arg(long)]
+    pub parent: Option<String>,
+    /// Optional due date as YYYY-MM-DD.
+    #[arg(long)]
+    pub due: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct IssueBatchArgs {
+    /// Issue identifiers (e.g. ENG-12 ENG-13) or UUIDs.
+    #[arg(required = true, num_args = 1..)]
+    pub ids: Vec<String>,
+    #[arg(long)]
+    pub state: Option<String>,
+    #[arg(long)]
+    pub priority: Option<i32>,
+    #[arg(long)]
+    pub assignee: Option<String>,
+    #[arg(long)]
+    pub cycle: Option<String>,
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Comma-separated label names or IDs, replacing each issue's labels.
+    #[arg(long, value_delimiter = ',')]
+    pub labels: Option<Vec<String>>,
+    #[arg(long)]
+    pub estimate: Option<f64>,
+    /// Due date as YYYY-MM-DD; `none` clears it.
+    #[arg(long)]
+    pub due: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -245,6 +350,12 @@ pub struct IssueUpdateArgs {
     pub parent: Option<String>,
     #[arg(long)]
     pub estimate: Option<f64>,
+    /// Comma-separated label names or IDs, replacing the issue's labels.
+    #[arg(long, value_delimiter = ',')]
+    pub labels: Option<Vec<String>>,
+    /// Due date as YYYY-MM-DD; `none` clears it.
+    #[arg(long)]
+    pub due: Option<String>,
 }
 
 #[derive(Debug, Args)]
