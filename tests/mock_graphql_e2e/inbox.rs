@@ -8,7 +8,7 @@ use linear_cli::{
 };
 use serde_json::{json, Value};
 
-use crate::support::{client_with_credentials, MockGraphQlServer, MockResponse};
+use crate::support::{client_with_credentials, empty_sync_data, MockGraphQlServer, MockResponse};
 
 fn empty_nodes() -> Value {
     json!({ "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } })
@@ -76,7 +76,7 @@ async fn start_inbox_server(shrunk: Arc<Mutex<bool>>) -> MockGraphQlServer {
                 "projects": empty_nodes(), "issueLabels": empty_nodes(), "users": empty_nodes()
             })
         } else {
-            json!({ "issues": empty_nodes() })
+            empty_sync_data()
         };
         MockResponse::ok(json!({ "data": data }))
     }))

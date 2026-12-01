@@ -2,6 +2,7 @@ pub mod errors;
 pub mod inbox;
 pub mod issue;
 pub mod issue_extras;
+pub mod knowledge;
 pub mod project;
 pub mod workspace;
 
@@ -12,6 +13,9 @@ pub use issue::{
     LinearIssue, UpdateIssueInput,
 };
 pub use issue_extras::{IssueAttachment, IssueReaction, IssueRelation, IssueRelationKind};
+pub use knowledge::{
+    CustomView, DocumentSearchHit, InitiativeDetail, LinearDocument, LinearInitiative,
+};
 pub use project::{
     ProjectDetail, ProjectHealth, ProjectInput, ProjectMilestone, ProjectStatus, ProjectUpdate,
 };

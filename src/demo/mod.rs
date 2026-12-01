@@ -12,6 +12,7 @@
 
 mod extras;
 mod inbox;
+mod knowledge;
 mod projects;
 
 use anyhow::Result;
@@ -78,6 +79,7 @@ pub fn seed_demo_storage(storage: &Storage) -> Result<()> {
     }
     extras::seed_demo_issue_extras(storage)?;
     projects::seed_demo_project_details(storage)?;
+    knowledge::seed_demo_knowledge(storage)?;
     storage.replace_notifications(&demo_notifications())?;
     storage.set_sync_cursor(
         crate::sync::ISSUES_UPDATED_AT_CURSOR_KEY,

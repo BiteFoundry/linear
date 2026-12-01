@@ -169,6 +169,19 @@ async fn handle_http_conn(
     Ok(())
 }
 
+/// Empty answers to every list a full sync asks for, for mock servers that only care about
+/// a few of them.
+pub(crate) fn empty_sync_data() -> Value {
+    let empty = json!({ "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } });
+    json!({
+        "issues": empty,
+        "notifications": empty,
+        "documents": empty,
+        "initiatives": empty,
+        "customViews": empty
+    })
+}
+
 pub(crate) fn client_with_credentials(endpoint: &str, creds: LinearCredentials) -> LinearClient {
     let store = Arc::new(MemoryTokenStore::with_value(creds));
     let broker = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR_E2E_UNUSED"));

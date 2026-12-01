@@ -1,10 +1,13 @@
 pub mod client;
+pub mod documents;
 pub mod inbox;
+pub mod initiatives;
 pub mod issue_extras;
 pub mod mutations;
 pub mod projects;
 pub mod queries;
 pub mod types;
+pub mod views;
 
 pub use client::LinearClient;
 pub use types::{IssuePage, PageInfo};

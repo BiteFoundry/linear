@@ -4,11 +4,14 @@
 //! zero-login `--demo` workspace fixture.
 
 pub mod batch;
+pub mod documents;
 pub mod inbox;
+pub mod initiatives;
 pub mod issue_extras;
 pub mod projects;
 pub mod reads;
 pub mod resolve;
+pub mod views;
 pub mod writes;
 
 use std::{
@@ -19,7 +22,10 @@ use std::{
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-pub use self::projects::{CreateProjectRequest, UpdateProjectRequest};
+pub use self::{
+    documents::{CreateDocumentRequest, UpdateDocumentRequest},
+    projects::{CreateProjectRequest, UpdateProjectRequest},
+};
 
 use crate::{
     auth::LinearAuthManager,
@@ -121,6 +127,13 @@ pub struct SyncSummary {
     /// Inbox notifications mirrored into the cache.
     #[serde(default)]
     pub notifications: usize,
+    /// Documents, initiatives, and custom views in the cache.
+    #[serde(default)]
+    pub documents: usize,
+    #[serde(default)]
+    pub initiatives: usize,
+    #[serde(default)]
+    pub custom_views: usize,
     pub previous_cursor: Option<String>,
     pub new_cursor: Option<String>,
     pub rate_limit: RateLimitSnapshot,
@@ -196,6 +209,20 @@ impl LinearService {
         Ok(())
     }
 
+    /// Syncs documents, initiatives, and custom views once if they never were.
+    pub(super) async fn ensure_knowledge_ready(&self) -> Result<()> {
+        if let ServiceBackend::Live { client } = &self.backend {
+            if self
+                .storage
+                .get_sync_cursor(sync::KNOWLEDGE_SYNCED_AT_CURSOR_KEY)?
+                .is_none()
+            {
+                sync::sync_knowledge(client, &self.storage).await?;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) async fn ensure_issues_ready(&self) -> Result<()> {
         if let ServiceBackend::Live { client } = &self.backend {
             self.ensure_metadata_ready().await?;
@@ -249,6 +276,9 @@ impl LinearService {
                     pages_fetched: 0,
                     issues_upserted: s.issues,
                     notifications: self.storage.list_notifications("", true)?.len(),
+                    documents: self.storage.list_documents(None)?.len(),
+                    initiatives: self.storage.list_initiatives()?.len(),
+                    custom_views: self.storage.list_custom_views()?.len(),
                     previous_cursor: cursor.clone(),
                     new_cursor: cursor,
                     rate_limit: self.rate_limit_status(),
@@ -258,6 +288,7 @@ impl LinearService {
                 let meta = sync::bootstrap_workspace(client, &self.storage).await?;
                 let report = sync::delta_sync_issues(client, &self.storage).await?;
                 let notifications = sync::sync_inbox(client, &self.storage).await?;
+                let knowledge = sync::sync_knowledge(client, &self.storage).await?;
                 Ok(SyncSummary {
                     demo: false,
                     teams: meta.teams.len(),
@@ -269,6 +300,9 @@ impl LinearService {
                     pages_fetched: report.pages_fetched,
                     issues_upserted: report.issues_upserted,
                     notifications,
+                    documents: knowledge.documents,
+                    initiatives: knowledge.initiatives,
+                    custom_views: knowledge.custom_views,
                     previous_cursor: report.previous_cursor,
                     new_cursor: report.new_cursor,
                     rate_limit: client.rate_limit_snapshot(),

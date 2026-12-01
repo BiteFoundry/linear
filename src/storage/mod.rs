@@ -1,11 +1,14 @@
 //! Offline SQLite WAL + FTS5 local cache backed by `bitefoundry-sqlite`.
 
+pub mod documents;
 pub mod inbox;
+pub mod initiatives;
 pub mod issue_extras;
 pub mod issues;
 pub mod projects;
 pub mod schema;
 pub mod search;
+pub mod views;
 pub mod workspace;
 
 use std::path::Path;

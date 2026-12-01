@@ -313,6 +313,9 @@ async fn run_bootstrap_step(
         Ok(meta) => {
             backoff.record_success();
             breaker.record_success(&SyncLane::Workspace);
+            if let Err(err) = super::knowledge::sync_knowledge(client, storage).await {
+                warn!(error = %err, "Linear documents, initiatives, and views sync failed");
+            }
             let _ = event_tx.send(SyncEvent::WorkspaceBootstrapped {
                 teams: meta.teams.len(),
                 states: meta.workflow_states.len(),

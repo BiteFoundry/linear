@@ -243,7 +243,7 @@ fn build_issue_snippet(conn: &Connection, issue: &LinearIssue, query: &str) -> S
     build_contextual_snippet(&haystack, query, SNIPPET_MAX_CHARS)
 }
 
-fn prefixed_issue_cols(alias: &str) -> String {
+pub(super) fn prefixed_issue_cols(alias: &str) -> String {
     ISSUE_SELECT_COLS
         .split(',')
         .map(|c| format!("{alias}.{}", c.trim()))
