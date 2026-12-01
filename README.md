@@ -1,10 +1,12 @@
 # linear (`@bitefoundry/linear`)
 
-Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **38 typed MCP tools**.
+Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **38 typed MCP tools**.
 
 ## Highlights
 
 - **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
+- **More Than An Issue List**: Inbox (`g i`: read, snooze, archive), Projects with milestones and status updates (`g p`, `u` to post), Documents with `$EDITOR` editing (`g d`), Initiatives (`g n`), your saved Linear views in the left rail, and a cycle switcher (`g v`, `[` / `]`).
+- **Issue Power Tools**: sub-issues (`Shift+S`), relations (`Shift+R`), due dates (`Shift+D`), estimates (`Shift+E`), link attachments (`Shift+A`), comment replies, edits and reactions (`Shift+M`, `+`), git branch name copy (`y b`), multi-select with batch changes (`Space`, `Ctrl+A`), and filter / sort / group (`f`, `o`, `Shift+O`).
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
