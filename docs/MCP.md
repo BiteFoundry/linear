@@ -24,7 +24,7 @@
 
 ### Read-Only Mode (`--read-only`)
 
-Pass `--read-only` to expose the **22 read-only tools** in `tools/list` and reject any `tools/call` targeting the **27 write tools**.
+Pass `--read-only` to expose the **31 read-only tools** in `tools/list` and reject any `tools/call` targeting the **28 write tools**.
 
 ```sh
 linear mcp --read-only
@@ -35,12 +35,18 @@ linear mcp --read-only
 - **Bounded Stdio Framing**: Enforces an 8 MiB (`MAX_RPC_LINE_BYTES`) line cap; oversized frames receive JSON-RPC `INVALID_REQUEST` (`-32600`) and the server recovers cleanly on the next line.
 - **Lazy Backend Initialization**: `initialize`, `ping`, `tools/list`, notifications, `--read-only` rejections, and missing `confirm: true` rejections never initialize SQLite, OS keyring, or HTTP clients.
 - **Destructive Confirmation Gate** requires the JSON boolean `"confirm": true` for `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, and `delete_milestone`. All six tools declare `destructiveHint: true`.
-- **Strict Schemas** require object arguments and reject unknown keys. All 49 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
+- **Strict Schemas** require object arguments and reject unknown top-level keys. All 59 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
 - **Output Budgeting**: Responses exceeding `--max-output-chars` (default `32000`) are truncated on a UTF-8 character boundary.
 
 ---
 
-## Available Tools (49)
+## Available Tools (59)
+
+| Total | Read-only | Write | Destructive (included in write) |
+| ---: | ---: | ---: | ---: |
+| 59 | 31 | 28 | 6 |
+
+### Tool Reference
 
 | # | Tool | Mode | Confirmation | Description |
 | :---: | :--- | :---: | :---: | :--- |
@@ -80,7 +86,7 @@ linear mcp --read-only
 | 34 | `mark_notification_read` | Write | — | Mark an inbox notification read, or unread with `read: false`. |
 | 35 | `archive_notification` | Destructive | `confirm: true` | Archive an inbox notification (requires literal `"confirm": true`). |
 | 36 | `post_project_update` | Write | — | Post a project status update with optional `health` (`on_track`, `at_risk`, `off_track`). |
-| 37 | `create_document` | Write | — | Create a Markdown document in a project. |
+| 37 | `create_document` | Write | — | Create a document with a `title` and optional Markdown `content`. Pass exactly one target, either `project` (name or ID) or `issue` (identifier or UUID). |
 | 38 | `update_document` | Write | — | Change a document's title or replace its Markdown content. |
 | 39 | `search_remote` | Read-only | — | Search Linear for issues (including archived issues and comment matches), projects, and documents. Pass `query`, optionally `scope` (`all`, `issues`, `projects`, or `documents`) and `limit` per kind (default 25). |
 | 40 | `get_branch_issue` | Read-only | — | Find the issue linked to the current Git branch in the server's working directory, or pass an explicit `branch`. |
@@ -93,6 +99,16 @@ linear mcp --read-only
 | 47 | `delete_issue` | Destructive | `confirm: true` | Move an `issue` to the trash. |
 | 48 | `archive_all_notifications` | Destructive | `confirm: true` | Archive all active inbox notifications. |
 | 49 | `delete_milestone` | Destructive | `confirm: true` | Delete a `milestone` by ID. |
+| 50 | `find_issues_by_url` | Read-only | — | Find issues with an attachment matching `url` (PR, MR, or external link). Set `include_archived` to include archived issues. The `issues` and `attachments` arrays use the same order. |
+| 51 | `semantic_search` | Read-only | — | Return ranked `hits` for `query`. Optional `types` can contain `issue`, `project`, `initiative`, or `document` (all when omitted or empty). `limit` defaults to 20 and `include_archived` defaults to false. |
+| 52 | `suggest_issue_filter` | Read-only | — | Generate a Linear `IssueFilter` from `prompt`, optionally scoped by `team` (key, name, or ID) or `project` (name or ID). Returns `filter` and `log_id` by default. Set `execute: true` or pass `limit` to return matching `issues` (default limit 25). Explicit `execute: false` returns the suggestion. |
+| 53 | `list_agent_sessions` | Read-only | — | List agent `sessions`. `limit` defaults to 20 and `include_archived` defaults to false. |
+| 54 | `get_agent_session` | Read-only | — | Fetch a `session` by `id_or_slug`, with nested activities (`activities_limit`, default 20). |
+| 55 | `list_release_pipelines` | Read-only | — | List release `pipelines` (`include_archived`, default false). |
+| 56 | `list_releases` | Read-only | — | List `releases`, optionally filtered by `pipeline` ID (`include_archived`, default false). |
+| 57 | `get_release` | Read-only | — | Fetch a `release` by `id_or_slug`, with linked issues. |
+| 58 | `list_release_notes` | Read-only | — | List release `notes`, optionally filtered by `pipeline` and `release` IDs (`include_archived`, default false). |
+| 59 | `create_issues` | Write | — | Create 1–50 issues in a single transaction. Supply `issues` as an ordered array of `IssueCreateInput` objects with `teamId` and a `title` or a template that supplies one. To link issues created in the same batch, place the parent first and reference its supplied `id` in the child's `parentId`. [Linear GraphQL schema](https://studio.apollographql.com/public/Linear-API/variant/current/schema/reference/inputs/IssueCreateInput) |
 
 ---
 

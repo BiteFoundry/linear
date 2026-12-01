@@ -1,21 +1,23 @@
-//! Typed catalog and strict JSON Schemas for the 49 Linear MCP tools.
+//! Typed catalog and strict JSON Schemas for the 59 Linear MCP tools.
 
 use bitefoundry_mcp::{McpToolDef, ToolAnnotations};
 use serde_json::json;
 
-use super::{catalog_extra, catalog_v03};
+use super::{catalog_extra, catalog_v03, catalog_v04};
 
 /// Builds the complete MCP catalog for `BiteFoundry/linear`, read-only tools first.
 pub fn tool_defs() -> Vec<McpToolDef> {
-    let mut defs = Vec::with_capacity(49);
+    let mut defs = Vec::with_capacity(59);
     defs.extend(workspace_read_tools());
     defs.extend(issue_read_tools());
     defs.extend(catalog_extra::extra_read_tools());
     defs.extend(catalog_v03::read_tools());
+    defs.extend(catalog_v04::read_tools());
     defs.extend(issue_crud_write_tools());
     defs.extend(issue_workflow_write_tools());
     defs.extend(catalog_extra::extra_write_tools());
     defs.extend(catalog_v03::write_tools());
+    defs.push(catalog_v04::create_issues());
     defs
 }
 

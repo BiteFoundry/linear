@@ -94,7 +94,7 @@ fn mcp_stdio_lists_tools_and_looks_up_the_current_branch_in_demo() {
     );
     assert_eq!(
         responses[1]["result"]["tools"].as_array().unwrap().len(),
-        49
+        59
     );
     let result = &responses[2]["result"];
     assert_eq!(result["isError"], false, "{result}");

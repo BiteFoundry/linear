@@ -102,7 +102,7 @@ async fn suggestion_round_trips_nested_filter_and_stops_on_null() {
 async fn batch_create_cli_sends_file_or_stdin_once_and_caches_only_success() {
     for from_stdin in [false, true] {
         let issues = json!([
-            {"id": "parent", "teamId": "team-one", "title": "Parent"},
+            {"id": "parent", "teamId": "team-one", "templateId": "template-parent"},
             {"id": "child", "teamId": "team-two", "parentId": "parent", "title": "Child",
              "useDefaultTemplate": true},
         ]);

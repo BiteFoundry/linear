@@ -149,7 +149,7 @@ async fn the_8_new_read_tools_answer_from_the_demo_workspace() {
 }
 
 #[tokio::test]
-async fn the_10_new_write_tools_change_the_demo_workspace() {
+async fn extra_issue_write_tools_change_the_demo_workspace() {
     let (cfg, handler) = demo();
     let h: &dyn McpHandler = &handler;
 
@@ -261,6 +261,12 @@ async fn the_10_new_write_tools_change_the_demo_workspace() {
         json!({ "issue": "ENG-3", "url": "ftp://example.com/x" }),
     )
     .await;
+}
+
+#[tokio::test]
+async fn inbox_project_and_document_write_tools_change_the_demo_workspace() {
+    let (cfg, handler) = demo();
+    let h: &dyn McpHandler = &handler;
 
     // Notifications: read toggle, then confirm-gated archive.
     let inbox = ok(h, &cfg, "list_inbox", json!({ "unread": true })).await;

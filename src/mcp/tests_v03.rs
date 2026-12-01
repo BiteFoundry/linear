@@ -7,7 +7,7 @@ use super::{
 };
 
 #[tokio::test]
-async fn read_only_lists_22_tools_and_rejects_all_27_writes() {
+async fn read_only_lists_31_tools_and_rejects_all_28_writes() {
     let cfg = server_config(McpRunOptions {
         read_only: true,
         ..Default::default()
@@ -20,13 +20,13 @@ async fn read_only_lists_22_tools_and_rejects_all_27_writes() {
     )
     .await;
     let tools = listed["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 22);
+    assert_eq!(tools.len(), 31);
     for name in ["search_remote", "get_branch_issue"] {
         assert!(tools.iter().any(|tool| tool["name"] == name));
     }
 
     let defs = catalog::tool_defs();
-    assert_eq!(defs.len(), 49);
+    assert_eq!(defs.len(), 59);
     for def in defs.iter().filter(|def| !def.is_read_only()) {
         assert!(tools.iter().all(|tool| tool["name"] != def.name));
         let message = err(&handler, &cfg, &def.name, json!({})).await;

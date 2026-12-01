@@ -1,7 +1,7 @@
-//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 49 safe tools),
+//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 59 tools),
 //! powered by [`bitefoundry_mcp`].
 //!
-//! - `--read-only` exposes 22 tools and blocks all 27 write tools.
+//! - `--read-only` exposes 31 tools and blocks all 28 write tools.
 //! - Six destructive tools require a literal `confirm: true`.
 //! - Lazy backend initialization via [`LazyMcpHandler`] ensures `initialize`, `ping`, `tools/list`,
 //!   and policy rejections never touch keychain, SQLite, or the network.
@@ -9,12 +9,15 @@
 pub mod catalog;
 pub mod catalog_extra;
 mod catalog_v03;
+mod catalog_v04;
 pub mod read;
 pub mod read_extra;
 mod read_v03;
+mod read_v04;
 pub mod write;
 pub mod write_extra;
 mod write_v03;
+mod write_v04;
 
 #[cfg(test)]
 mod tests;
@@ -22,6 +25,8 @@ mod tests;
 mod tests_v02;
 #[cfg(test)]
 mod tests_v03;
+#[cfg(test)]
+mod tests_v04;
 
 use std::path::PathBuf;
 
@@ -62,7 +67,7 @@ pub fn tool_catalog() -> Vec<Value> {
     bitefoundry_mcp::tool_catalog(&catalog::tool_defs(), false)
 }
 
-/// Returns the JSON tool catalog filtered for `--read-only` mode (22 read-only tools).
+/// Returns the JSON tool catalog filtered for `--read-only` mode (31 read-only tools).
 pub fn read_only_tool_catalog() -> Vec<Value> {
     bitefoundry_mcp::tool_catalog(&catalog::tool_defs(), true)
 }
@@ -120,6 +125,10 @@ impl McpHandler for LinearMcpHandler {
                 res
             } else if let Some(res) = write_v03::dispatch(service, name, &args).await {
                 res
+            } else if let Some(res) = read_v04::dispatch(service, name, &args).await {
+                res
+            } else if name == "create_issues" {
+                write_v04::create_issues(service, &args).await
             } else {
                 return Err(McpError::unknown_tool(name));
             };
