@@ -14,11 +14,71 @@ use super::{
     issue_extras as extras, issue_stage3 as stage3,
 };
 use crate::{
-    models::CodedError,
+    linear::SemanticSearchType,
+    models::{CodedError, LinearIssue},
     service::{
-        search::SearchScope, CreateIssueRequest, IssueListQuery, LinearService, UpdateIssueRequest,
+        resolve, search::SearchScope, CreateIssueRequest, IssueListQuery, LinearService,
+        UpdateIssueRequest,
     },
 };
+
+pub(super) async fn handle_semantic_search(
+    service: &LinearService,
+    query: &str,
+    types: &[SemanticSearchType],
+    limit: usize,
+    include_archived: bool,
+    out: OutputOptions,
+) -> Result<()> {
+    let hits = service
+        .semantic_search(query, types, limit, include_archived)
+        .await?;
+    if out.json {
+        return print_json(
+            &json!({ "ok": true, "query": query, "count": hits.len(), "hits": hits }),
+        );
+    }
+    if hits.is_empty() {
+        println!("No matches found.");
+    }
+    for hit in hits {
+        let (kind, label) = hit.display();
+        println!("{kind:<12} {label}");
+    }
+    Ok(())
+}
+
+pub(super) async fn handle_filter_prompt(
+    service: &LinearService,
+    prompt: &str,
+    team: Option<String>,
+    project: Option<String>,
+    limit: usize,
+    out: OutputOptions,
+) -> Result<()> {
+    if team.is_some() || project.is_some() {
+        service.list_teams().await?;
+    }
+    let team = team
+        .map(|spec| resolve::resolve_team(service.storage(), &spec).map(|t| t.id))
+        .transpose()?;
+    let project = project
+        .map(|spec| resolve::resolve_project(service.storage(), &spec).map(|p| p.id))
+        .transpose()?;
+    let issues = service
+        .search_issues_by_filter_prompt(prompt, team.as_deref(), project.as_deref(), limit)
+        .await?;
+    print_issue_results(&issues, out)
+}
+
+fn print_issue_results(issues: &[LinearIssue], out: OutputOptions) -> Result<()> {
+    if out.json {
+        print_json(&json!({ "ok": true, "count": issues.len(), "issues": issues_json(issues) }))
+    } else {
+        print_issues(issues, out);
+        Ok(())
+    }
+}
 
 pub async fn handle_remote_search(
     service: &LinearService,
@@ -128,6 +188,13 @@ pub async fn handle_issues(
             super::issue_ops::handle_issue_operation(service, action, out).await
         }
         IssuesAction::Create(args) => cmd_create(service, args, out).await,
+        IssuesAction::BatchCreate { from_json } => {
+            let input = super::knowledge::read_text_file(&from_json)?;
+            let issues: Vec<serde_json::Value> = serde_json::from_str(&input).map_err(|err| {
+                CodedError::invalid_argument(format!("Expected a JSON issue array: {err}"))
+            })?;
+            print_issue_results(&service.batch_create_issues(&issues).await?, out)
+        }
         IssuesAction::Update(args) => cmd_update(service, args, out).await,
         IssuesAction::Reorder {
             id_or_key,
@@ -173,16 +240,7 @@ async fn cmd_list(service: &LinearService, args: IssueListArgs, out: OutputOptio
         limit: args.limit,
     };
     let issues = service.list_issues(&query).await?;
-    if out.json {
-        print_json(&json!({
-            "ok": true,
-            "count": issues.len(),
-            "issues": issues_json(&issues),
-        }))?;
-    } else {
-        print_issues(&issues, out);
-    }
-    Ok(())
+    print_issue_results(&issues, out)
 }
 
 async fn cmd_get(

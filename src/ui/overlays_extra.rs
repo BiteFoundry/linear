@@ -31,47 +31,31 @@ pub(crate) fn render_server_search(
 ) {
     let mut lines = Vec::new();
     let mut selected_y = 0;
-    let mut row = 0;
     let palette = &state.palette;
-    let mut section = |heading: &str, labels: Vec<String>| {
-        if labels.is_empty() {
-            return;
-        }
-        lines.push((format!(" {heading}"), palette.primary_bold()));
-        for label in labels {
-            let style = if row == server.selected {
-                selected_y = lines.len();
-                palette.selected()
-            } else {
-                palette.canvas()
-            };
-            lines.push((format!("   {label}"), style));
-            row += 1;
-        }
-    };
     let message = match &server.status {
         SearchStatus::Editing => " Press Enter to search Linear",
         SearchStatus::Loading(_) => " Searching Linear…",
         SearchStatus::Ready(results) => {
-            section(
-                "Issues",
-                results
-                    .issues
-                    .iter()
-                    .map(|issue| {
-                        let archived = if issue.archived { " [archived]" } else { "" };
-                        format!("{}{archived}  {}", issue.identifier, issue.title)
-                    })
-                    .collect(),
-            );
-            section(
-                "Projects",
-                results.projects.iter().map(|p| p.name.clone()).collect(),
-            );
-            section(
-                "Documents",
-                results.documents.iter().map(|d| d.title.clone()).collect(),
-            );
+            let mut last_kind = None;
+            for (row, hit) in results.iter().enumerate() {
+                let (kind, label) = hit.display();
+                let line = if server.grouped() {
+                    if last_kind != Some(kind) {
+                        lines.push((format!(" {kind}s"), palette.primary_bold()));
+                        last_kind = Some(kind);
+                    }
+                    format!("   {label}")
+                } else {
+                    format!("  {kind:<12} {label}")
+                };
+                let style = if row == server.selected {
+                    selected_y = lines.len();
+                    palette.selected()
+                } else {
+                    palette.canvas()
+                };
+                lines.push((line, style));
+            }
             " No matches found"
         }
     };

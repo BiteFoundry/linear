@@ -200,7 +200,7 @@ fn clicking_the_bar_opens_the_filter_picker_and_the_inbox_ignores_view_keys() {
     click(&mut state, HitTarget::FilterBar);
     assert_eq!(picker_kind(&state), Some(PickerKind::Filter));
 
-    // The last row of the filter picker resets every option.
+    // The Reset row clears every option.
     choose(&mut state, "jjjj");
     assert!(state.view.is_default());
 

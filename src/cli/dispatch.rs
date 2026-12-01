@@ -88,13 +88,32 @@ pub async fn run_cli(cli: Cli) -> Result<()> {
             team,
             remote,
             scope,
+            semantic,
+            types,
+            include_archived,
+            filter_prompt,
+            project,
             limit,
         } => {
             let service = open_service(&cfg, config_dir_override.as_deref(), cli.demo)?;
-            if remote {
-                issues::handle_remote_search(&service, &query, scope, limit, out).await
+            let query = query.as_deref().unwrap_or_default();
+            let limit = limit.unwrap_or(if semantic { 20 } else { 25 });
+            if let Some(prompt) = filter_prompt {
+                issues::handle_filter_prompt(&service, &prompt, team, project, limit, out).await
+            } else if semantic {
+                issues::handle_semantic_search(
+                    &service,
+                    query,
+                    &types,
+                    limit,
+                    include_archived,
+                    out,
+                )
+                .await
+            } else if remote {
+                issues::handle_remote_search(&service, query, scope, limit, out).await
             } else {
-                workspace::handle_search(&service, &query, team.as_deref(), limit, out).await
+                workspace::handle_search(&service, query, team.as_deref(), limit, out).await
             }
         }
         Command::Templates { team } => {

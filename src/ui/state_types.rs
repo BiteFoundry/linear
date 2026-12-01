@@ -334,6 +334,10 @@ pub enum UiEffect {
         open_branch: bool,
     },
     SearchRemote(std::sync::Arc<str>),
+    SearchRanked {
+        term: std::sync::Arc<str>,
+        kind: super::state_search::RankedSearch,
+    },
     LoadIssueHistory(String),
     CurrentBranchIssue {
         quiet: bool,

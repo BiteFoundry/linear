@@ -12,8 +12,8 @@ use super::{
 use crate::models::{LinearDocument, LinearIssue, LinearProject};
 
 #[derive(Deserialize)]
-struct SearchData<T> {
-    results: NodeConnection<T>,
+pub(super) struct SearchData<T> {
+    pub results: T,
 }
 
 impl LinearClient {
@@ -63,7 +63,7 @@ impl LinearClient {
         term: &str,
         first: usize,
     ) -> Result<Vec<T>> {
-        let data: SearchData<W> = self
+        let data: SearchData<NodeConnection<W>> = self
             .execute_graphql(query, Some(json!({ "term": term, "first": first })))
             .await?;
         Ok(data.results.nodes.into_iter().map(Into::into).collect())

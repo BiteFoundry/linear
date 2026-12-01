@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::service::search::RemoteSearchResults;
+use crate::linear::SemanticSearchHit;
 
 use super::{
     state::{NavItem, TuiState, UiEffect},
@@ -12,29 +12,77 @@ pub(crate) enum SearchStatus {
     #[default]
     Editing,
     Loading(Arc<str>),
-    Ready(RemoteSearchResults),
+    Ready(Vec<SemanticSearchHit>),
+}
+
+#[derive(Clone, Debug)]
+pub enum RankedSearch {
+    Semantic,
+    Filter {
+        team_id: Option<String>,
+        project_id: Option<String>,
+    },
 }
 
 #[derive(Default)]
 pub(crate) struct ServerSearch {
+    ranked: Option<RankedSearch>,
     pub query: String,
     pub status: SearchStatus,
     pub selected: usize,
 }
 
+impl ServerSearch {
+    pub fn label(&self) -> &'static str {
+        match self.ranked {
+            None => "Server",
+            Some(RankedSearch::Semantic) => "Semantic",
+            Some(RankedSearch::Filter { .. }) => "Filter",
+        }
+    }
+
+    pub fn grouped(&self) -> bool {
+        self.ranked.is_none()
+    }
+}
+
 impl TuiState {
     pub(crate) fn toggle_search_mode(&mut self) {
         self.server_search = match self.server_search.take() {
-            Some(server) => {
+            Some(server) if server.ranked.is_none() => Some(ServerSearch {
+                ranked: Some(RankedSearch::Semantic),
+                query: server.query,
+                ..Default::default()
+            }),
+            Some(server) if matches!(server.ranked, Some(RankedSearch::Semantic)) => {
                 self.search_query = server.query;
                 None
             }
+            Some(_) => None,
             None => Some(ServerSearch {
                 query: std::mem::take(&mut self.search_query),
                 ..Default::default()
             }),
         };
         self.clamp_selections();
+    }
+
+    pub(crate) fn open_filter_prompt(&mut self) {
+        let (team_id, project_id) = match self.active_nav() {
+            NavItem::Team { id, .. } => (Some(id.clone()), None),
+            NavItem::Project { id, .. } => (None, Some(id.clone())),
+            NavItem::ActiveCycle => (self.viewed_cycle().map(|cycle| cycle.team_id.clone()), None),
+            _ => (None, None),
+        };
+        self.zoomed_pane = None;
+        self.search_active = true;
+        self.server_search = Some(ServerSearch {
+            ranked: Some(RankedSearch::Filter {
+                team_id,
+                project_id,
+            }),
+            ..Default::default()
+        });
     }
 
     pub(crate) fn search_text_mut(&mut self) -> &mut String {
@@ -58,8 +106,14 @@ impl TuiState {
         };
         match &server.status {
             SearchStatus::Editing => {
-                let term = Arc::from(server.query.trim());
-                let effect = UiEffect::SearchRemote(Arc::clone(&term));
+                let term: Arc<str> = Arc::from(server.query.trim());
+                let effect = match server.ranked.clone() {
+                    None => UiEffect::SearchRemote(Arc::clone(&term)),
+                    Some(kind) => UiEffect::SearchRanked {
+                        term: Arc::clone(&term),
+                        kind,
+                    },
+                };
                 server.status = SearchStatus::Loading(term);
                 self.push_effect(effect);
             }
@@ -68,10 +122,10 @@ impl TuiState {
         }
     }
 
-    pub(crate) fn complete_server_search(
+    pub(crate) fn complete_search(
         &mut self,
         term: Arc<str>,
-        result: Result<RemoteSearchResults, String>,
+        result: Result<Vec<SemanticSearchHit>, String>,
     ) {
         let Some(server) = &mut self.server_search else {
             return;
@@ -82,7 +136,8 @@ impl TuiState {
                 Ok(results) => server.status = SearchStatus::Ready(results),
                 Err(err) => {
                     server.status = SearchStatus::Editing;
-                    self.toast_error(format!("Server search failed: {err}"));
+                    let label = server.label();
+                    self.toast_error(format!("{label} search failed: {err}"));
                 }
             }
         }
@@ -95,10 +150,9 @@ impl TuiState {
             ..
         }) = &mut self.server_search
         {
-            let count = results.issues.len() + results.projects.len() + results.documents.len();
             *selected = selected
                 .saturating_add_signed(delta)
-                .min(count.saturating_sub(1));
+                .min(results.len().saturating_sub(1));
         }
     }
 
@@ -111,35 +165,49 @@ impl TuiState {
         else {
             return;
         };
-        let row = *selected;
-        if row < results.issues.len() {
-            let issue = results.issues.remove(row);
-            self.open_found_issue(issue);
-        } else if row < results.issues.len() + results.projects.len() {
-            let project = results.projects.remove(row - results.issues.len());
-            let id = project.id.clone();
-            self.close_search();
-            self.zoomed_pane = None;
-            self.upsert_project_in_memory(project);
-            self.jump_to_nav(|n| *n == NavItem::Catalog(Catalog::Projects));
-            if let Some(row) = self.visible_projects().iter().position(|p| p.id == id) {
-                self.select_catalog_row(row);
+        if results.is_empty() {
+            return;
+        }
+        let hit = results.remove(*selected);
+        let (catalog, row) = match hit {
+            SemanticSearchHit::Issue(issue) => return self.open_found_issue(*issue),
+            SemanticSearchHit::Project(project) => {
+                let id = project.id.clone();
+                self.upsert_project_in_memory(project);
+                (
+                    Catalog::Projects,
+                    self.projects.iter().position(|p| p.id == id),
+                )
             }
-            self.open_selected_catalog_row();
-        } else {
-            let row = row - results.issues.len() - results.projects.len();
-            if row < results.documents.len() {
-                let document = results.documents.remove(row);
+            SemanticSearchHit::Document(document) => {
                 let id = document.id.clone();
-                self.close_search();
-                self.zoomed_pane = None;
                 self.apply_document(document);
-                self.jump_to_nav(|n| *n == NavItem::Catalog(Catalog::Documents));
-                if let Some(row) = self.visible_documents().iter().position(|d| d.id == id) {
-                    self.select_catalog_row(row);
-                }
-                self.open_selected_catalog_row();
+                (
+                    Catalog::Documents,
+                    self.documents.iter().position(|d| d.id == id),
+                )
             }
+            SemanticSearchHit::Initiative(initiative) => {
+                let row = if let Some(row) =
+                    self.initiatives.iter().position(|i| i.id == initiative.id)
+                {
+                    self.initiatives[row] = initiative;
+                    row
+                } else {
+                    self.initiatives.push(initiative);
+                    self.initiatives.len() - 1
+                };
+                self.detail_cache.clear();
+                (Catalog::Initiatives, Some(row))
+            }
+        };
+        self.close_search();
+        self.search_query.clear();
+        self.zoomed_pane = None;
+        self.jump_to_nav(|n| *n == NavItem::Catalog(catalog));
+        if let Some(row) = row {
+            self.select_catalog_row(row);
+            self.open_selected_catalog_row();
         }
     }
 }

@@ -343,9 +343,13 @@ fn render_search_bar(buf: &mut ratatui::buffer::Buffer, rect: Rect, state: &mut 
     let cursor = if state.search_active { "▏" } else { "" };
     let (mode, query, placeholder) = match &state.server_search {
         Some(server) => (
-            "Server",
+            server.label(),
             server.query.as_str(),
-            "Issues, projects, and documents",
+            match server.label() {
+                "Filter" => "Describe the issues to match",
+                "Semantic" => "Search across the workspace",
+                _ => "Issues, projects, and documents",
+            },
         ),
         None => ("Local", state.search_query.as_str(), "Search this view"),
     };

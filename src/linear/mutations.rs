@@ -2,8 +2,45 @@
 
 use serde_json::{json, Map, Value};
 
-use super::queries::ISSUE_FIELDS;
-use crate::models::{CodedError, CreateIssueInput, UpdateIssueInput};
+use anyhow::Result;
+use serde::Deserialize;
+
+use super::{queries::ISSUE_FIELDS, types::IssueBatchPayload, LinearClient};
+use crate::models::{CodedError, CreateIssueInput, LinearIssue, UpdateIssueInput};
+
+impl LinearClient {
+    /// Creates all issues in a single server transaction.
+    pub async fn batch_create_issues(&self, issues: &[Value]) -> Result<Vec<LinearIssue>> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Data {
+            issue_batch_create: IssueBatchPayload,
+        }
+        let query = format!(
+            "mutation IssueBatchCreate($issues: [IssueCreateInput!]!) {{
+              issueBatchCreate(input: {{ issues: $issues }}) {{
+                success issues {{ {ISSUE_FIELDS} }}
+              }}
+            }}"
+        );
+        let data: Data = self
+            .execute_graphql(&query, Some(json!({ "issues": issues })))
+            .await?;
+        if !data.issue_batch_create.success {
+            return Err(CodedError::api_error(
+                "Linear issueBatchCreate returned success=false",
+                None,
+            )
+            .into());
+        }
+        Ok(data
+            .issue_batch_create
+            .issues
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+}
 
 /// Builds the `issueCreate` GraphQL mutation string.
 pub fn build_create_issue_mutation() -> String {

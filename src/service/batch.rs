@@ -13,6 +13,20 @@ use crate::models::{CodedError, LinearIssue};
 const BATCH_LIMIT: usize = 50;
 
 impl LinearService {
+    pub async fn batch_create_issues(
+        &self,
+        issues: &[serde_json::Value],
+    ) -> Result<Vec<LinearIssue>> {
+        let ServiceBackend::Live { client } = &self.backend else {
+            return Err(
+                CodedError::invalid_argument("Batch create requires a Linear workspace").into(),
+            );
+        };
+        let created = client.batch_create_issues(issues).await?;
+        self.storage.upsert_issues_batch(&created)?;
+        Ok(created)
+    }
+
     /// Applies the same change to every listed issue and returns them in the order given.
     ///
     /// State, cycle, and label names are resolved per team, so a batch may span teams; a name

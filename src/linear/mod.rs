@@ -14,8 +14,10 @@ pub mod queries;
 pub(crate) mod realtime;
 mod releases;
 mod search;
+mod search_v04;
 pub mod types;
 pub mod views;
 
 pub use client::LinearClient;
+pub use search_v04::{IssueFilterSuggestion, SemanticSearchHit, SemanticSearchType};
 pub use types::{IssuePage, PageInfo};
