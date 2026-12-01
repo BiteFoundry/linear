@@ -3,6 +3,7 @@
 //! Seamlessly supports both live Linear GraphQL + SQLite WAL/FTS5 sync and the deterministic
 //! zero-login `--demo` workspace fixture.
 
+pub mod inbox;
 pub mod reads;
 pub mod resolve;
 pub mod writes;
@@ -112,6 +113,9 @@ pub struct SyncSummary {
     pub users: usize,
     pub pages_fetched: usize,
     pub issues_upserted: usize,
+    /// Inbox notifications mirrored into the cache.
+    #[serde(default)]
+    pub notifications: usize,
     pub previous_cursor: Option<String>,
     pub new_cursor: Option<String>,
     pub rate_limit: RateLimitSnapshot,
@@ -239,6 +243,7 @@ impl LinearService {
                     users: s.users,
                     pages_fetched: 0,
                     issues_upserted: s.issues,
+                    notifications: self.storage.list_notifications("", true)?.len(),
                     previous_cursor: cursor.clone(),
                     new_cursor: cursor,
                     rate_limit: self.rate_limit_status(),
@@ -247,6 +252,7 @@ impl LinearService {
             ServiceBackend::Live { client } => {
                 let meta = sync::bootstrap_workspace(client, &self.storage).await?;
                 let report = sync::delta_sync_issues(client, &self.storage).await?;
+                let notifications = sync::sync_inbox(client, &self.storage).await?;
                 Ok(SyncSummary {
                     demo: false,
                     teams: meta.teams.len(),
@@ -257,6 +263,7 @@ impl LinearService {
                     users: meta.users.len(),
                     pages_fetched: report.pages_fetched,
                     issues_upserted: report.issues_upserted,
+                    notifications,
                     previous_cursor: report.previous_cursor,
                     new_cursor: report.new_cursor,
                     rate_limit: client.rate_limit_snapshot(),

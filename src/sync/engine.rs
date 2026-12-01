@@ -357,6 +357,9 @@ async fn run_delta_step(
         Ok(report) => {
             backoff.record_success();
             breaker.record_success(&SyncLane::Issues);
+            if let Err(err) = super::inbox::sync_inbox(client, storage).await {
+                warn!(error = %err, "Linear inbox sync failed");
+            }
             let _ = event_tx.send(SyncEvent::IssuesDeltaSynced {
                 report,
                 rate_limit: client.rate_limit_snapshot(),

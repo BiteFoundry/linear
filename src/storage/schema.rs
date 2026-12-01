@@ -7,7 +7,7 @@ use rusqlite::{Connection, Transaction};
 /// Name of the FTS5 virtual table indexing Linear issues.
 pub const ISSUES_FTS_TABLE: &str = "issues_fts";
 
-const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1), (2, migrate_v2)];
+const MIGRATIONS: &[(i64, MigrationFn)] = &[(1, migrate_v1), (2, migrate_v2), (3, migrate_v3)];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
 pub fn migrate_and_ensure_fts(conn: &mut Connection) -> Result<FtsTokenizer> {
@@ -159,6 +159,32 @@ fn migrate_v2(tx: &Transaction<'_>) -> Result<()> {
         "#,
     )
     .context("Failed to execute Linear SQLite v2 schema migration")?;
+    Ok(())
+}
+
+fn migrate_v3(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        r#"
+        CREATE TABLE notifications (
+            id                TEXT PRIMARY KEY,
+            notification_type TEXT NOT NULL,
+            read_at           TEXT,
+            snoozed_until_at  TEXT,
+            created_at        TEXT NOT NULL,
+            updated_at        TEXT NOT NULL,
+            actor_name        TEXT,
+            issue_id          TEXT,
+            issue_identifier  TEXT,
+            issue_title       TEXT,
+            comment_id        TEXT,
+            comment_body      TEXT,
+            project_id        TEXT,
+            project_name      TEXT
+        );
+        CREATE INDEX idx_notifications_created ON notifications (created_at DESC);
+        "#,
+    )
+    .context("Failed to execute Linear SQLite v3 schema migration")?;
     Ok(())
 }
 

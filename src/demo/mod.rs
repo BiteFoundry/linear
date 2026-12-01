@@ -7,6 +7,9 @@
 //! - 3 projects (`Offline SQLite Sync`, `Kanban Board & Drag-Drop`, `AI Agent MCP Suite`)
 //! - 6 labels and 4 users
 //! - 20 realistic issues (with sub-issues, Markdown descriptions, comments, priorities, and labels)
+//! - 5 inbox notifications (3 unread)
+
+mod inbox;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -19,6 +22,8 @@ use crate::{
     },
     storage::Storage,
 };
+
+pub use inbox::demo_notifications;
 
 /// Summary returned by `linear demo` smoke-checks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,6 +72,7 @@ pub fn seed_demo_storage(storage: &Storage) -> Result<()> {
     for (issue_id, comments) in demo_comments() {
         storage.upsert_comments(issue_id, &comments)?;
     }
+    storage.replace_notifications(&demo_notifications())?;
     storage.set_sync_cursor(
         crate::sync::ISSUES_UPDATED_AT_CURSOR_KEY,
         "2026-11-30T12:00:00Z",
