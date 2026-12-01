@@ -8,7 +8,9 @@
 
 pub mod effects;
 pub mod input;
+mod login;
 pub mod runner;
+mod spawn;
 
 use std::path::PathBuf;
 use std::sync::Arc;
