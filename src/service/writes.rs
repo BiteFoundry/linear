@@ -82,6 +82,7 @@ impl LinearService {
         if let Some(p) = req.priority {
             resolve::validate_priority(p)?;
         }
+        let due_date = resolve::parse_due_date(req.due_date.as_deref())?.filter(|d| !d.is_empty());
         self.ensure_metadata_ready().await?;
         let team = resolve::resolve_team(&self.storage, &req.team)?;
         let rel = self
@@ -101,7 +102,8 @@ impl LinearService {
         match &self.backend {
             ServiceBackend::Demo { seq } => {
                 let num = seq.fetch_add(1, Ordering::Relaxed);
-                let issue = self.build_demo_issue(num, &team, title, req, rel)?;
+                let mut issue = self.build_demo_issue(num, &team, title, req, rel)?;
+                issue.due_date = due_date;
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&issue))?;
                 Ok(issue)
@@ -120,6 +122,7 @@ impl LinearService {
                     project_id: rel.project.map(|p| p.id),
                     parent_id: rel.parent.map(|p| p.id),
                     label_ids,
+                    due_date,
                 };
                 let created = client.create_issue(&input).await?;
                 self.storage
@@ -183,6 +186,9 @@ impl LinearService {
             archived: false,
             created_at: now.clone(),
             updated_at: now,
+            due_date: None,
+            branch_name: Some(format!("demo/{}", identifier.to_ascii_lowercase())),
+            sort_order: 0.0,
         })
     }
 
@@ -200,6 +206,7 @@ impl LinearService {
         if let Some(p) = req.priority {
             resolve::validate_priority(p)?;
         }
+        let due_date = resolve::parse_due_date(req.due_date.as_deref())?;
         self.ensure_metadata_ready().await?;
         let existing = self.get_issue(id_or_key).await?.issue;
         let rel = self
@@ -218,7 +225,10 @@ impl LinearService {
 
         match &self.backend {
             ServiceBackend::Demo { .. } => {
-                let updated = apply_demo_patch(existing, req, rel);
+                let mut updated = apply_demo_patch(existing, req, rel);
+                if let Some(due) = due_date {
+                    updated.due_date = Some(due).filter(|d| !d.is_empty());
+                }
                 self.storage
                     .upsert_issues_batch(std::slice::from_ref(&updated))?;
                 Ok(updated)
@@ -235,6 +245,7 @@ impl LinearService {
                     project_id: rel.project.map(|p| p.id),
                     parent_id: rel.parent.map(|p| p.id),
                     label_ids: rel.labels.map(|(ids, _)| ids),
+                    due_date,
                 };
                 let updated = client.update_issue(&existing.id, &input).await?;
                 self.storage
@@ -329,7 +340,7 @@ impl LinearService {
         let issue = self.get_issue(id_or_key).await?.issue;
         match &self.backend {
             ServiceBackend::Demo { .. } => {
-                let archived = self.storage.mark_issue_archived(&issue.id)?;
+                let archived = self.storage.set_issue_archived(&issue.id, true)?;
                 Ok(ArchiveOutcome {
                     id: issue.id,
                     identifier: issue.identifier,
@@ -339,7 +350,7 @@ impl LinearService {
             ServiceBackend::Live { client } => {
                 let archived = client.archive_issue(&issue.id).await?;
                 if archived {
-                    let _ = self.storage.mark_issue_archived(&issue.id);
+                    let _ = self.storage.set_issue_archived(&issue.id, true);
                 }
                 Ok(ArchiveOutcome {
                     id: issue.id,
@@ -348,6 +359,25 @@ impl LinearService {
                 })
             }
         }
+    }
+}
+
+impl LinearService {
+    /// Restores an archived issue; Linear restores its sub-issues along with it.
+    pub async fn unarchive_issue(&self, id_or_key: &str) -> Result<ArchiveOutcome> {
+        let issue = self.get_issue(id_or_key).await?.issue;
+        let restored = match &self.backend {
+            ServiceBackend::Demo { .. } => true,
+            ServiceBackend::Live { client } => client.unarchive_issue(&issue.id).await?,
+        };
+        if restored {
+            self.storage.set_issue_archived(&issue.id, false)?;
+        }
+        Ok(ArchiveOutcome {
+            id: issue.id,
+            identifier: issue.identifier,
+            archived: !restored,
+        })
     }
 }
 

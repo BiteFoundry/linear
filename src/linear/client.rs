@@ -20,6 +20,7 @@ use super::{
     mutations::{
         build_create_issue_mutation, build_update_issue_mutation, create_issue_variables,
         update_issue_variables, MUTATION_COMMENT_CREATE, MUTATION_ISSUE_ARCHIVE,
+        MUTATION_ISSUE_UNARCHIVE,
     },
     queries::{
         build_issue_detail_query, build_list_issues_query, QUERY_VIEWER_AND_ORG,
@@ -27,8 +28,8 @@ use super::{
     },
     types::{
         CommentCreateData, GraphQlError, GraphQlRequest, GraphQlResponse, IssueArchiveData,
-        IssueDetailData, IssueMutationData, IssuePage, IssuesPageData, PageInfo, ViewerOrgData,
-        WorkspaceMetadataData,
+        IssueDetailData, IssueMutationData, IssuePage, IssueUnarchiveData, IssuesPageData,
+        PageInfo, ViewerOrgData, WorkspaceMetadataData,
     },
 };
 use crate::{
@@ -236,6 +237,17 @@ impl LinearClient {
             .execute_graphql(MUTATION_ISSUE_ARCHIVE, Some(json!({ "id": id.trim() })))
             .await?;
         Ok(data.issue_archive.success)
+    }
+
+    /// Restores an archived issue via `issueUnarchive`.
+    pub async fn unarchive_issue(&self, id: &str) -> Result<bool> {
+        if id.trim().is_empty() {
+            return Err(CodedError::invalid_argument("issue id is required").into());
+        }
+        let data: IssueUnarchiveData = self
+            .execute_graphql(MUTATION_ISSUE_UNARCHIVE, Some(json!({ "id": id.trim() })))
+            .await?;
+        Ok(data.issue_unarchive.success)
     }
 
     async fn execute_graphql<T: DeserializeOwned>(

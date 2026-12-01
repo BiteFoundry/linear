@@ -1,0 +1,6 @@
+//! End-to-end tests against a mock Linear GraphQL endpoint, the SQLite cache, and the demo
+//! workspace.
+
+mod client_sync;
+mod issue_fields;
+mod support;

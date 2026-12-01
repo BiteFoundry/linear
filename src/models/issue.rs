@@ -33,6 +33,15 @@ pub struct LinearIssue {
     pub archived: bool,
     pub created_at: String,
     pub updated_at: String,
+    /// Due date as `YYYY-MM-DD`.
+    #[serde(default)]
+    pub due_date: Option<String>,
+    /// Git branch name Linear suggests for this issue (e.g. `alex/eng-12-fix-auth`).
+    #[serde(default)]
+    pub branch_name: Option<String>,
+    /// Manual ordering position within Linear lists and boards.
+    #[serde(default)]
+    pub sort_order: f64,
 }
 
 impl LinearIssue {
@@ -127,6 +136,8 @@ pub struct CreateIssueInput {
     pub project_id: Option<String>,
     pub parent_id: Option<String>,
     pub label_ids: Option<Vec<String>>,
+    /// Due date as `YYYY-MM-DD`.
+    pub due_date: Option<String>,
 }
 
 /// Patch payload for `issueUpdate` GraphQL mutation.
@@ -142,4 +153,6 @@ pub struct UpdateIssueInput {
     pub project_id: Option<String>,
     pub parent_id: Option<String>,
     pub label_ids: Option<Vec<String>>,
+    /// Due date as `YYYY-MM-DD`; an empty string clears it.
+    pub due_date: Option<String>,
 }

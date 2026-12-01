@@ -62,6 +62,15 @@ mutation ArchiveIssue($id: String!) {
 }
 "#;
 
+/// GraphQL mutation for restoring an archived issue.
+pub const MUTATION_ISSUE_UNARCHIVE: &str = r#"
+mutation UnarchiveIssue($id: String!) {
+  issueUnarchive(id: $id) {
+    success
+  }
+}
+"#;
+
 /// Validates and serializes [`CreateIssueInput`] into GraphQL `variables`.
 pub fn create_issue_variables(input: &CreateIssueInput) -> anyhow::Result<Value> {
     if input.team_id.trim().is_empty() {
@@ -90,6 +99,7 @@ pub fn create_issue_variables(input: &CreateIssueInput) -> anyhow::Result<Value>
     insert_opt(&mut obj, "projectId", &input.project_id);
     insert_opt(&mut obj, "parentId", &input.parent_id);
     insert_opt(&mut obj, "labelIds", &input.label_ids);
+    insert_opt(&mut obj, "dueDate", &input.due_date);
 
     Ok(json!({ "input": Value::Object(obj) }))
 }
@@ -118,6 +128,14 @@ pub fn update_issue_variables(id: &str, input: &UpdateIssueInput) -> anyhow::Res
     insert_opt(&mut obj, "projectId", &input.project_id);
     insert_opt(&mut obj, "parentId", &input.parent_id);
     insert_opt(&mut obj, "labelIds", &input.label_ids);
+    if let Some(ref due) = input.due_date {
+        let value = if due.is_empty() {
+            Value::Null
+        } else {
+            json!(due)
+        };
+        obj.insert("dueDate".to_string(), value);
+    }
 
     if obj.is_empty() {
         return Err(CodedError::invalid_argument(

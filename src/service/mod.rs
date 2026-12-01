@@ -55,6 +55,8 @@ pub struct CreateIssueRequest {
     pub parent: Option<String>,
     pub labels: Option<Vec<String>>,
     pub estimate: Option<f64>,
+    /// Due date as `YYYY-MM-DD`.
+    pub due_date: Option<String>,
 }
 
 /// High-level issue update input accepting human-friendly names or UUIDs.
@@ -70,6 +72,8 @@ pub struct UpdateIssueRequest {
     pub parent: Option<String>,
     pub labels: Option<Vec<String>>,
     pub estimate: Option<f64>,
+    /// Due date as `YYYY-MM-DD`, or `none` to clear it.
+    pub due_date: Option<String>,
 }
 
 impl UpdateIssueRequest {
@@ -84,6 +88,7 @@ impl UpdateIssueRequest {
             && self.parent.is_none()
             && self.labels.is_none()
             && self.estimate.is_none()
+            && self.due_date.is_none()
     }
 }
 

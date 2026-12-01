@@ -108,6 +108,12 @@ pub(crate) struct WireIssue {
     pub created_at: String,
     #[serde(default)]
     pub updated_at: String,
+    #[serde(default)]
+    pub due_date: Option<String>,
+    #[serde(default)]
+    pub branch_name: Option<String>,
+    #[serde(default)]
+    pub sort_order: f64,
 }
 
 impl From<WireIssue> for LinearIssue {
@@ -189,6 +195,9 @@ impl From<WireIssue> for LinearIssue {
             archived: raw.archived_at.is_some(),
             created_at: raw.created_at,
             updated_at: raw.updated_at,
+            due_date: raw.due_date,
+            branch_name: raw.branch_name.filter(|b| !b.trim().is_empty()),
+            sort_order: raw.sort_order,
         }
     }
 }
@@ -291,6 +300,12 @@ pub(crate) struct CommentCreatePayload {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IssueArchiveData {
     pub issue_archive: IssueArchivePayload,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct IssueUnarchiveData {
+    pub issue_unarchive: IssueArchivePayload,
 }
 
 #[derive(Debug, Deserialize)]
