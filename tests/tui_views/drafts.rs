@@ -45,9 +45,7 @@ fn description_enter_and_cr_paste_preserve_newlines_until_ctrl_s_creates() {
         .contains("Issue title is required"));
     assert!(state.take_effects().is_empty());
     type_keys(&mut state, "Multiline");
-    for _ in 0..3 {
-        press(&mut state, KeyCode::Tab);
-    }
+    press(&mut state, KeyCode::Tab);
     type_keys(&mut state, "first");
     press(&mut state, KeyCode::Enter);
     type_keys(&mut state, "second");
@@ -105,9 +103,7 @@ fn focused_title_prompt_and_wrapped_description_show_the_cursor_tail() {
     let long_input = format!("{}ENDMARK", "한글".repeat(40));
     handle_paste_event(&mut state, &long_input);
     assert!(buffer_to_text(&draw(&mut state, 60, 20)).contains("ENDMARK▏"));
-    for _ in 0..3 {
-        press(&mut state, KeyCode::Tab);
-    }
+    press(&mut state, KeyCode::Tab);
     let description = format!("First hidden line\n{}ENDMARK", "Some text\n".repeat(24));
     handle_paste_event(&mut state, &description);
     let screen = buffer_to_text(&draw(&mut state, 60, 20));
@@ -131,8 +127,13 @@ fn create_drafts_survive_each_close_path_and_trigger_quit_confirmation() {
         let mut state = demo_state();
         type_keys(&mut state, "c");
         press(&mut state, KeyCode::BackTab);
+        press(&mut state, KeyCode::BackTab);
         press(&mut state, KeyCode::Right);
         close_modal(&mut state, method);
+        assert_eq!(
+            state.toasts.current().unwrap().message,
+            "Draft saved · press c to resume (^U clears)"
+        );
         press(&mut state, KeyCode::Esc);
         type_keys(&mut state, "q");
         assert!(matches!(state.overlay, OverlayState::ConfirmQuit { .. }));
@@ -158,6 +159,23 @@ fn create_drafts_survive_each_close_path_and_trigger_quit_confirmation() {
         close_modal(&mut state, method);
         ctrl(&mut state, 'c');
         assert!(state.should_quit && state.create_draft.is_none());
+    }
+}
+
+#[test]
+fn escape_shows_ascii_draft_toast_after_multiline_paste_and_after_reopening() {
+    let mut state = TuiState::new_demo("linear-dark", false, true);
+    type_keys(&mut state, "cTitle");
+    press(&mut state, KeyCode::Tab);
+    handle_paste_event(&mut state, "first\r\nsecond");
+    for _ in 0..2 {
+        assert!(matches!(&state.overlay, OverlayState::CreateIssue(draft) if
+            draft.field == CreateField::Description && draft.title == "Title"
+                && draft.description == "first\nsecond"));
+        close_modal(&mut state, "Esc");
+        assert!(buffer_to_text(&draw(&mut state, 100, 26))
+            .contains("Draft saved | press c to resume (^U clears)"));
+        type_keys(&mut state, "c");
     }
 }
 

@@ -10,7 +10,7 @@ expression: buffer_to_text(&buf)
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
 │─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
-│ ★ Bugs                ╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 — Offline Engine  ││
+│ ★ Bugs                ╭─ Command Palette (Ctrl+K) ───────────────────────────────────────────╮ 14 - Offline Engine  ││
 │ ★ Kanban Polish       │ > Type a Linear command or shortcut…                                 │ne SQLite Sync        ││
 │─ SAVED VIEWS ─────────│                                                                      │rity  #bug            ││
 │ ◇ Bugs               2│ Create new issue                                                   c │                      ││

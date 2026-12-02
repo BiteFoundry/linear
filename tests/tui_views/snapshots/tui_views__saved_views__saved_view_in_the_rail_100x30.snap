@@ -11,7 +11,7 @@ expression: buffer_to_text(&buf)
 │ ☰  All Issues   20│                                             │ Status    Done                ││
 │─ FAVORITES ───────│                                             │ Priority  ▲ Urgent            ││
 │ ★ Bugs            │                                             │ Assignee  Alex Kim            ││
-│ ★ Kanban Polish   │                                             │ Cycle     Cycle 14 — Offline E││
+│ ★ Kanban Polish   │                                             │ Cycle     Cycle 14 - Offline E││
 │─ SAVED VIEWS ─────│                                             │ Project   Offline SQLite Sync ││
 │ ◇ Bugs           2│                                             │ Labels    #security  #bug     ││
 │ ◇ My issues      5│                                             │ Estimate  2 pts               ││

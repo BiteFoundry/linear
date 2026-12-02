@@ -11,7 +11,7 @@ expression: text
 │┃☰  All Issues │ Template: Bug report  [←/→ switch]                               │              ││
 │─ FAVORITES ───│ Priority: P2 (High)                                              │nt            ││
 │ ★ Bugs        │                                                                  │im            ││
-│ ★ Kanban Polis│  Title:                                                          │14 — Offline E││
+│ ★ Kanban Polis│  Title:                                                          │14 - Offline E││
 │─ SAVED VIEWS ─│  Report a bug                                                    │e SQLite Sync ││
 │ ◇ Bugs        │                                                                  │ity  #bug     ││
 │ ◇ My issues   │ Labels:   bug                                                    │              ││

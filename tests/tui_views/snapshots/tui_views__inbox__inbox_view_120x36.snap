@@ -10,7 +10,7 @@ expression: buffer_to_text(&buf)
 │ ⟳ Active Cycle      15│   [Issue] ENG-3 Add trigram FTS5 ind…  Status changed│ Status    Done                       ││
 │ ☰  All Issues       20│   [Project] Offline SQLite Sync        Update created│ Priority  ▲ Urgent                   ││
 │─ FAVORITES ───────────│   [Doc] Delta sync design            Document mention│ Assignee  Alex Kim                   ││
-│ ★ Bugs                │   [Init] Offline-first termi…  Initiative new comment│ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Bugs                │   [Init] Offline-first termi…  Initiative new comment│ Cycle     Cycle 14 - Offline Engine  ││
 │ ★ Kanban Polish       │   [PR] Support offline sync      Pull request mention│ Project   Offline SQLite Sync        ││
 │─ SAVED VIEWS ─────────│                                                      │ Labels    #security  #bug            ││
 │ ◇ Bugs               2│                                                      │ Estimate  2 pts                      ││

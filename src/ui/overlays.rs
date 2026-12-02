@@ -286,10 +286,16 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
             }
         }
         OverlayState::Help { scroll } => {
+            let ascii = state.icons.is_ascii();
             let cfg = HelpModalConfig {
-                title: "Linear TUI Help — Keyboard, Mouse & Drag-and-Drop",
+                title: if ascii {
+                    "Linear TUI Help - Keyboard, Mouse & Drag-and-Drop"
+                } else {
+                    "Linear TUI Help — Keyboard, Mouse & Drag-and-Drop"
+                },
                 scroll: *scroll,
                 two_column: true,
+                ascii,
             };
             let modal = render_help_modal(
                 frame.buffer_mut(),

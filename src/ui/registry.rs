@@ -200,7 +200,7 @@ const ACTIONS: &[Action] = &[
     action(Id::MoveTeam, &["Shift+T"], "Move issue to another team", "Issues", 81),
     // Workspace & navigation
     action(Id::SyncWorkspace, &["r"], "Sync workspace delta", "General", 24),
-    scoped(hinted(action(Id::FocusBack, &["Esc", "←"], "Back to list", "Navigation", 0), "Back"), DETAIL),
+    scoped(hinted(action(Id::FocusBack, &["Esc", "<-"], "Back to list", "Navigation", 0), "Back"), DETAIL),
     action(Id::CycleFocus, &["Tab"], "Cycle pane focus (Nav -> Main -> Detail)", "Navigation", 25),
     scoped(action(Id::PreviewScrollDown, &["J"], "Scroll detail preview down (+3)", "Navigation", 26), MAIN_OR_NAV),
     scoped(action(Id::PreviewScrollUp, &["K"], "Scroll detail preview up (-3)", "Navigation", 27), MAIN_OR_NAV),

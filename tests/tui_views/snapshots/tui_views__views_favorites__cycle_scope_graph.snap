@@ -10,7 +10,7 @@ expression: text
 │┃⟳ ENG · Cycle 14 —… 11│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Status    Done                       ││
 │ ☰  All Issues       20│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ Priority  ▲ Urgent                   ││
 │─ FAVORITES ───────────│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Assignee  Alex Kim                   ││
-│ ★ Bugs                │ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Bugs                │ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Cycle     Cycle 14 - Offline Engine  ││
 │ ★ Kanban Polish       │ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Project   Offline SQLite Sync        ││
 │─ SAVED VIEWS ─────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Labels    #security  #bug            ││
 │ ◇ Bugs               2│ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Estimate  2 pts                      ││

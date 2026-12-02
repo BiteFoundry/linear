@@ -10,7 +10,9 @@ use ratatui::{
 use linear_cli::ui::{action::handle_key_event, render, state::TuiState};
 
 pub fn demo_state() -> TuiState {
-    TuiState::new_demo("linear-dark", false, false)
+    let mut state = TuiState::new_demo("linear-dark", false, false);
+    state.icons = bitefoundry_tui_chrome::IconSet::unicode();
+    state
 }
 
 /// Presses each character of `keys` as an unmodified key.

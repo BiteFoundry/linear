@@ -9,7 +9,7 @@ expression: detail
 │ Status    Done                                                                                  ││
 │ Priority  ▲ Urgent                                                                              ││
 │ Assignee  Alex Kim                                                                              ││
-│ Cycle     Cycle 14 — Offline Engine                                                             ││
+│ Cycle     Cycle 14 - Offline Engine                                                             ││
 │ Project   Offline SQLite Sync                                                                   ││
 │ Labels    #security  #bug                                                                       ││
 │ Estimate  2 pts                                                                                 ││

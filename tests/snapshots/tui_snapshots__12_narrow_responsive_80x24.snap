@@ -11,7 +11,7 @@ expression: buffer_to_text(&buf)
 │┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
 │─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
 │ ★ Bugs           ││ ▂ ○ ENG-7  Implement 20 std…│ Assignee  Alex Kim        ││
-│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 — Offli││
+│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 - Offli││
 │─ SAVED VIEWS ────││ ▪ ● ENG-9  Support corporat…│ Project   Offline SQLite S││
 │ ◇ Bugs          2││ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug  │
 │ ◇ My issues     5││ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts            │

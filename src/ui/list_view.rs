@@ -2,7 +2,7 @@
 //! cycle pill, selection/hover styling, and hairline scrollbar.
 
 use bitefoundry_tui_chrome::{
-    render_section_header, selection_offset, truncate_width, ASCII_ICONS,
+    render_section_header, selection_offset, truncate_width_ascii, FrameStyles,
 };
 use bitefoundry_tui_mouse::{render_scrollbar, ScrollbarGeom, ScrollbarStyle};
 use ratatui::{buffer::Buffer, layout::Rect};
@@ -68,7 +68,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
 
     let focused = state.focus == FocusPane::Main;
-    let is_ascii = state.icons == ASCII_ICONS;
+    let is_ascii = state.icons.is_ascii();
     let issues = state.visible_issues();
     let total = issues.len();
 
@@ -78,7 +78,8 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let hint = if focused && matches!(state.active_nav(), crate::ui::state::NavItem::Triage) {
         crate::ui::action::context_keys::TRIAGE_HINT.to_string()
     } else if marked > 0 {
-        format!(" · {marked} selected  [Esc: clear]")
+        let sep = if is_ascii { "|" } else { "·" };
+        format!(" {sep} {marked} selected  [Esc: clear]")
     } else {
         "  [1:List 2:Board]".to_string()
     };
@@ -94,7 +95,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     buf.set_stringn(
         header_rect.x,
         header_rect.y,
-        truncate_width(&view_title, usize::from(header_rect.width)),
+        truncate_width_ascii(&view_title, usize::from(header_rect.width), is_ascii),
         usize::from(header_rect.width),
         if focused {
             state.palette.primary_bold()
@@ -129,7 +130,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         buf.set_stringn(
             body.x,
             body.y.saturating_add(1.min(body.height.saturating_sub(1))),
-            truncate_width(empty, usize::from(body.width)),
+            truncate_width_ascii(empty, usize::from(body.width), is_ascii),
             usize::from(body.width),
             state.palette.muted(),
         );
@@ -157,7 +158,10 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
     state.list_scroll = scroll;
 
-    let frame_styles = state.palette.frame_styles();
+    let frame_styles = FrameStyles {
+        ascii: is_ascii,
+        ..state.palette.frame_styles()
+    };
     for (vis_idx, line) in rows.iter().skip(scroll).take(view_h).enumerate() {
         let y = body.y.saturating_add(vis_idx as u16);
         let row_rect = Rect::new(body.x, y, content_w, 1);
@@ -230,7 +234,11 @@ pub(super) fn render_rows_scrollbar(
         geom,
         thumb,
         state.palette.rule(),
-        ScrollbarStyle::BareHairline,
+        if state.icons.is_ascii() {
+            ScrollbarStyle::BareAscii
+        } else {
+            ScrollbarStyle::BareHairline
+        },
     );
     state.scrollbar_geoms.insert(ScrollbarId::List, geom);
 }
@@ -330,7 +338,7 @@ fn render_issue_row(
         .saturating_sub(meta_w.saturating_add(if meta_w > 0 { 1 } else { 0 }));
 
     if title_budget > 0 && x < right_limit {
-        let fitted = truncate_width(&issue.title, title_budget);
+        let fitted = truncate_width_ascii(&issue.title, title_budget, ascii);
         buf.set_stringn(x, row_rect.y, &fitted, title_budget, base_style);
     }
 

@@ -11,7 +11,7 @@ expression: snapshot
 │┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponential backo… C14 JL│ Status    Done                ││
 │─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-instance loca… C14 AK│ Priority  ▲ Urgent            ││
 │ ★ Bugs           ││ ▂ ○ ENG-7  Implement 20 stdio MCP to… C14 JL│ Assignee  Alex Kim            ││
-│ ★ Kanban Polish  ││ ▂ ○ ENG-╭─ Delete ENG-1? ──────────────────────╮cle     Cycle 14 — Offline E││
+│ ★ Kanban Polish  ││ ▂ ○ ENG-╭─ Delete ENG-1? ──────────────────────╮cle     Cycle 14 - Offline E││
 │─ SAVED VIEWS ────││ ▪ ● ENG-│                                      │oject   Offline SQLite Sync ││
 │ ◇ Bugs          2││ ▲ ◈ ENG-│ Move this issue to trash.            │bels    #security  #bug     ││
 │ ◇ My issues     5││ ▪ ● ENG-│──────────────────────────────────────│timate  2 pts                │

@@ -1,7 +1,7 @@
 //! View options for issue lists: filters (`f`), sort order (`o`) and grouping (`Shift+O`),
 //! plus the bar that names the ones that are on.
 
-use bitefoundry_tui_chrome::{truncate_width, ListModalItem, ListModalState};
+use bitefoundry_tui_chrome::{truncate_width_ascii, ListModalItem, ListModalState};
 use ratatui::{buffer::Buffer, layout::Rect};
 
 use crate::{
@@ -324,7 +324,7 @@ impl TuiState {
         if self.view.group != GroupKey::None {
             parts.push(format!("Group: {}", self.view.group.title()));
         }
-        Some(parts.join(" · "))
+        Some(parts.join(if self.icons.is_ascii() { " | " } else { " · " }))
     }
 
     fn open_view_picker(
@@ -450,7 +450,7 @@ pub(super) fn render_filter_bar(buf: &mut Buffer, row: Rect, state: &mut TuiStat
     buf.set_stringn(
         row.x,
         row.y,
-        truncate_width(&text, width),
+        truncate_width_ascii(&text, width, state.icons.is_ascii()),
         width,
         state.palette.accent(),
     );

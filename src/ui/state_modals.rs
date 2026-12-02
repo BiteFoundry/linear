@@ -181,7 +181,8 @@ impl TuiState {
     pub fn open_create_issue_modal(&mut self) {
         if let Some(draft) = self.create_draft.take() {
             self.open_overlay(OverlayState::CreateIssue(draft));
-            self.toast_info("Draft restored · Ctrl+U clears");
+            let sep = if self.icons.is_ascii() { "|" } else { "·" };
+            self.toast_info(format!("Draft restored {sep} Ctrl+U clears"));
             return;
         }
         let teams: Vec<(String, String)> = self
