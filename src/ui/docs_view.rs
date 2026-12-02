@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use bitefoundry_html::rich_ast::parse_markdown_to_blocks;
 use bitefoundry_tui_chrome::{truncate_width, wrap_plain_text, SegmentedLineStreamBuilder};
 use ratatui::text::{Line, Span};
 
@@ -10,7 +9,7 @@ use crate::{
     models::LinearDocument,
     ui::{
         catalog_view::CatalogRow,
-        detail_view::render_rich_blocks,
+        detail_view::{parse_display_markdown, render_rich_blocks},
         state::{DetailCacheKey, DetailSegment, DetailStream, TuiState},
         theme::LinearPalette,
     },
@@ -114,7 +113,7 @@ pub fn build_document_stream(
     let content = content
         .filter(|c| !c.is_empty())
         .unwrap_or("_Empty document. Press `e` to write it in $EDITOR._");
-    let blocks = parse_markdown_to_blocks(content);
+    let blocks = parse_display_markdown(content);
     render_rich_blocks(&blocks, width, palette, ascii, &mut lines);
 
     let mut builder = SegmentedLineStreamBuilder::new();

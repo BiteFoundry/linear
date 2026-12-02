@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use bitefoundry_html::rich_ast::parse_markdown_to_blocks;
 use bitefoundry_tui_chrome::{truncate_width, wrap_plain_text, SegmentedLineStreamBuilder};
 use ratatui::text::{Line, Span};
 
@@ -11,7 +10,7 @@ use crate::{
     models::{LinearInitiative, LinearProject, ProjectHealth},
     ui::{
         catalog_view::CatalogRow,
-        detail_view::render_rich_blocks,
+        detail_view::{parse_display_markdown, render_rich_blocks},
         projects_view::{health_mark, health_style, progress_bar},
         state::{DetailCacheKey, DetailSegment, DetailStream, TuiState},
         theme::LinearPalette,
@@ -115,7 +114,7 @@ pub fn build_initiative_stream(
     lines.push(Line::styled(rule, palette.rule()));
 
     if let Some(description) = initiative.description.as_deref().map(str::trim) {
-        let blocks = parse_markdown_to_blocks(description);
+        let blocks = parse_display_markdown(description);
         render_rich_blocks(&blocks, width, palette, ascii, &mut lines);
     }
 

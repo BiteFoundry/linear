@@ -1,7 +1,7 @@
 //! Catalog lists in the main pane: one row per entry of the open catalog (see
 //! `state_catalog.rs`), with the cursor, hover, scrolling, and click targets they share.
 
-use bitefoundry_tui_chrome::{selection_offset, truncate_width, ASCII_ICONS};
+use bitefoundry_tui_chrome::{truncate_width, ASCII_ICONS};
 use ratatui::{buffer::Buffer, layout::Rect, text::Span};
 use unicode_width::UnicodeWidthStr;
 
@@ -9,7 +9,7 @@ use crate::ui::{
     docs_view::document_rows,
     hitmap::HitTarget,
     initiatives_view::initiative_rows,
-    list_view::render_rows_scrollbar,
+    list_view::{render_rows_scrollbar, rows_offset},
     projects_view::project_rows,
     state::{FocusPane, TuiState},
     state_catalog::Catalog,
@@ -89,7 +89,7 @@ pub fn render_catalog_view(buf: &mut Buffer, area: Rect, state: &mut TuiState, c
         body.width
     };
     let selected = state.catalog_row(catalog);
-    state.list_scroll = selection_offset(selected, total, state.list_scroll, view_h);
+    state.list_scroll = rows_offset(state, selected, total, view_h);
     let meta_widths = fitted_meta_widths(&rows, usize::from(content_w));
 
     for (vis_idx, row) in rows.iter().skip(state.list_scroll).take(view_h).enumerate() {

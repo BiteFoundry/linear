@@ -149,10 +149,10 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     state.selected_issue_idx = state.selected_issue_idx.min(total.saturating_sub(1));
     let is_selected = |line: &ListLine| *line == ListLine::Issue(state.selected_issue_idx);
     let selected_row = rows.iter().position(is_selected).unwrap_or(0);
-    let mut scroll = selection_offset(selected_row, total_rows, state.list_scroll, view_h);
+    let mut scroll = rows_offset(state, selected_row, total_rows, view_h);
     // Keep a group heading on screen together with its first issue.
     let under_heading = selected_row > 0 && matches!(rows[selected_row - 1], ListLine::Group(_));
-    if scroll == selected_row && under_heading && view_h > 1 {
+    if state.list_follow_selection && scroll == selected_row && under_heading && view_h > 1 {
         scroll -= 1;
     }
     state.list_scroll = scroll;
@@ -202,6 +202,14 @@ fn list_lines(issues: &[LinearIssue], group: GroupKey) -> Vec<ListLine> {
     lines
 }
 
+pub(super) fn rows_offset(state: &TuiState, selected: usize, total: usize, view_h: usize) -> usize {
+    if state.list_follow_selection {
+        selection_offset(selected, total, state.list_scroll, view_h)
+    } else {
+        state.list_scroll.min(total.saturating_sub(view_h))
+    }
+}
+
 /// Draws the main pane's row scrollbar on the right edge of `body`, at `state.list_scroll`.
 pub(super) fn render_rows_scrollbar(
     buf: &mut Buffer,
@@ -225,9 +233,6 @@ pub(super) fn render_rows_scrollbar(
         ScrollbarStyle::BareHairline,
     );
     state.scrollbar_geoms.insert(ScrollbarId::List, geom);
-    state
-        .hitmap
-        .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::List));
 }
 
 fn render_issue_row(

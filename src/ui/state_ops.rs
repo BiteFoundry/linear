@@ -343,8 +343,10 @@ impl TuiState {
         self.revealed_issue = None;
         let switched = self.selected_nav != idx;
         self.selected_nav = idx;
+        self.nav_follow_selection = true;
         self.selected_issue_idx = 0;
         self.list_scroll = 0;
+        self.list_follow_selection = true;
         self.board_col = 0;
         self.board_row = 0;
         self.detail_scroll = 0;

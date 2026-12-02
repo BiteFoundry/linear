@@ -3,14 +3,15 @@
 
 use std::sync::Arc;
 
-use bitefoundry_html::rich_ast::parse_markdown_to_blocks;
 use bitefoundry_tui_chrome::{truncate_width, SegmentedLineStreamBuilder};
 use ratatui::text::{Line, Span};
 
 use crate::{
     models::{IssueDetail, IssueReaction, LinearComment},
     ui::{
-        detail_view::render_rich_blocks, list_view::state_glyph, state::DetailSegment,
+        detail_view::{parse_display_markdown, render_rich_blocks},
+        list_view::state_glyph,
+        state::DetailSegment,
         theme::LinearPalette,
     },
 };
@@ -188,7 +189,7 @@ fn push_comment(
     lines.push(Line::from(heading));
 
     let mut body = Vec::new();
-    let blocks = parse_markdown_to_blocks(&comment.body);
+    let blocks = parse_display_markdown(&comment.body);
     let body_width = width.saturating_sub(2 + indent.len());
     render_rich_blocks(&blocks, body_width, palette, ascii, &mut body);
     if let Some(summary) = reaction_summary(&detail.reactions, Some(&comment.id)) {

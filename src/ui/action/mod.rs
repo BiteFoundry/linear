@@ -35,6 +35,8 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
         }
         LinearActionId::CreateIssue => state.open_create_issue_modal(),
         LinearActionId::Search => {
+            state.zoomed_pane = None;
+            state.list_follow_selection = true;
             state.search_active = true;
             state.focus = FocusPane::Main;
             state.item_drag.cancel();
@@ -193,6 +195,7 @@ fn go_to(state: &mut TuiState, action: LinearActionId) {
                     state.nav_scroll = 0;
                 }
                 FocusPane::Main => {
+                    state.list_follow_selection = true;
                     state.selected_issue_idx = 0;
                     state.selected_notification = 0;
                     state.select_catalog_row(0);

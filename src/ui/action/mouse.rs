@@ -110,6 +110,9 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
     let Some(target) = hit else {
         return false;
     };
+    if target == HitTarget::NavPane {
+        return false;
+    }
     if !matches!(target, HitTarget::SearchBar) {
         state.close_search();
     }
@@ -515,23 +518,28 @@ fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool 
         return false;
     }
     match state.hitmap.hit(col, row) {
-        Some(HitTarget::DetailPane | HitTarget::Scrollbar(ScrollbarId::Detail)) => {
-            if delta > 0 {
-                state.detail_scroll = state
-                    .detail_scroll
-                    .saturating_add(delta as usize)
-                    .min(state.detail_max_scroll);
-            } else {
-                state.detail_scroll = state.detail_scroll.saturating_sub(delta.unsigned_abs());
-            }
+        Some(
+            HitTarget::DetailPane
+            | HitTarget::DetailSubIssue(_)
+            | HitTarget::DetailAttachment(_)
+            | HitTarget::DetailProjectLink(_)
+            | HitTarget::Scrollbar(ScrollbarId::Detail),
+        ) => {
+            apply_scrollbar_offset(
+                state,
+                ScrollbarId::Detail,
+                state.detail_scroll.saturating_add_signed(delta),
+            );
             true
         }
-        Some(HitTarget::NavRow(_) | HitTarget::Scrollbar(ScrollbarId::Nav)) => {
-            let max_i = state.nav_items.len().saturating_sub(1) as isize;
-            state.selected_nav =
-                (state.selected_nav as isize + delta.signum()).clamp(0, max_i) as usize;
-            state.selected_issue_idx = 0;
-            state.clamp_selections();
+        Some(
+            HitTarget::NavPane | HitTarget::NavRow(_) | HitTarget::Scrollbar(ScrollbarId::Nav),
+        ) => {
+            wheel_scrollbar(state, ScrollbarId::Nav, state.nav_scroll, delta);
+            true
+        }
+        Some(HitTarget::Scrollbar(ScrollbarId::List)) => {
+            wheel_scrollbar(state, ScrollbarId::List, state.list_scroll, delta);
             true
         }
         _ => {
@@ -558,10 +566,23 @@ fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool 
     }
 }
 
+fn wheel_scrollbar(state: &mut TuiState, id: ScrollbarId, offset: usize, delta: isize) {
+    if let Some(geom) = state.scrollbar_geoms.get(&id) {
+        let next = offset.saturating_add_signed(delta).min(geom.max_scroll());
+        apply_scrollbar_offset(state, id, next);
+    }
+}
+
 fn apply_scrollbar_offset(state: &mut TuiState, id: ScrollbarId, offset: usize) {
     match id {
-        ScrollbarId::Nav => state.nav_scroll = offset,
-        ScrollbarId::List => state.list_scroll = offset,
+        ScrollbarId::Nav => {
+            state.nav_scroll = offset;
+            state.nav_follow_selection = false;
+        }
+        ScrollbarId::List => {
+            state.list_scroll = offset;
+            state.list_follow_selection = false;
+        }
         ScrollbarId::Detail => state.detail_scroll = offset.min(state.detail_max_scroll),
     }
 }

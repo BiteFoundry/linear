@@ -3,7 +3,10 @@
 
 use std::sync::Arc;
 
-use bitefoundry_html::rich_ast::{parse_markdown_to_blocks, RichBlock, RichSpan};
+use bitefoundry_html::{
+    pulldown_cmark::{Event, Options, Parser, Tag},
+    rich_ast::{parse_markdown_to_blocks, RichBlock, RichSpan},
+};
 use bitefoundry_tui_chrome::{
     truncate_width, wrap_plain_text, SegmentedLineStreamBuilder, ASCII_ICONS,
 };
@@ -137,9 +140,6 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             ScrollbarStyle::BareHairline,
         );
         state.scrollbar_geoms.insert(ScrollbarId::Detail, geom);
-        state
-            .hitmap
-            .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::Detail));
     }
 }
 
@@ -339,7 +339,7 @@ fn build_issue_stream(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or("_No description provided. Press `e` to edit in $EDITOR._");
-    let blocks = parse_markdown_to_blocks(desc_text);
+    let blocks = parse_display_markdown(desc_text);
     render_rich_blocks(&blocks, width, palette, ascii, &mut desc_lines);
     builder.push_segment(DetailSegment::Text, Arc::from(desc_lines));
 
@@ -356,6 +356,46 @@ fn meta_line(label: &str, value: &str, val_style: Style, palette: &LinearPalette
         Span::styled(format!("{label:<10}"), palette.muted()),
         Span::styled(value.to_string(), val_style),
     ])
+}
+
+pub(super) fn parse_display_markdown(input: &str) -> Vec<RichBlock> {
+    if !input.contains("![]") {
+        return parse_markdown_to_blocks(input);
+    }
+    // Match the rich parser's recovery from an unclosed HTML comment without shifting offsets.
+    let masked = input.replace("<!--", "xxxx");
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_GFM;
+    let mut labeled = String::new();
+    let mut cursor = 0;
+    for (event, range) in Parser::new_ext(&masked, options).into_offset_iter() {
+        if let Event::Start(Tag::Image { dest_url, .. }) = event {
+            if !input[range.start..].starts_with("![]") {
+                continue;
+            }
+            let alt_start = range.start + 2;
+            let url = url::Url::parse(&dest_url).ok();
+            let label = url
+                .as_ref()
+                .and_then(|url| url.path_segments()?.next_back())
+                .filter(|name| !name.is_empty())
+                .unwrap_or(&dest_url);
+            labeled.push_str(&input[cursor..alt_start]);
+            labeled.push_str(r"\[image: ");
+            for ch in label.chars() {
+                if ch.is_ascii_punctuation() {
+                    labeled.push('\\');
+                }
+                labeled.push(ch);
+            }
+            labeled.push_str(r"\]");
+            cursor = alt_start;
+        }
+    }
+    labeled.push_str(&input[cursor..]);
+    parse_markdown_to_blocks(&labeled)
 }
 
 pub(super) fn render_rich_blocks(
@@ -405,7 +445,13 @@ pub(super) fn render_rich_blocks(
             RichBlock::BulletList(items) => {
                 let bullet = if ascii { "- " } else { "• " };
                 for item in items {
-                    render_styled_spans(&item.spans, w, bullet, palette.body(), palette, out);
+                    let marker = match item.checked {
+                        Some(true) => "[x] ",
+                        Some(false) => "[ ] ",
+                        None => bullet,
+                    };
+                    let prefix = format!("{}{marker}", "  ".repeat(usize::from(item.depth)));
+                    render_styled_spans(&item.spans, w, &prefix, palette.body(), palette, out);
                 }
             }
             RichBlock::OrderedList { start, items } => {

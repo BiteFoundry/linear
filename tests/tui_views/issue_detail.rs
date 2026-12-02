@@ -9,7 +9,9 @@ use linear_cli::{
     ui::{
         action::handle_mouse_event,
         hitmap::HitTarget,
-        state::{CommentTarget, DetailRequest, OverlayState, PickerKind, TuiState, UiEffect},
+        state::{
+            CommentTarget, DetailRequest, FocusPane, OverlayState, PickerKind, TuiState, UiEffect,
+        },
     },
 };
 
@@ -435,4 +437,100 @@ fn clicking_a_sub_issue_selects_it() {
     let selected = state.selected_issue().expect("selected issue");
     assert_eq!(selected.id, first.id);
     assert_eq!(selected.parent_identifier.as_deref(), Some("ENG-2"));
+}
+
+#[test]
+fn wheel_over_a_sub_issue_scrolls_detail_without_selecting_another_issue() {
+    let mut state = state_on("ENG-2");
+    draw(&mut state, 120, 36);
+    let row = state
+        .hitmap
+        .find_rect(|t| *t == HitTarget::DetailSubIssue(0))
+        .unwrap();
+    assert!(state.detail_max_scroll > 0);
+
+    assert!(handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::ScrollDown,
+            column: row.x + 4,
+            row: row.y,
+            modifiers: KeyModifiers::NONE,
+        },
+        None,
+    ));
+    assert_eq!(state.detail_scroll, 3.min(state.detail_max_scroll));
+    assert_eq!(state.selected_issue().unwrap().identifier, "ENG-2");
+}
+
+#[test]
+fn markdown_detail_shows_tasks_and_empty_alt_images_after_an_unclosed_comment() {
+    let mut state = state_on("ENG-1");
+    let issue = state
+        .issues
+        .iter_mut()
+        .find(|issue| issue.id == "iss-eng-1")
+        .unwrap();
+    issue.description = Some(
+        concat!(
+            "Heading <!-- unclosed\n\n- [x] done\n  - [ ] todo\n\n",
+            "![](https://uploads.linear.app/a/shot.png)\n\n",
+            "`![](https://uploads.linear.app/a/literal.png)`",
+        )
+        .into(),
+    );
+    state.focus = FocusPane::Detail;
+    state.zoomed_pane = Some(FocusPane::Detail);
+    let rendered = buffer_to_text(&draw(&mut state, 120, 36));
+    for expected in [
+        "Heading unclosed",
+        "[x] done",
+        "[ ] todo",
+        "[image: shot.png]",
+        "![](https://uploads.linear.app/a/literal.png)",
+    ] {
+        assert!(
+            rendered.contains(expected),
+            "missing {expected:?}\n{rendered}"
+        );
+    }
+    let column = |needle| rendered.lines().find_map(|line| line.find(needle)).unwrap();
+    assert_eq!(column("[ ] todo"), column("[x] done") + 2);
+}
+
+#[test]
+fn unchanged_edit_leaves_no_draft_and_changed_edit_and_reply_restore() {
+    let mut state = state_on("ENG-1");
+    type_keys(&mut state, "Mjj");
+    press(&mut state, KeyCode::Enter);
+    assert!(
+        matches!(&state.overlay, OverlayState::CommentComposer(modal)
+        if modal.target == CommentTarget::Edit("cmt-1".into()))
+    );
+    press(&mut state, KeyCode::Esc);
+    assert!(state.comment_draft.is_none());
+
+    for (picker, target) in [
+        ("Mjj", CommentTarget::Edit("cmt-1".into())),
+        ("M", CommentTarget::Reply("cmt-1".into())),
+    ] {
+        let open = |state: &mut TuiState| {
+            type_keys(state, picker);
+            press(state, KeyCode::Enter);
+        };
+        open(&mut state);
+        type_keys(&mut state, "draft!");
+        press(&mut state, KeyCode::Esc);
+        let draft = state.comment_draft.as_ref().unwrap();
+        assert_eq!(draft.target, target);
+        let expected = draft.body.clone();
+        open(&mut state);
+        assert!(
+            matches!(&state.overlay, OverlayState::CommentComposer(modal)
+            if modal.target == target && modal.body == expected)
+        );
+        assert!(state.comment_draft.is_none());
+        ctrl(&mut state, 'u');
+        press(&mut state, KeyCode::Esc);
+    }
 }

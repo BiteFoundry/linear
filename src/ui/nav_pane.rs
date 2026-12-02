@@ -23,6 +23,7 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     if area.width < 6 || area.height < 2 {
         return;
     }
+    state.hitmap.push(area, HitTarget::NavPane);
 
     let focused = state.focus == FocusPane::Nav;
     let is_ascii = state.icons == ASCII_ICONS;
@@ -41,7 +42,11 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         .iter()
         .position(|r| matches!(r, RailLine::Item(idx) if *idx == state.selected_nav))
         .unwrap_or(0);
-    state.nav_scroll = selection_offset(selected_line, total_rows, state.nav_scroll, view_h);
+    state.nav_scroll = if state.nav_follow_selection {
+        selection_offset(selected_line, total_rows, state.nav_scroll, view_h)
+    } else {
+        state.nav_scroll.min(total_rows.saturating_sub(view_h))
+    };
 
     let frame_styles = state.palette.frame_styles();
     for (vis_idx, line) in rows.iter().skip(state.nav_scroll).take(view_h).enumerate() {
@@ -80,9 +85,6 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             ScrollbarStyle::BareHairline,
         );
         state.scrollbar_geoms.insert(ScrollbarId::Nav, geom);
-        state
-            .hitmap
-            .push(sb_rect, HitTarget::Scrollbar(ScrollbarId::Nav));
     }
 }
 

@@ -223,6 +223,68 @@ fn doctor_reports_file_credentials_and_cache_path() {
     assert_eq!(payload["auth_source"], "CredentialsFile");
     assert_eq!(payload["credentials_path"], json!(credentials_path));
     assert_eq!(payload["cache_path"], json!(cache_path));
+    assert_eq!(payload["db_readable"], true);
+    assert!(payload["db_on_network_fs"].is_boolean());
+}
+
+#[test]
+fn doctor_probes_corrupt_cache_without_repairing_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data_dir = config::resolve_data_dir(Some(tmp.path()));
+    fs::create_dir_all(&data_dir).unwrap();
+    let path = config::db_path_in(&data_dir, None);
+    let corrupt = [0; 4096];
+    fs::write(&path, corrupt).unwrap();
+
+    let json_output = linear_cmd(tmp.path())
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(json_output.status.success());
+    let payload: Value = serde_json::from_slice(&json_output.stdout).unwrap();
+    assert_eq!(payload["db_readable"], false);
+
+    let text_output = linear_cmd(tmp.path()).arg("doctor").output().unwrap();
+    assert!(text_output.status.success());
+    let text = String::from_utf8(text_output.stdout).unwrap();
+    assert!(text.contains("unreadable"), "{text}");
+    assert!(text.contains("db_on_network_fs"), "{text}");
+    assert_eq!(fs::read(&path).unwrap(), corrupt);
+    assert_eq!(fs::read_dir(&data_dir).unwrap().count(), 1);
+}
+
+#[test]
+fn storage_quarantines_corrupt_database_and_reopens_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("linear.db");
+    let corrupt = [0; 4096];
+    fs::write(&path, corrupt).unwrap();
+
+    let storage = Storage::open(&path).unwrap();
+    assert_eq!(storage.count_issues().unwrap(), 0);
+    let backups: Vec<_> = fs::read_dir(tmp.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("linear.db.corrupt-")
+        })
+        .collect();
+    assert_eq!(backups.len(), 1);
+    assert_eq!(fs::read(&backups[0]).unwrap(), corrupt);
+}
+
+#[test]
+fn storage_does_not_quarantine_a_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("linear.db");
+    fs::create_dir(&path).unwrap();
+
+    assert!(Storage::open(&path).is_err());
+    assert!(path.is_dir());
+    assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
 }
 
 #[test]

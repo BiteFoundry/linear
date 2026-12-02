@@ -211,22 +211,25 @@ impl TuiState {
             self.toast_warn("No issue selected");
             return;
         };
-        if let Some(draft) = self
-            .comment_draft
-            .take_if(|draft| draft.target == CommentTarget::New && draft.issue_id == issue.id)
-        {
-            self.open_overlay(OverlayState::CommentComposer(draft));
-            self.toast_info("Draft restored · Ctrl+U clears");
-            return;
-        }
-        self.open_overlay(OverlayState::CommentComposer(CommentModal {
+        self.open_comment_composer(CommentModal {
             issue_id: issue.id,
             identifier: issue.identifier,
             title: issue.title,
             body: String::new(),
+            initial_body: String::new(),
             target: CommentTarget::New,
             mention_selection: None,
-        }));
+        });
+    }
+
+    pub(crate) fn open_comment_composer(&mut self, modal: CommentModal) {
+        let draft = self
+            .comment_draft
+            .take_if(|draft| draft.target == modal.target && draft.issue_id == modal.issue_id);
+        if draft.is_some() {
+            self.toast_info("Draft restored · Ctrl+U clears");
+        }
+        self.open_overlay(OverlayState::CommentComposer(draft.unwrap_or(modal)));
     }
 
     /// Opens the `Shift+Y` destructive archive confirmation modal (`ConfirmSpec::destructive`).
