@@ -40,6 +40,7 @@ pub enum HitTarget {
     Tab(usize),
     MyIssuesTab(usize),
     Button(ButtonId),
+    NavPane,
     NavRow(usize),
     ListRow(usize),
     InboxRow(usize),

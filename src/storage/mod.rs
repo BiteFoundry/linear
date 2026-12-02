@@ -30,8 +30,15 @@ pub struct Storage {
 impl Storage {
     /// Opens (or creates) a file-backed WAL SQLite cache at `path` and runs schema migrations.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
-        let pool = SqlitePool::open(path)?;
-        Self::init(pool)
+        let path = path.as_ref();
+        match SqlitePool::open(path).and_then(Self::init) {
+            Err(err) if bitefoundry_sqlite::is_corruption_error(&err) && path.exists() => {
+                let backup = bitefoundry_sqlite::quarantine_corrupt_db(path).map_err(|_| err)?;
+                eprintln!("Quarantined corrupt Linear cache at {}", backup.display());
+                Self::init(SqlitePool::open(path)?)
+            }
+            result => result,
+        }
     }
 
     /// Opens an isolated in-memory SQLite cache (for `--demo` and unit/integration tests).

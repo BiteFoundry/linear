@@ -141,13 +141,14 @@ pub struct CommentModal {
     pub identifier: String,
     pub title: String,
     pub body: String,
+    pub initial_body: String,
     pub target: CommentTarget,
     pub mention_selection: Option<usize>,
 }
 
 impl CommentModal {
     pub fn has_draft(&self) -> bool {
-        !self.body.trim().is_empty()
+        self.body != self.initial_body && !self.body.trim().is_empty()
     }
 }
 

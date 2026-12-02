@@ -261,6 +261,10 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
         state.pane_rects.push(detail);
         render_detail_view(buf, detail, state);
     }
+    // Keep visible scrollbar columns clickable where divider hit padding overlaps them.
+    for (&id, geom) in &state.scrollbar_geoms {
+        state.hitmap.push(geom.track, HitTarget::Scrollbar(id));
+    }
 }
 
 fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {

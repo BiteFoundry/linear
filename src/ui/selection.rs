@@ -43,6 +43,7 @@ impl TuiState {
             self.marked.insert(issue.id);
         }
         if advance {
+            self.list_follow_selection = true;
             match self.view_mode {
                 ViewMode::List => self.selected_issue_idx += 1,
                 ViewMode::Board => self.board_row += 1,

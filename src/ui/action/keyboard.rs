@@ -92,6 +92,16 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     if key.modifiers.contains(KeyModifiers::ALT) {
         return handle_alt_key(state, key.code);
     }
+    if matches!(
+        key.code,
+        KeyCode::Char('j' | 'k' | 'G') | KeyCode::Up | KeyCode::Down
+    ) {
+        match state.focus {
+            FocusPane::Nav => state.nav_follow_selection = true,
+            FocusPane::Main => state.list_follow_selection = true,
+            FocusPane::Detail => {}
+        }
+    }
     if state.focus == FocusPane::Main && handle_context_key(state, key.code) {
         return true;
     }

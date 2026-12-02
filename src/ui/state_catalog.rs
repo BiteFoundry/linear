@@ -328,6 +328,7 @@ impl TuiState {
                 health.map_or("not reported", ProjectHealth::label)
             ),
             body: String::new(),
+            initial_body: String::new(),
             target: CommentTarget::ProjectUpdate(health),
             mention_selection: None,
         };

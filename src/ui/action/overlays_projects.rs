@@ -599,17 +599,18 @@ impl TuiState {
         else {
             return;
         };
-        self.open_overlay(OverlayState::CommentComposer(CommentModal {
+        self.open_comment_composer(CommentModal {
             issue_id: id.into(),
             identifier: project.name.clone(),
             title: "Edit project update".into(),
             body: update.body.clone(),
+            initial_body: update.body.clone(),
             target: CommentTarget::EditProjectUpdate {
                 id: update_id.into(),
                 health,
             },
             mention_selection: None,
-        }));
+        });
     }
 
     pub(super) fn open_project_links(&mut self) -> bool {

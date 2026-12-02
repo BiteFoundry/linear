@@ -1,7 +1,7 @@
 //! Inbox view: the viewer's notifications, newest first, shown in the main pane while the
 //! Left Rail selection is `Inbox`.
 
-use bitefoundry_tui_chrome::{selection_offset, truncate_width, ASCII_ICONS};
+use bitefoundry_tui_chrome::{truncate_width, ASCII_ICONS};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -14,7 +14,7 @@ use crate::{
     models::LinearNotification,
     ui::{
         hitmap::HitTarget,
-        list_view::render_rows_scrollbar,
+        list_view::{render_rows_scrollbar, rows_offset},
         state::{FocusPane, TuiState},
     },
 };
@@ -82,12 +82,7 @@ pub fn render_inbox_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     };
 
     state.selected_notification = state.selected_notification.min(total - 1);
-    state.list_scroll = selection_offset(
-        state.selected_notification,
-        total,
-        state.list_scroll,
-        view_h,
-    );
+    state.list_scroll = rows_offset(state, state.selected_notification, total, view_h);
 
     for (vis_idx, notification) in rows.iter().skip(state.list_scroll).take(view_h).enumerate() {
         let abs_idx = state.list_scroll + vis_idx;

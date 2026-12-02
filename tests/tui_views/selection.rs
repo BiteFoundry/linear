@@ -10,12 +10,101 @@ use linear_cli::{
     tui::effects::{apply_async_result, AsyncResult},
     ui::{
         action::{handle_key_event, handle_mouse_event, overlays_v03::IssueOperation},
-        hitmap::HitTarget,
-        state::{OverlayState, TuiState, UiEffect},
+        hitmap::{HitTarget, ScrollbarId},
+        state::{FocusPane, NavItem, OverlayState, TuiState, UiEffect},
     },
 };
 
 use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+
+#[test]
+fn wheel_on_a_nav_header_scrolls_the_rail_and_keeps_both_selections() {
+    let mut state = demo_state();
+    state
+        .nav_items
+        .extend(std::iter::repeat_n(NavItem::AllIssues, 24));
+    draw(&mut state, 120, 14);
+    let nav = state
+        .hitmap
+        .find_rect(|t| *t == HitTarget::NavPane)
+        .unwrap();
+    assert_eq!(state.hitmap.hit(nav.x, nav.y), Some(HitTarget::NavPane));
+    let selection = (state.selected_nav, state.selected_issue_idx);
+    let before = state.nav_scroll;
+
+    assert!(handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::ScrollDown,
+            column: nav.x,
+            row: nav.y,
+            modifiers: KeyModifiers::NONE,
+        },
+        None
+    ));
+    draw(&mut state, 120, 14);
+    assert_eq!(state.nav_scroll, before + 3);
+    assert_eq!((state.selected_nav, state.selected_issue_idx), selection);
+}
+
+#[test]
+fn dragging_nav_and_main_scrollbars_persists_until_keyboard_navigation() {
+    for (id, view_keys) in [
+        (ScrollbarId::Nav, ""),
+        (ScrollbarId::List, ""),
+        (ScrollbarId::List, "gi"),
+        (ScrollbarId::List, "gp"),
+    ] {
+        let mut state = demo_state();
+        state
+            .nav_items
+            .extend(std::iter::repeat_n(NavItem::AllIssues, 24));
+        state
+            .notifications
+            .extend(std::iter::repeat_n(state.notifications[0].clone(), 24));
+        state
+            .projects
+            .extend(std::iter::repeat_n(state.projects[0].clone(), 24));
+        type_keys(&mut state, view_keys);
+        if id == ScrollbarId::Nav {
+            state.focus = FocusPane::Nav;
+        }
+        let offset = |state: &TuiState| match id {
+            ScrollbarId::Nav => state.nav_scroll,
+            _ => state.list_scroll,
+        };
+        draw(&mut state, 120, 14);
+        let geom = state.scrollbar_geoms[&id];
+        let send = |state: &mut TuiState, kind, row| {
+            assert!(handle_mouse_event(
+                state,
+                MouseEvent {
+                    kind,
+                    column: geom.track.x,
+                    row,
+                    modifiers: KeyModifiers::NONE,
+                },
+                None
+            ));
+        };
+        send(
+            &mut state,
+            MouseEventKind::Down(MouseButton::Left),
+            geom.thumb_top,
+        );
+        let bottom = geom.track.bottom() - 1;
+        send(&mut state, MouseEventKind::Drag(MouseButton::Left), bottom);
+        draw(&mut state, 120, 14);
+        assert_eq!(offset(&state), geom.max_scroll(), "{id:?} {view_keys}");
+        send(&mut state, MouseEventKind::Up(MouseButton::Left), bottom);
+        draw(&mut state, 120, 14);
+        assert_eq!(offset(&state), geom.max_scroll(), "{id:?} {view_keys}");
+
+        press(&mut state, KeyCode::Down);
+        draw(&mut state, 120, 14);
+        assert!(offset(&state) < geom.max_scroll(), "{id:?} {view_keys}");
+    }
+}
 
 /// Demo state (All Issues) with each of `identifiers` marked through `Space`.
 fn marked_state(identifiers: &[&str]) -> TuiState {

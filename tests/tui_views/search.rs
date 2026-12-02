@@ -9,6 +9,7 @@ use linear_cli::{
         runner::compute_loop_deadline,
     },
     ui::{
+        hitmap::HitTarget,
         state::{FocusPane, RankedSearch, TuiState, UiEffect},
         state_catalog::Catalog,
     },
@@ -16,6 +17,29 @@ use linear_cli::{
 use ratatui::crossterm::event::KeyCode;
 
 use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+
+#[test]
+fn slash_unzooms_the_detail_and_nav_to_show_the_search_bar() {
+    for pane in [FocusPane::Detail, FocusPane::Nav] {
+        let mut state = demo_state();
+        state.focus = pane;
+        type_keys(&mut state, "z");
+        assert_eq!(state.zoomed_pane, Some(pane));
+
+        type_keys(&mut state, "/");
+        assert_eq!(state.zoomed_pane, None);
+        assert!(state.search_active);
+        draw(&mut state, 120, 24);
+        let search = state
+            .hitmap
+            .find_rect(|t| *t == HitTarget::SearchBar)
+            .unwrap();
+        assert_eq!(
+            state.hitmap.hit(search.x, search.y),
+            Some(HitTarget::SearchBar)
+        );
+    }
+}
 
 fn results(state: &TuiState) -> RemoteSearchResults {
     let mut issue = state.issues[0].clone();

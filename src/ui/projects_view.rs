@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use bitefoundry_html::rich_ast::parse_markdown_to_blocks;
 use bitefoundry_tui_chrome::{truncate_width, wrap_plain_text, SegmentedLineStreamBuilder};
 use ratatui::{
     style::Style,
@@ -15,7 +14,7 @@ use crate::{
     ui::{
         catalog_view::CatalogRow,
         chart::scope_progress_lines,
-        detail_view::render_rich_blocks,
+        detail_view::{parse_display_markdown, render_rich_blocks},
         state::{DetailCacheKey, DetailSegment, DetailStream, TuiState},
         state_catalog::ProjectExtras,
         theme::LinearPalette,
@@ -199,7 +198,7 @@ pub fn build_project_stream(
         .map(str::trim)
         .filter(|text| !text.is_empty())
     {
-        let blocks = parse_markdown_to_blocks(markdown);
+        let blocks = parse_display_markdown(markdown);
         render_rich_blocks(&blocks, width, palette, ascii, &mut lines);
     }
 
@@ -333,7 +332,7 @@ fn push_updates(
         lines.push(Line::default());
         lines.push(Line::from(heading));
         let mut body = Vec::new();
-        let blocks = parse_markdown_to_blocks(update.body.trim());
+        let blocks = parse_display_markdown(update.body.trim());
         render_rich_blocks(&blocks, width.saturating_sub(2), palette, ascii, &mut body);
         for mut line in body {
             line.spans.insert(0, Span::raw("  "));

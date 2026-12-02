@@ -236,6 +236,12 @@ pub async fn handle_doctor(
     } else {
         cred.as_ref().map(|c| c.source.label())
     };
+    let db_on_network_fs = bitefoundry_sqlite::is_network_filesystem(&cache_path);
+    let cache_probe = rusqlite::Connection::open_with_flags(
+        &cache_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .and_then(|conn| conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())));
 
     let mut payload = json!({
         "ok": true,
@@ -244,6 +250,8 @@ pub async fn handle_doctor(
         "config_dir": config_dir,
         "data_dir": data_dir,
         "cache_path": cache_path,
+        "db_on_network_fs": db_on_network_fs,
+        "db_readable": cache_probe.is_ok(),
         "api_base_url": cfg.resolved_api_base_url(),
         "default_http_port": config::DEFAULT_HTTP_PORT,
         "authenticated": demo || cred.is_some(),
@@ -262,7 +270,12 @@ pub async fn handle_doctor(
         println!("linear doctor (v{})", env!("CARGO_PKG_VERSION"));
         println!("  config_dir   : {}", config_dir.display());
         println!("  data_dir     : {}", data_dir.display());
-        if let Ok(metadata) = fs::metadata(&cache_path) {
+        let cache_status = match cache_probe {
+            Ok(()) => "readable".to_string(),
+            Err(err) => format!("unreadable: {err}"),
+        };
+        let metadata = fs::metadata(&cache_path);
+        if let Ok(metadata) = metadata {
             let bytes = metadata.len();
             let size = if bytes < 1024 {
                 format!("{bytes} B")
@@ -271,9 +284,18 @@ pub async fn handle_doctor(
             } else {
                 format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
             };
-            println!("  cache        : {} ({size})", cache_path.display());
-        } else {
+            println!(
+                "  cache        : {} ({size}, {cache_status})",
+                cache_path.display()
+            );
+        } else if metadata.is_err_and(|err| err.kind() == io::ErrorKind::NotFound) {
             println!("  cache        : not created yet");
+        } else {
+            println!("  cache        : {} ({cache_status})", cache_path.display());
+        }
+        println!("  db_on_network_fs: {db_on_network_fs}");
+        if db_on_network_fs {
+            println!("  journal mode : DELETE for safe SQLite access on network filesystems");
         }
         println!("  api_base_url : {}", cfg.resolved_api_base_url());
         println!("  http_port    : {}", config::DEFAULT_HTTP_PORT);

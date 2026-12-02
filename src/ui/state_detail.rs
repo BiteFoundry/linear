@@ -167,6 +167,7 @@ impl TuiState {
             ViewMode::List => {
                 if let Some(idx) = self.visible_issues().iter().position(|i| i.id == issue_id) {
                     self.selected_issue_idx = idx;
+                    self.list_follow_selection = true;
                 }
             }
             ViewMode::Board => {
@@ -419,11 +420,14 @@ impl TuiState {
         match verb {
             "reply" | "edit" => {
                 let editing = verb == "edit";
+                let title = comment_heading(&comment);
+                let initial_body = if editing { comment.body } else { String::new() };
                 let modal = CommentModal {
                     issue_id: issue.id.clone(),
                     identifier: issue.identifier.clone(),
-                    title: comment_heading(&comment),
-                    body: if editing { comment.body } else { String::new() },
+                    title,
+                    body: initial_body.clone(),
+                    initial_body,
                     mention_selection: None,
                     target: if editing {
                         CommentTarget::Edit(comment.id)
@@ -431,7 +435,7 @@ impl TuiState {
                         CommentTarget::Reply(comment.id)
                     },
                 };
-                self.open_overlay(OverlayState::CommentComposer(modal));
+                self.open_comment_composer(modal);
             }
             "react" => self.open_reaction_picker(issue_id, Some(comment_id)),
             "resolve" | "unresolve" => self.push_detail(

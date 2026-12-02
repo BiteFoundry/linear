@@ -241,6 +241,7 @@ pub struct TuiState {
     pub nav_items: Vec<NavItem>,
     pub selected_nav: usize,
     pub nav_scroll: usize,
+    pub(crate) nav_follow_selection: bool,
     pub view_mode: ViewMode,
     pub focus: FocusPane,
     pub zoomed_pane: Option<FocusPane>,
@@ -253,6 +254,7 @@ pub struct TuiState {
     /// Selected row of the Inbox, which shares `list_scroll` with the issue list.
     pub selected_notification: usize,
     pub list_scroll: usize,
+    pub(crate) list_follow_selection: bool,
     pub board_col: usize,
     pub board_row: usize,
     pub board_col_scrolls: Vec<usize>,
