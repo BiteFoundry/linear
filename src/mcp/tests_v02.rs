@@ -4,7 +4,12 @@ use serde_json::{json, Value};
 
 use super::{tests::rpc, *};
 
-async fn call(handler: &dyn McpHandler, cfg: &McpServerConfig, name: &str, args: Value) -> Value {
+pub(super) async fn call(
+    handler: &dyn McpHandler,
+    cfg: &McpServerConfig,
+    name: &str,
+    args: Value,
+) -> Value {
     let resp = rpc(
         handler,
         cfg,

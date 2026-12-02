@@ -80,6 +80,43 @@ async fn auth_headers_personal_api_key_raw_vs_oauth_bearer_and_rate_limits() {
 }
 
 #[tokio::test]
+async fn cli_login_reports_when_credentials_are_saved_to_the_fallback_file() {
+    let server = MockGraphQlServer::start(Arc::new(|_| {
+        MockResponse::ok(json!({
+            "data": {
+                "viewer": { "id": "usr-1", "name": "Alex", "displayName": "Alex" },
+                "organization": { "id": "org-1", "name": "Example", "urlKey": "example" }
+            }
+        }))
+    }))
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_linear"))
+        .env("LINEAR_DISABLE_KEYRING", "1")
+        .env("LINEAR_API_URL", &server.endpoint)
+        .arg("--config-dir")
+        .arg(dir.path())
+        .args(["login", "--api-key", "test-credential", "--json"])
+        .output()
+        .await
+        .unwrap();
+
+    assert!(output.status.success());
+    let payload: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["credential_store"], "file");
+    let path = linear_cli::config::credentials_path_in(dir.path());
+    assert!(path.is_file());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(
+        stderr.trim(),
+        format!(
+            "OS keyring unavailable; saved credentials to {} (mode 0600).",
+            path.display()
+        )
+    );
+}
+
+#[tokio::test]
 async fn http_401_and_429_map_to_canonical_errors_and_trigger_backoff() {
     let server = MockGraphQlServer::start(Arc::new(|req| {
         let auth = req.auth_header.as_deref().unwrap_or("");

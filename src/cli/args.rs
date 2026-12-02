@@ -161,7 +161,7 @@ pub enum Command {
     Sync,
     /// Authenticate with Linear via Personal API key (`lin_api_...`) or OAuth 2.0 PKCE.
     Login(LoginArgs),
-    /// Clear saved Linear credentials from the OS keyring / fallback store.
+    /// Sign out: remove saved credentials (OS keyring / credentials file) and local SQLite cache.
     Logout,
     /// Show the authenticated Linear viewer, workspace organization, and rate-limit status.
     Whoami,
@@ -225,6 +225,9 @@ pub enum IssuesAction {
         refresh: bool,
     },
     /// Create a new Linear issue.
+    #[command(
+        override_usage = "linear issues create --team <TEAM> --title <TITLE> [OPTIONS]\n       linear issues create --template <TEMPLATE> [--team <TEAM>] [OPTIONS]"
+    )]
     Create(IssueCreateArgs),
     /// Create 1–50 issues atomically from an ordered JSON array of IssueCreateInput objects.
     BatchCreate {
@@ -393,11 +396,11 @@ pub struct IssueListArgs {
 
 #[derive(Debug, Args)]
 pub struct IssueCreateArgs {
-    /// Target team key or ID (e.g. ENG).
-    #[arg(long, required_unless_present = "template")]
+    /// Target team key or ID (e.g. ENG). Required unless --template supplies a team.
+    #[arg(long, required_unless_present = "template", help_heading = "Required")]
     pub team: Option<String>,
-    /// Issue title. Overrides a template title.
-    #[arg(long, required_unless_present = "template")]
+    /// Issue title. Required unless --template supplies one; overrides a template title.
+    #[arg(long, required_unless_present = "template", help_heading = "Required")]
     pub title: Option<String>,
     /// Issue template name or ID.
     #[arg(long)]

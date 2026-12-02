@@ -56,7 +56,7 @@ async fn run_command(
     let config_dir_override = cli.config_dir;
     match command {
         Command::Login(args) => account::handle_login(&cfg, cfg_dir, args, out).await,
-        Command::Logout => account::handle_logout(&cfg, cfg_dir, out),
+        Command::Logout => account::handle_logout(&cfg, cfg_dir, data_dir, out).await,
         Command::Doctor => account::handle_doctor(&cfg, cfg_dir, data_dir, cli.demo, out).await,
         Command::Daemon { action } => account::handle_daemon(cfg, action, out).await,
         Command::Update { check, force } => account::handle_update(&cfg, check, force, out).await,

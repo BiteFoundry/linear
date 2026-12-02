@@ -1,12 +1,14 @@
 //! CLI handlers for `login`, `logout`, `whoami`, `doctor`, `daemon`, and `update`.
 
 use std::{
+    fs,
     io::{self, BufRead, Write},
-    path::Path,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
 use anyhow::{Context, Result};
+use bitefoundry_auth::TokenBackend;
 use bitefoundry_runtime::tls::{client_builder, inspect_extra_cas};
 use serde_json::json;
 
@@ -17,7 +19,7 @@ use super::{
 use crate::{
     auth::{
         guard_interactive_login, is_interactive_terminal, oauth::run_pkce_oauth_login,
-        LinearAuthManager, LinearCredentials,
+        CredentialSource, LinearAuthManager, LinearCredentials,
     },
     config::{self, AppConfig},
     daemon,
@@ -96,13 +98,25 @@ pub async fn handle_login(
     creds.viewer_id = Some(viewer_ctx.viewer.id.clone());
     creds.viewer_email = viewer_ctx.viewer.email.clone();
     creds.org_name = Some(viewer_ctx.organization.name.clone());
-    auth.save_credentials(&creds)?;
+    let credential_store = match auth.save_credentials(&creds)? {
+        Some(TokenBackend::Keyring) => Some("keyring"),
+        Some(TokenBackend::FileFallback) => {
+            let path = config::credentials_path_in(config_dir);
+            eprintln!(
+                "OS keyring unavailable; saved credentials to {} (mode 0600).",
+                path.display()
+            );
+            Some("file")
+        }
+        None => None,
+    };
 
     if out.json {
         print_json(&json!({
             "ok": true,
             "authenticated": true,
             "auth_kind": creds.kind,
+            "credential_store": credential_store,
             "viewer": viewer_ctx.viewer,
             "organization": viewer_ctx.organization,
         }))?;
@@ -118,18 +132,65 @@ pub async fn handle_login(
     Ok(())
 }
 
-pub fn handle_logout(cfg: &AppConfig, config_dir: &Path, out: OutputOptions) -> Result<()> {
+pub async fn handle_logout(
+    cfg: &AppConfig,
+    config_dir: &Path,
+    data_dir: &Path,
+    out: OutputOptions,
+) -> Result<()> {
     let auth = LinearAuthManager::new_in_dir(cfg, config_dir);
     auth.clear_credentials()?;
+    daemon::stop_daemon().await?;
+    let mut removed = Vec::new();
+    for path in cache_files(data_dir)? {
+        match fs::remove_file(&path) {
+            Ok(()) => removed.push(path),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(err)
+                    .with_context(|| format!("Failed to remove cache {}", path.display()))
+            }
+        }
+    }
     if out.json {
         print_json(&json!({
             "ok": true,
             "logged_out": true,
+            "cache_removed": removed,
         }))?;
     } else {
         println!("Cleared stored Linear credentials.");
+        for path in removed {
+            println!("Removed cache {}", path.display());
+        }
     }
     Ok(())
+}
+
+fn cache_files(data_dir: &Path) -> Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(data_dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => {
+            return Err(err).with_context(|| format!("Failed to read {}", data_dir.display()))
+        }
+    };
+    let mut paths = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("linear-")
+            && [".db", ".db-wal", ".db-shm"]
+                .iter()
+                .any(|suffix| name.ends_with(suffix))
+            && entry.file_type()?.is_file()
+        {
+            paths.push(entry.path());
+        }
+    }
+    paths.sort_unstable();
+    Ok(paths)
 }
 
 pub async fn handle_whoami(service: &LinearService, out: OutputOptions) -> Result<()> {
@@ -160,21 +221,40 @@ pub async fn handle_doctor(
     let cred = auth.current_credentials().await;
     let ca_reports = inspect_extra_cas(&cfg.tls_extra_ca_config()).unwrap_or_default();
     let daemon_status = daemon::query_daemon_status().await.ok();
+    let credentials_path = config::credentials_path_in(config_dir);
+    let default_cache = config::db_path_in(data_dir, None);
+    let cache_path = if default_cache.is_file() {
+        default_cache
+    } else {
+        cache_files(data_dir)?
+            .into_iter()
+            .find(|path| path.extension().is_some_and(|ext| ext == "db"))
+            .unwrap_or(default_cache)
+    };
+    let auth_source = if demo {
+        Some("Demo")
+    } else {
+        cred.as_ref().map(|c| c.source.label())
+    };
 
-    let payload = json!({
+    let mut payload = json!({
         "ok": true,
         "version": env!("CARGO_PKG_VERSION"),
         "demo": demo,
         "config_dir": config_dir,
         "data_dir": data_dir,
+        "cache_path": cache_path,
         "api_base_url": cfg.resolved_api_base_url(),
         "default_http_port": config::DEFAULT_HTTP_PORT,
         "authenticated": demo || cred.is_some(),
-        "auth_source": if demo { Some("Demo".to_string()) } else { cred.as_ref().map(|c| format!("{:?}", c.source)) },
+        "auth_source": auth_source,
         "auth_kind": cred.as_ref().map(|c| format!("{:?}", c.credentials.kind)),
         "extra_ca_reports": ca_reports,
         "daemon_running": daemon_status.as_ref().is_some_and(|s| s.running),
     });
+    if auth_source == Some("CredentialsFile") {
+        payload["credentials_path"] = json!(credentials_path);
+    }
 
     if out.json {
         print_json(&payload)?;
@@ -182,6 +262,19 @@ pub async fn handle_doctor(
         println!("linear doctor (v{})", env!("CARGO_PKG_VERSION"));
         println!("  config_dir   : {}", config_dir.display());
         println!("  data_dir     : {}", data_dir.display());
+        if let Ok(metadata) = fs::metadata(&cache_path) {
+            let bytes = metadata.len();
+            let size = if bytes < 1024 {
+                format!("{bytes} B")
+            } else if bytes < 1024 * 1024 {
+                format!("{:.1} KiB", bytes as f64 / 1024.0)
+            } else {
+                format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
+            };
+            println!("  cache        : {} ({size})", cache_path.display());
+        } else {
+            println!("  cache        : not created yet");
+        }
         println!("  api_base_url : {}", cfg.resolved_api_base_url());
         println!("  http_port    : {}", config::DEFAULT_HTTP_PORT);
         println!(
@@ -190,7 +283,20 @@ pub async fn handle_doctor(
                 "demo mode (offline fixture)".to_string()
             } else {
                 match cred {
-                    Some(c) => format!("configured ({:?} / {:?})", c.source, c.credentials.kind),
+                    Some(c) => {
+                        let source = match c.source {
+                            CredentialSource::TokenStore {
+                                backend: Some(TokenBackend::Keyring),
+                            } => "OS keyring".to_string(),
+                            CredentialSource::TokenStore {
+                                backend: Some(TokenBackend::FileFallback),
+                            } => {
+                                format!("credentials file {}, 0600", credentials_path.display())
+                            }
+                            _ => c.source.label().to_string(),
+                        };
+                        format!("configured ({source} / {:?})", c.credentials.kind)
+                    }
                     None => "not configured (set LINEAR_API_KEY or run `linear login`)".to_string(),
                 }
             }

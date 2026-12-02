@@ -36,7 +36,7 @@ linear mcp --read-only
 - **Lazy Backend Initialization**: `initialize`, `ping`, `tools/list`, notifications, `--read-only` rejections, and missing `confirm: true` rejections never initialize SQLite, OS keyring, or HTTP clients.
 - **Destructive Confirmation Gate** requires the JSON boolean `"confirm": true` for `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, and `delete_milestone`. All six tools declare `destructiveHint: true`.
 - **Strict Schemas** require object arguments and reject unknown top-level keys. All 59 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
-- **Output Budgeting**: Responses exceeding `--max-output-chars` (default `32000`) are truncated on a UTF-8 character boundary.
+- **Output Budgeting**: When a list response exceeds `--max-output-chars` (default `32000`), the server trims array items when possible and uses the same valid JSON in `content[0].text` and `structuredContent`. The `truncated` field reports omitted items. If a response cannot be trimmed this way, the server truncates the text with an omission marker and drops `structuredContent`.
 
 ---
 
@@ -56,9 +56,9 @@ linear mcp --read-only
 | 4 | `list_cycles` | Read-only | — | List sprint cycles with active flag and progress (optional `team` filter). |
 | 5 | `list_projects` | Read-only | — | List workspace projects with state, progress, lead, and target date. |
 | 6 | `list_labels` | Read-only | — | List workspace or team issue labels (optional `team` filter). |
-| 7 | `list_issues` | Read-only | — | List issues filtered by `team`, `state`, `assignee`, `priority`, `cycle`, `project`, `label`, `limit`. |
-| 8 | `list_my_issues` | Read-only | — | List issues assigned to the authenticated viewer. |
-| 9 | `list_triage` | Read-only | — | List issues currently in Triage state. |
+| 7 | `list_issues` | Read-only | — | List issues filtered by `team`, `state`, `assignee`, `priority`, `cycle`, `project`, `label`, `created_by_me` (boolean), or `limit`. Returns summary fields. Use `get_issue` for description, comments, and relations. |
+| 8 | `list_my_issues` | Read-only | — | List issues assigned to the authenticated viewer. Returns summary fields. Use `get_issue` for description, comments, and relations. |
+| 9 | `list_triage` | Read-only | — | List issues currently in Triage state. Returns summary fields. Use `get_issue` for description, comments, and relations. |
 | 10 | `get_issue` | Read-only | — | Fetch full issue detail (description, sub-issues, comments, relations, attachments, reactions) by key (`ENG-12`) or UUID; `refresh: true` re-reads it from Linear. |
 | 11 | `search_issues` | Read-only | — | Offline SQLite FTS5 + CJK/short-token LIKE search with snippets. |
 | 12 | `get_rate_limit_status` | Read-only | — | Return latest observed Linear API request & complexity rate-limit headers. |

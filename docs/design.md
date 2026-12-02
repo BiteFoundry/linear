@@ -32,7 +32,7 @@ Linear enforces a strict `Authorization` header convention:
 Resolution precedence:
 1. Explicit override / `LINEAR_API_KEY`
 2. `ExternalTokenBroker` (`LINEAR_ACCESS_TOKEN`, `LINEAR_TOKEN_FILE`, `LINEAR_TOKEN_REFRESH_CMD`)
-3. `KeyringTokenStore` (`bitefoundry-linear` service + `0600` atomic fallback)
+3. `KeyringTokenStore` uses the OS keyring (`bitefoundry-linear`) and automatically falls back to `credentials.json` in the config directory when the keyring is unavailable or disabled. On Linux the default is `~/.config/linear/credentials.json`. The file uses mode `0600` on Unix. `linear doctor` shows the active store.
 
 Non-TTY and `--json` invocations never open a browser or block on stdin prompts; missing credentials fail fast with canonical error code `"not_authenticated"` (`JsonErrorEnvelope` on `stdout`, exit code `1`).
 

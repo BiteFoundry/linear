@@ -5,7 +5,7 @@ use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
 
 use super::{
-    read_extra::internal,
+    read_extra::tool_err,
     write::{parse_optional_f64, parse_optional_priority},
 };
 use crate::{
@@ -58,14 +58,14 @@ async fn tool_update_issues(service: &LinearService, args: &Args<'_>) -> Result<
             "update_issues requires at least one field to modify",
         ));
     }
-    let issues = service.update_issues(&keys, &req).await.map_err(internal)?;
+    let issues = service.update_issues(&keys, &req).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": issues.len(), "issues": issues }))
 }
 
 async fn tool_unarchive_issue(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&["issue"])?;
     let key = args.required_str("issue")?;
-    let outcome = service.unarchive_issue(&key).await.map_err(internal)?;
+    let outcome = service.unarchive_issue(&key).await.map_err(tool_err)?;
     Ok(json!({
         "ok": true,
         "id": outcome.id,
@@ -88,7 +88,7 @@ async fn tool_link_issues(service: &LinearService, args: &Args<'_>) -> Result<Va
     let relation = service
         .link_issues(&key, kind, &other)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "relation": relation }))
 }
 
@@ -96,7 +96,7 @@ async fn tool_unlink_issues(service: &LinearService, args: &Args<'_>) -> Result<
     args.reject_unknown(&["relation_id", "confirm"])?;
     args.required_true("confirm")?;
     let id = args.required_str("relation_id")?;
-    service.unlink_issues(&id).await.map_err(internal)?;
+    service.unlink_issues(&id).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "id": id, "removed": true }))
 }
 
@@ -108,7 +108,7 @@ async fn tool_attach_link(service: &LinearService, args: &Args<'_>) -> Result<Va
     let attachment = service
         .attach_link(&key, &url, title.as_deref())
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "attachment": attachment }))
 }
 
@@ -122,7 +122,7 @@ async fn tool_mark_notification_read(
     let notification = service
         .set_notification_read(&id, read)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "notification": notification }))
 }
 
@@ -133,7 +133,7 @@ async fn tool_archive_notification(
     args.reject_unknown(&["notification", "confirm"])?;
     args.required_true("confirm")?;
     let id = args.required_str("notification")?;
-    service.archive_notification(&id).await.map_err(internal)?;
+    service.archive_notification(&id).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "id": id, "archived": true }))
 }
 
@@ -155,7 +155,7 @@ async fn tool_post_project_update(
     let update = service
         .post_project_update(&project, &body, health)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "update": update }))
 }
 
@@ -175,7 +175,7 @@ async fn tool_create_document(service: &LinearService, args: &Args<'_>) -> Resul
     let document = service
         .create_document_for(&target, &title, content.as_deref())
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "document": document }))
 }
 
@@ -194,6 +194,6 @@ async fn tool_update_document(service: &LinearService, args: &Args<'_>) -> Resul
     let document = service
         .update_document(&spec, &req)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "document": document }))
 }

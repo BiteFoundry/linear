@@ -208,7 +208,6 @@ impl LinearService {
     pub fn live(cfg: AppConfig, config_dir_override: Option<&Path>) -> Result<Self> {
         let cfg_dir = config::resolve_config_dir(config_dir_override);
         let data_dir = config::resolve_data_dir(config_dir_override);
-        std::fs::create_dir_all(&data_dir)?;
         let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
         let client = LinearClient::new(&cfg, auth)?;
         let storage = Storage::open(config::db_path_in(&data_dir, None))?;

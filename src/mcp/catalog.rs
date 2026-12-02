@@ -108,7 +108,7 @@ fn issue_read_tools() -> Vec<McpToolDef> {
     vec![
         McpToolDef::read_only(
             "list_issues",
-            "List Linear issues with optional filters for team, state, assignee, priority (0..4), cycle, project, or label.",
+            "List Linear issues with optional filters for team, state, assignee, priority (0..4), cycle, project, label, or whether the viewer created them. Returns summary fields; use get_issue for description, comments, and relations.",
             json!({
                 "type": "object",
                 "properties": {
@@ -119,6 +119,7 @@ fn issue_read_tools() -> Vec<McpToolDef> {
                     "cycle": { "type": "string", "description": "Cycle ID, number (e.g. 14), or \"active\"." },
                     "project": { "type": "string", "description": "Project name or ID." },
                     "label": { "type": "string", "description": "Issue label name." },
+                    "created_by_me": { "type": "boolean", "description": "Only issues created by the authenticated viewer." },
                     "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum issues to return (default 50)." }
                 },
                 "additionalProperties": false
@@ -131,7 +132,7 @@ fn issue_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "list_my_issues",
-            "List issues assigned to the currently authenticated Linear viewer.",
+            "List issues assigned to the currently authenticated Linear viewer. Returns summary fields; use get_issue for description, comments, and relations.",
             json!({
                 "type": "object",
                 "properties": {
@@ -148,7 +149,7 @@ fn issue_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "list_triage",
-            "List issues currently in the Triage workflow state.",
+            "List issues currently in the Triage workflow state. Returns summary fields; use get_issue for description, comments, and relations.",
             json!({
                 "type": "object",
                 "properties": {

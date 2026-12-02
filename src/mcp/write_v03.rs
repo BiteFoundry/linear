@@ -1,7 +1,7 @@
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
 
-use super::read_extra::internal;
+use super::read_extra::tool_err;
 use crate::{models::MilestoneInput, service::LinearService};
 
 pub(super) async fn dispatch(
@@ -32,7 +32,7 @@ async fn subscribe_issue(service: &LinearService, args: &Args<'_>) -> Result<Val
     } else {
         service.unsubscribe_issue(&key).await
     }
-    .map_err(internal)?;
+    .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue, "subscribed": subscribed }))
 }
 
@@ -49,7 +49,7 @@ async fn set_issue_label(
     } else {
         service.remove_issue_label(&key, &label).await
     }
-    .map_err(internal)?;
+    .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -61,7 +61,7 @@ async fn mark_all_notifications_read(
     service
         .mark_all_notifications_read()
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true }))
 }
 
@@ -76,7 +76,7 @@ async fn create_milestone(service: &LinearService, args: &Args<'_>) -> Result<Va
     let milestone = service
         .create_milestone(&project, input)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "milestone": milestone }))
 }
 
@@ -91,7 +91,7 @@ async fn update_milestone(service: &LinearService, args: &Args<'_>) -> Result<Va
     let milestone = service
         .update_milestone(&id, input)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "milestone": milestone }))
 }
 
@@ -99,7 +99,7 @@ async fn delete_issue(service: &LinearService, args: &Args<'_>) -> Result<Value,
     args.reject_unknown(&["issue", "confirm"])?;
     args.required_true("confirm")?;
     let key = args.required_str("issue")?;
-    let outcome = service.delete_issue(&key).await.map_err(internal)?;
+    let outcome = service.delete_issue(&key).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "id": outcome.id, "identifier": outcome.identifier, "deleted": true }))
 }
 
@@ -112,7 +112,7 @@ async fn archive_all_notifications(
     service
         .archive_all_notifications()
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true }))
 }
 
@@ -120,6 +120,6 @@ async fn delete_milestone(service: &LinearService, args: &Args<'_>) -> Result<Va
     args.reject_unknown(&["milestone", "confirm"])?;
     args.required_true("confirm")?;
     let id = args.required_str("milestone")?;
-    service.delete_milestone(&id).await.map_err(internal)?;
+    service.delete_milestone(&id).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "id": id, "deleted": true }))
 }

@@ -2,7 +2,7 @@ use bitefoundry_mcp::{Args, McpError};
 use clap::ValueEnum;
 use serde_json::{json, Value};
 
-use super::read_extra::internal;
+use super::read_extra::tool_err;
 use crate::service::{search::SearchScope, LinearService};
 
 pub(super) async fn dispatch(
@@ -27,7 +27,7 @@ async fn search_remote(service: &LinearService, args: &Args<'_>) -> Result<Value
     let results = service
         .search_remote(&query, scope, limit)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!(results))
 }
 
@@ -37,6 +37,6 @@ async fn get_branch_issue(service: &LinearService, args: &Args<'_>) -> Result<Va
     let issue = service
         .current_branch_issue(branch.as_deref())
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "issue": issue }))
 }
