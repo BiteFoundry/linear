@@ -151,15 +151,16 @@ pub fn dispatch_effects(
     cfg_dir: &Path,
     config_dir_override: Option<&Path>,
     term: &mut TerminalHandles<'_>,
-    async_tx: &UnboundedSender<AsyncResult>,
+    (async_tx, write_tx): (&UnboundedSender<AsyncResult>, &UnboundedSender<AsyncResult>),
 ) -> bool {
     let effects = state.take_effects();
-    if effects.is_empty() {
-        return false;
-    }
-
     let mut mutated = false;
     for effect in effects {
+        let tx = if effect.is_write() {
+            write_tx
+        } else {
+            async_tx
+        };
         match effect {
             UiEffect::CopyClipboard(text) => {
                 if let Ok(mut cb) = arboard::Clipboard::new() {
@@ -189,7 +190,7 @@ pub fn dispatch_effects(
                     cfg.clone(),
                     cfg_dir.to_path_buf(),
                     config_dir_override.map(Path::to_path_buf),
-                    async_tx,
+                    tx,
                 );
                 mutated = true;
             }
@@ -198,7 +199,7 @@ pub fn dispatch_effects(
                     cfg.clone(),
                     cfg_dir.to_path_buf(),
                     config_dir_override.map(Path::to_path_buf),
-                    async_tx,
+                    tx,
                 ));
                 mutated = true;
             }
@@ -207,7 +208,10 @@ pub fn dispatch_effects(
             }
             UiEffect::SaveTheme(theme_id) => {
                 cfg.theme = theme_id;
-                let _ = cfg.save_to(&config::config_path_in(cfg_dir));
+                if let Err(err) = cfg.save_to(&config::config_path_in(cfg_dir)) {
+                    state.toast_error(err.to_string());
+                }
+                mutated = true;
             }
             UiEffect::EditExternal {
                 issue_id,
@@ -222,55 +226,54 @@ pub fn dispatch_effects(
                 mutated = true;
             }
             UiEffect::IssueOperation(issue_id, operation) => {
-                super::spawn_v03::spawn_issue_operation(
-                    state, service, issue_id, operation, async_tx,
-                );
+                super::spawn_v03::spawn_issue_operation(state, service, issue_id, operation, tx);
                 mutated = true;
             }
             UiEffect::SyncWorkspace { open_branch } => {
-                spawn_sync(state, service, open_branch, async_tx);
+                spawn_sync(state, service, open_branch, tx);
                 mutated = true;
             }
             UiEffect::LoadIssueHistory(id) => {
-                super::spawn_v03::spawn_issue_history(service, id, async_tx);
+                super::spawn_v03::spawn_issue_history(service, id, tx);
                 mutated = true;
             }
             UiEffect::CurrentBranchIssue { quiet } => {
-                super::spawn_v03::spawn_current_branch(service, quiet, async_tx);
+                super::spawn_v03::spawn_current_branch(service, quiet, tx);
                 mutated = true;
             }
             UiEffect::SearchRemote(term) => {
-                spawn_remote_search(service, term, async_tx);
+                spawn_remote_search(service, term, tx);
                 mutated = true;
             }
             UiEffect::SearchRanked { term, kind } => {
-                super::spawn_v04::spawn_ranked_search(service, term, kind, async_tx);
+                super::spawn_v04::spawn_ranked_search(service, term, kind, tx);
                 mutated = true;
             }
             UiEffect::InboxWrite(write) => {
-                spawn_inbox_write(state, service, write, async_tx);
+                spawn_inbox_write(state, service, write, tx);
                 mutated = true;
             }
             effect @ (UiEffect::Project { .. }
             | UiEffect::Document { .. }
             | UiEffect::CreateDocumentInEditor(..)
             | UiEffect::EditDocument { .. }) => {
-                super::effects_v03::dispatch_catalog_effect(state, term, service, effect, async_tx);
+                super::effects_v03::dispatch_catalog_effect(state, term, service, effect, tx);
                 mutated = true;
             }
             UiEffect::ManageView(action) => {
-                super::spawn_v03::spawn_view_action(service, action, async_tx);
+                super::spawn_v03::spawn_view_action(service, action, tx);
+                mutated = true;
             }
             UiEffect::LoadView { view_id } => {
-                spawn_view_issues(state, service, view_id, async_tx);
+                spawn_view_issues(state, service, view_id, tx);
                 mutated = true;
             }
             UiEffect::Detail { issue_id, request } => {
-                spawn_detail_request(state, service, issue_id, request, async_tx);
+                spawn_detail_request(state, service, issue_id, request, tx);
                 mutated = true;
             }
             effect => {
-                spawn_issue_write(state, service, effect, async_tx);
+                spawn_issue_write(state, service, effect, tx);
                 mutated = true;
             }
         }
@@ -512,10 +515,13 @@ fn apply_issue_write_result(state: &mut TuiState, msg: AsyncResult) {
     match msg {
         AsyncResult::IssueCreated { task_id, result } => match result {
             Ok(issue) => {
-                let ident = issue.identifier.clone();
+                let (id, mut message) = (issue.id.clone(), format!("Created {}", issue.identifier));
                 state.tasks.finish(&task_id);
                 state.upsert_issue_in_memory(issue);
-                state.toast_info(format!("Created {ident}"));
+                if state.reveal_created_issue(&id) {
+                    message.push_str(" · showing Created tab");
+                }
+                state.toast_info(message);
             }
             Err(err) => {
                 state.tasks.fail(&task_id, err.clone());

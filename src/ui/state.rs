@@ -277,9 +277,13 @@ pub struct TuiState {
     pub syncing: bool,
     pub leader: Option<LeaderState>,
     pub overlay: OverlayState,
+    pub create_draft: Option<CreateIssueModal>,
+    pub comment_draft: Option<CommentModal>,
     pub pending_effects: Vec<UiEffect>,
     pub(crate) label_tasks: HashMap<String, (u64, tokio::task::JoinHandle<()>)>,
     pub should_quit: bool,
+    pub quitting: bool,
+    pub pending_writes: usize,
 
     // Mouse, layout & Day-1 drag-and-drop
     pub hitmap: LinearHitMap,
@@ -303,16 +307,16 @@ pub struct TuiState {
 }
 
 impl TuiState {
-    /// Returns `true` ONLY when an active sync or background mutation is running.
+    /// Returns `true` while work or quit draining needs animation ticks.
     ///
     /// Guarantees **0.0% idle CPU** (QA #6): when unauthenticated or idle, returns `false`
     /// so `next_loop_deadline` evaluates to `None` (infinite OS-blocking read).
     #[must_use]
     pub fn has_active_spinner(&self) -> bool {
         if !self.authenticated && !self.demo_mode {
-            return self.onboarding_submitting;
+            return self.onboarding_submitting || self.quitting;
         }
-        self.syncing || self.tasks.first_running().is_some()
+        self.syncing || self.tasks.first_running().is_some() || self.quitting
     }
 
     /// Expires an active `which-key` leader chord if older than `WHICH_KEY_TIMEOUT`.
@@ -349,7 +353,15 @@ impl TuiState {
 
     /// Closes the active overlay cleanly.
     pub fn close_overlay(&mut self) {
-        self.overlay = OverlayState::None;
+        match std::mem::take(&mut self.overlay) {
+            OverlayState::CreateIssue(modal) if modal.has_draft() => {
+                self.create_draft = Some(modal);
+            }
+            OverlayState::CommentComposer(modal) if modal.has_draft() => {
+                self.comment_draft = Some(modal);
+            }
+            _ => {}
+        }
     }
 
     /// Queues a deferred side effect for execution by the TUI runner.
@@ -376,6 +388,7 @@ impl TuiState {
 
     /// Pushes an error toast.
     pub fn toast_error(&mut self, msg: impl Into<String>) {
+        self.quitting = false;
         self.toasts.error(msg);
     }
 }

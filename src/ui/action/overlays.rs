@@ -26,7 +26,8 @@ use crate::{
 
 /// Handles bracketed paste events cleanly across overlays and the inline search bar.
 pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
-    let single = text.replace(['\r', '\n'], " ");
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let single = text.replace('\n', " ");
     match &mut state.overlay {
         OverlayState::CommandPalette { state: pal, .. } => {
             pal.handle_paste(&single);
@@ -48,13 +49,13 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
         OverlayState::CreateIssue(modal) => {
             match modal.field {
                 CreateField::Title => modal.title.push_str(&single),
-                CreateField::Description => modal.description.push_str(text),
+                CreateField::Description => modal.description.push_str(&text),
                 _ => {}
             }
             true
         }
         OverlayState::CommentComposer(modal) => {
-            modal.body.push_str(text);
+            modal.body.push_str(&text);
             modal.update_mention(text.contains('@'));
             true
         }
@@ -66,7 +67,7 @@ pub fn handle_paste_event(state: &mut TuiState, text: &str) -> bool {
             if state.onboarding_submitting {
                 return false;
             }
-            let cleaned: String = text.chars().filter(|&c| c != '\r' && c != '\n').collect();
+            let cleaned = text.replace('\n', "");
             let trimmed = cleaned.trim();
             if trimmed.is_empty() {
                 return false;
@@ -179,7 +180,7 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
         OverlayState::ConfirmQuit { spec, .. } => match spec.handle_key(key) {
             ConfirmOutcome::Confirmed => {
                 reopen = false;
-                state.should_quit = true;
+                state.begin_quit();
             }
             ConfirmOutcome::Cancelled => reopen = false,
             ConfirmOutcome::Ignored => {}
@@ -429,18 +430,29 @@ fn handle_create_issue_key(
     modal: &mut CreateIssueModal,
     key: KeyEvent,
 ) -> bool {
-    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
-    {
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    if key.code == KeyCode::Esc || (ctrl && matches!(key.code, KeyCode::Char('c' | 'C'))) {
+        state.create_draft = modal.has_draft().then(|| modal.clone());
         return false;
     }
-    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('s' | 'S'))
-    {
-        return submit_create_issue(state, modal);
+    if ctrl {
+        match key.code {
+            KeyCode::Char('s' | 'S') => return submit_create_issue(state, modal),
+            KeyCode::Char('u' | 'U') => {
+                modal.title.clear();
+                modal.description.clear();
+                modal.template_id = None;
+                modal.labels = None;
+                modal.priority = 0;
+                return true;
+            }
+            _ => {}
+        }
     }
     match key.code {
-        KeyCode::Esc => return false,
         KeyCode::Tab => modal.field = modal.field.next(),
         KeyCode::BackTab => modal.field = modal.field.prev(),
+        KeyCode::Enter if modal.field == CreateField::Description => modal.description.push('\n'),
         KeyCode::Enter => return submit_create_issue(state, modal),
         KeyCode::Left => match modal.field {
             CreateField::Team => modal.step_team(-1, state),
@@ -499,22 +511,24 @@ fn submit_create_issue(state: &mut TuiState, modal: &CreateIssueModal) -> bool {
         labels: modal.labels.clone(),
         ..Default::default()
     }));
+    state.create_draft = None;
     state.toast_info(format!("Creating issue: {title}"));
     false
 }
 
 fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEvent) -> bool {
-    if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
-    {
-        return false;
-    }
-    if modal.handle_mention_key(key, &state.users) {
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    let interrupt = ctrl && matches!(key.code, KeyCode::Char('c' | 'C'));
+    if !interrupt && modal.handle_mention_key(key, &state.users) {
         return true;
     }
-    let submit = key.code == KeyCode::Enter
-        || (key.modifiers.contains(KeyModifiers::CONTROL)
-            && matches!(key.code, KeyCode::Char('s' | 'S')));
-    if submit {
+    if interrupt || key.code == KeyCode::Esc {
+        if modal.has_draft() {
+            state.comment_draft = Some(modal.clone());
+        }
+        return false;
+    }
+    if ctrl && matches!(key.code, KeyCode::Char('s' | 'S')) {
         let body = modal.body.trim().to_string();
         if body.is_empty() {
             state.toast_warn("Comment body cannot be empty");
@@ -549,12 +563,25 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
             CommentTarget::ProjectUpdate(_) => "Posting update",
             _ => "Posting comment",
         };
+        state
+            .comment_draft
+            .take_if(|draft| draft.issue_id == modal.issue_id && draft.target == modal.target);
         state.push_effect(effect);
         state.toast_info(format!("{verb} on {}…", modal.identifier));
         return false;
     }
     match key.code {
-        KeyCode::Esc => return false,
+        KeyCode::Char('u' | 'U') if ctrl => {
+            modal.body.clear();
+            modal.mention_selection = None;
+            state
+                .comment_draft
+                .take_if(|draft| draft.issue_id == modal.issue_id && draft.target == modal.target);
+        }
+        KeyCode::Enter => {
+            modal.body.push('\n');
+            modal.update_mention(false);
+        }
         KeyCode::Backspace => {
             modal.body.pop();
             modal.update_mention(false);

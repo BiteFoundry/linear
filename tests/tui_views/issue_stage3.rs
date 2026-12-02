@@ -11,7 +11,7 @@ use linear_cli::{
 };
 use ratatui::crossterm::event::KeyCode;
 
-use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+use crate::support::{buffer_to_text, ctrl, demo_state, draw, press, type_keys};
 
 fn issue_state() -> TuiState {
     let mut state = demo_state();
@@ -84,7 +84,7 @@ fn template_prefills_fields_and_submits_defaults() {
     let text = buffer_to_text(&draw(&mut state, 100, 26));
     assert!(text.contains("Bug report") && text.contains("Labels:   bug"));
     insta::assert_snapshot!("create_from_template_100x26", text);
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
     let effects = state.take_effects();
     let request = effects
         .iter()
@@ -123,7 +123,7 @@ fn mention_completion_inserts_plain_profile_url_without_submitting() {
         matches!(&state.overlay, OverlayState::CommentComposer(modal) if modal.mention_selection.is_none())
     );
     type_keys(&mut state, "Ju");
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
     assert!(state.take_effects().iter().any(|effect| matches!(effect,
         UiEffect::AddComment { body, .. } if body.ends_with("and @Ju")
     )));

@@ -24,6 +24,13 @@ pub fn press(state: &mut TuiState, code: KeyCode) {
     let _ = handle_key_event(state, KeyEvent::new(code, KeyModifiers::NONE));
 }
 
+pub fn ctrl(state: &mut TuiState, ch: char) {
+    let _ = handle_key_event(
+        state,
+        KeyEvent::new(KeyCode::Char(ch), KeyModifiers::CONTROL),
+    );
+}
+
 pub fn draw(state: &mut TuiState, width: u16, height: u16) -> Buffer {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("test terminal");
     terminal

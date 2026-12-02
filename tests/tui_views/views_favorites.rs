@@ -56,11 +56,20 @@ fn my_issues_tabs_switch_by_key_and_mouse_and_show_distinct_totals() {
                 .iter()
                 .all(|i| i.subscriber_ids.contains(&"usr-alex".into()))
     );
-    let text = buffer_to_text(&draw(&mut state, 120, 30));
-    assert!(text.contains("Assigned (5) | Created (13) | Subscribed (6)"));
+    let compact = buffer_to_text(&draw(&mut state, 120, 30));
+    assert!(compact.contains("Assigned (5) | Created (13) | Subscribed (6)"));
+    assert!(!compact.contains("[ ] switch"));
+    let text = buffer_to_text(&draw(&mut state, 140, 30));
+    assert!(text.contains("Assigned (5) | Created (13) | Subscribed (6)  [ ] switch"));
     insta::assert_snapshot!("my_issues_tabs_and_favorites", text);
     type_keys(&mut state, "[");
     assert_eq!(state.my_issues_tab, 1);
+    type_keys(&mut state, "?");
+    for width in [80, 120] {
+        let help = buffer_to_text(&draw(&mut state, width, 24));
+        assert!(help.contains("Prev tab (My Issues) / cycle"));
+        assert!(help.contains("Next tab (My Issues) / cycle"));
+    }
 }
 
 #[tokio::test]

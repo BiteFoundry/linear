@@ -7,32 +7,32 @@ expression: buffer_to_text(&buf)
 │ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
 │ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
-│ ⟳ Active Cyc╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────╮            ││
-│┃☰  All Issue│ Issues                                       Inbox                                       │            ││
-│─ FAVORITES ─│ c               Create new issue             r               Mark read / unread          │            ││
-│ ★ Bugs      │ s               Change issue status          h               Snooze notification         │ine Engine  ││
-│ ★ Kanban Pol│ p               Set issue priority (0..4)    e               Archive notification        │Sync        ││
-│─ SAVED VIEWS│ a               Assign issue                                                             │            ││
-│ ◇ Bugs      │ l               Toggle issue labels          Projects                                    │            ││
-│ ◇ My issues │ Shift+C         Move issue to Cycle          u               Post project status update  │            ││
-│ ◇ Urgent    │ Shift+P         Move issue to Project                                                    │────────────││
-│─ WORKSPACE ─│ m               Add comment to issue         Go (g)                                      │            ││
-│ ▣ Projects  │ x               Archive issue (Shift+Y co…   g i             Go to Inbox                 │            ││
-│ ▣ Documents │ e               Edit description or docum…   g .             Go to current branch issue  │_api_...    ││
-│ ▣ Initiative│ Shift+S         Create sub-issue             g m             Go to My Issues             │            ││
-│─ TEAMS ─────│ Shift+R         Edit issue relations         g u             Members workload            │            ││
-│ ■ ENG · Back│ Shift+D         Set due date                 g t             Go to Triage                │            ││
-│ ■ DES · Desi│ Shift+E         Set estimate                 g c             Go to Active Cycle          │            ││
-│─ PROJECTS ──│ Shift+M         Comment: reply/edit/react    g a             Go to All Issues            │ and Bearer ││
-│ ◆ Offline SQ│ Shift+A         Open or add issue attachm…   g p             Go to Projects              │            ││
-│ ◆ Kanban Boa│ Shift+I         Toggle issue activity        g d             Go to Documents             │            ││
-│ ◆ AI Agent M│ +               React to issue               g n             Go to Initiatives           │            ││
-│             │ Space           Select issue (Esc clears)    g v             Switch cycle                │elay cursor…││
-│             │ Ctrl+A          Select all issues in view    g b             Switch to Kanban Board      │            ││
-│             │ w               Toggle issue subscription    g l             Switch to Issue List        │]           ││
-│             │ Shift+X         Delete issue                 g g             Jump to top                 │lin_api_ ke…││
-│             │ [j/k] Scroll   [Esc] Close                                                               │ion         ││
-│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯             │
+│ ╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────────────────────────────╮││
+│┃│ View                                                     Inbox                                                   │││
+│─│ [        Prev tab (My Issues) / cycle                    r        Mark read / unread                             │││
+│ │ ]        Next tab (My Issues) / cycle                    h        Snooze notification                            │││
+│ │ 1        Switch to Issue List view                       e        Archive notification                           │││
+│─│ 2        Switch to Kanban Board view                                                                             │││
+│ │ z        Toggle pane zoom (Esc unzoom)                   Projects                                                │││
+│ │ t        Open Theme Picker (16+ presets)                 u        Post project status update                     │││
+│ │ 0        Reset pane divider widths                                                                               │││
+│─│ f        Filter issues                                   Go (g)                                                  │││
+│ │ o        Sort issues                                     g i      Go to Inbox                                    │││
+│ │ Shift+O  Group issue list                                g .      Go to current branch issue                     │││
+│ │ Shift+F  Reset filters, sort, grouping                   g m      Go to My Issues                                │││
+│─│ *        Toggle favorite                                 g u      Members workload                               │││
+│ │ Shift+V  Save view                                       g t      Go to Triage                                   │││
+│ │                                                          g c      Go to Active Cycle                             │││
+│─│ Issues                                                   g a      Go to All Issues                               │││
+│ │ c        Create new issue                                g p      Go to Projects                                 │││
+│ │ s        Change issue status                             g d      Go to Documents                                │││
+│ │ p        Set issue priority (0..4)                       g n      Go to Initiatives                              │││
+│ │ a        Assign issue                                    g v      Switch cycle                                   │││
+│ │ l        Toggle issue labels                             g b      Switch to Kanban Board                         │││
+│ │ Shift+C  Move issue to Cycle                             g l      Switch to Issue List                           │││
+│ │ Shift+P  Move issue to Project                           g g      Jump to top                                    │││
+│ │ [j/k] Scroll   [Esc] Close                                                                                       │││
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                       │                                                      │ Comments (1)  [m: add · M: more]      │
 │                       │                                                      │  Alex Kim · 2026-11-28                │
 │                       │                                                      │ Confirmed against live Linear API:    │

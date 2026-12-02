@@ -14,7 +14,7 @@ expression: buffer_to_text(&buf)
 │ ★ Kanban Polish       │ ╭ New Linear Issue (c) ────────────────────────────────────────────╮line SQLite Sync        ││
 │─ SAVED VIEWS ─────────│ │ Team:     ENG — Backend & Core                                   │curity  #bug            ││
 │ ◇ Bugs               2│ │ Template: None                                                   │ts                      ││
-│ ◇ My issues          5│ │ Priority: P2 (High)                                              │da: 1                   ││
+│ ◇ My issues          5│ │ Priority: No priority                                            │da: 1                   ││
 │ ◇ Urgent             4│ │                                                                  │────────────────────────││
 │─ WORKSPACE ───────────│ │▸ Title:                                                          │                        ││
 │ ▣ Projects           3│ │  Fix Relay cursor timeout▏                                       │                        ││
@@ -26,7 +26,7 @@ expression: buffer_to_text(&buf)
 │─ PROJECTS ────────────│ │                                                                  │for lin_api_ and Bearer ││
 │ ◆ Offline SQLite S… 10│ │                                                                  │Auth 2.0.               ││
 │ ◆ Kanban Board & Dr… 6│ │                                                                  │                        ││
-│ ◆ AI Agent MCP Suite 4│ │ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │                        ││
+│ ◆ AI Agent MCP Suite 4│ │ Enter/Ctrl+S Create · Tab Next Field · ^U Clear · Esc Close      │                        ││
 │                       │ ╰──────────────────────────────────────────────────────────────────╯ Implement Relay cursor…││
 │                       │                                                      │                                      ││
 │                       │                                                      │ Attachments (2)  [A: open]           ││

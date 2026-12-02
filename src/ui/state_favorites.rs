@@ -63,6 +63,17 @@ impl TuiState {
         }
     }
 
+    pub(crate) fn reveal_created_issue(&mut self, id: &str) -> bool {
+        if matches!(self.active_nav(), NavItem::MyIssues)
+            && !self.visible_issue_refs().any(|issue| issue.id == id)
+        {
+            self.select_my_issues_tab(1);
+            self.select_visible_issue(id);
+            return true;
+        }
+        false
+    }
+
     pub(crate) fn team_feature_enabled(&self, enabled: impl Fn(&LinearTeam) -> bool) -> bool {
         let scope = match self.active_nav() {
             NavItem::Team { id, .. } => Some(id),
@@ -330,6 +341,10 @@ pub(super) fn render_view_header(
             if body.right() == x {
                 break;
             }
+        }
+        let hint = "  [ ] switch";
+        if usize::from(body.right() - x) >= hint.len() {
+            buf.set_string(x, body.y, hint, state.palette.muted());
         }
         body.y += 1;
         body.height -= 1;

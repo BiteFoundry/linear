@@ -377,6 +377,20 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
     let now = Instant::now();
     state.toasts.tick(now);
 
+    if state.quitting {
+        let pending = state.pending_writes + state.queued_writes();
+        let text = format!(" Saving {pending} change(s)… q/Ctrl+C again: quit without saving");
+        let width = usize::from(rect.width);
+        buf.set_stringn(
+            rect.x,
+            rect.y,
+            truncate_width(&text, width),
+            width,
+            state.palette.accent(),
+        );
+        return;
+    }
+
     let has_toast = state.toasts.current().is_some();
     let left_text = if let Some(toast) = state.toasts.current() {
         format!(" {}", toast.message)

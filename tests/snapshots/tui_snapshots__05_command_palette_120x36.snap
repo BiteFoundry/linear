@@ -24,11 +24,11 @@ expression: buffer_to_text(&buf)
 │ ■ ENG · Backend & … 14│ Toggle pane zoom (Esc unzoom)                                      z │                      ││
 │ ■ DES · Design Syst… 6│ Open Theme Picker (16+ presets)                                    t │                      ││
 │─ PROJECTS ────────────│ Assign issue                                                       a │r lin_api_ and Bearer ││
-│ ◆ Offline SQLite S… 10│ Toggle issue labels                                                l │th 2.0.               ││
-│ ◆ Kanban Board & Dr… 6│ Move issue to Cycle                                          Shift+C │                      ││
-│ ◆ AI Agent MCP Suite 4│ Move issue to Project                                        Shift+P │                      ││
-│                       │ Add comment to issue                                               m │mplement Relay cursor…││
-│                       │ Archive issue (Shift+Y confirm)                                    x │                      ││
+│ ◆ Offline SQLite S… 10│ Prev tab (My Issues) / cycle                                       [ │th 2.0.               ││
+│ ◆ Kanban Board & Dr… 6│ Next tab (My Issues) / cycle                                       ] │                      ││
+│ ◆ AI Agent MCP Suite 4│ Toggle issue labels                                                l │                      ││
+│                       │ Move issue to Cycle                                          Shift+C │mplement Relay cursor…││
+│                       │ Move issue to Project                                        Shift+P │                      ││
 │                       ╰──────────────────────────────────────────────────────────────────────╯  [A: open]           ││
 │                       │                                                      │  ↗ [github] #42 Send raw lin_api_ ke…││
 │                       │                                                      │  ↗ Linear API authentication         ││

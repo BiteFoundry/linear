@@ -22,7 +22,7 @@ expression: buffer_to_text(&buf)
 │ ▣ Initiatives      │ 3. Tomorrow 09:00                                                          │                    │
 │─ TEAMS ────────────│ 4. Next Monday 09:00                                                       │                    │
 │ ■ ENG · Backend & …│                                                                            │                    │
-│ ■ DES · Design Syst│ [Enter] Select   [Esc] Close                                               │                    │
+│ ■ DES · Design Syst│ [1-9/Enter] Select   [Esc] Close                                           │                    │
 │─ PROJECTS ─────────╰────────────────────────────────────────────────────────────────────────────╯                    │
 │ ◆ Offline SQLite S… 10│                                                      │                                       │
 │ ◆ Kanban Board & Dr… 6│                                                      │                                       │

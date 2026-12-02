@@ -21,7 +21,7 @@ expression: text
 │ ▣ Documents   │  ## Expected behavior                                            │               │
 │ ▣ Initiatives │                                                                  │earer          │
 │─ TEAMS ───────│                                                                  │ HTTP 401.     │
-│ ■ ENG · Backe…│ Tab Next Field · Enter/Ctrl+S Create · Esc Cancel                │               │
+│ ■ ENG · Backe…│ Enter/Ctrl+S Create · Tab Next Field · ^U Clear · Esc Close      │               │
 │ ■ DES · Design╰──────────────────────────────────────────────────────────────────╯               │
 │─ PROJECTS ───────││ ▪ ◌ DES-6  Capture 12 deterministic inst… ST│                                │
 │ ◆ Offline SQL… 10││                                             │ Send raw key for lin_api_ and  │

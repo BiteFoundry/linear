@@ -154,6 +154,9 @@ const fn hinted(action: Action, hint_label: &'static str) -> Action {
 
 #[rustfmt::skip]
 const ACTIONS: &[Action] = &[
+    // Help displays groups in their first-seen order.
+    action(Id::PrevCycle, &["["], "Prev tab (My Issues) / cycle", "View", 14),
+    action(Id::NextCycle, &["]"], "Next tab (My Issues) / cycle", "View", 15),
     // Top-priority bottom hint bar entries (priorities 1..=6)
     hinted(action(Id::CreateIssue, &["c"], "Create new issue", "Issues", 1), "New"),
     hinted(action(Id::OpenStatusPicker, &["s"], "Change issue status", "Issues", 2), "Status"),
@@ -207,8 +210,6 @@ const ACTIONS: &[Action] = &[
     action(Id::ResetView, &["Shift+F"], "Reset filters, sort, grouping", "View", 73),
     action(Id::ToggleFavorite, &["*"], "Toggle favorite", "View", 82),
     action(Id::SaveView, &["Shift+V"], "Save view", "View", 83),
-    action(Id::PrevCycle, &["["], "Previous My Issues tab or cycle", "View", 74),
-    action(Id::NextCycle, &["]"], "Next My Issues tab or cycle", "View", 75),
     action(Id::ToggleMouseCapture, &["Alt+M"], "Toggle terminal mouse capture", "General", 31),
     action(Id::OpenHelp, &["?"], "Show keyboard & mouse help", "General", 32),
     // Inbox: these keys replace their usual action while the Inbox has focus
