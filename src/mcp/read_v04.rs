@@ -2,7 +2,7 @@ use bitefoundry_mcp::{Args, McpError};
 use clap::ValueEnum;
 use serde_json::{json, Value};
 
-use super::read_extra::internal;
+use super::read_extra::tool_err;
 use crate::{
     linear::SemanticSearchType,
     service::{resolve, LinearService},
@@ -33,7 +33,7 @@ async fn find_issues_by_url(service: &LinearService, args: &Args<'_>) -> Result<
     let matches = service
         .find_issues_by_url(&url, include_archived(args)?)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     let (attachments, issues): (Vec<_>, Vec<_>) = matches.into_iter().unzip();
     Ok(json!({ "count": issues.len(), "issues": issues, "attachments": attachments }))
 }
@@ -51,7 +51,7 @@ async fn semantic_search(service: &LinearService, args: &Args<'_>) -> Result<Val
     let hits = service
         .semantic_search(&query, &types, limit, include_archived(args)?)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "count": hits.len(), "hits": hits }))
 }
 
@@ -63,16 +63,16 @@ async fn suggest_issue_filter(service: &LinearService, args: &Args<'_>) -> Resul
     let limit = args.optional_usize("limit")?;
     let execute = args.optional_bool("execute")?.unwrap_or(limit.is_some());
     if team.is_some() || project.is_some() {
-        service.list_teams().await.map_err(internal)?;
+        service.list_teams().await.map_err(tool_err)?;
     }
     let team = team
         .map(|spec| resolve::resolve_team(service.storage(), &spec).map(|team| team.id))
         .transpose()
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     let project = project
         .map(|spec| resolve::resolve_project(service.storage(), &spec).map(|project| project.id))
         .transpose()
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     if execute {
         let issues = service
             .search_issues_by_filter_prompt(
@@ -82,13 +82,13 @@ async fn suggest_issue_filter(service: &LinearService, args: &Args<'_>) -> Resul
                 limit.unwrap_or(25),
             )
             .await
-            .map_err(internal)?;
+            .map_err(tool_err)?;
         Ok(json!({ "count": issues.len(), "issues": issues }))
     } else {
         let suggestion = service
             .suggest_issue_filter(&prompt, team.as_deref(), project.as_deref())
             .await
-            .map_err(internal)?;
+            .map_err(tool_err)?;
         Ok(json!(suggestion))
     }
 }
@@ -99,7 +99,7 @@ async fn list_agent_sessions(service: &LinearService, args: &Args<'_>) -> Result
     let sessions = service
         .list_agent_sessions(limit, include_archived(args)?)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "count": sessions.len(), "sessions": sessions }))
 }
 
@@ -110,7 +110,7 @@ async fn get_agent_session(service: &LinearService, args: &Args<'_>) -> Result<V
     let session = service
         .get_agent_session(&id, limit)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "session": session }))
 }
 
@@ -122,7 +122,7 @@ async fn list_release_pipelines(
     let pipelines = service
         .list_release_pipelines_with_archived(include_archived(args)?)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "count": pipelines.len(), "pipelines": pipelines }))
 }
 
@@ -132,14 +132,14 @@ async fn list_releases(service: &LinearService, args: &Args<'_>) -> Result<Value
     let releases = service
         .list_releases(pipeline.as_deref(), include_archived(args)?)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "count": releases.len(), "releases": releases }))
 }
 
 async fn get_release(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&["id_or_slug"])?;
     let id = args.required_str("id_or_slug")?;
-    let release = service.get_release(&id).await.map_err(internal)?;
+    let release = service.get_release(&id).await.map_err(tool_err)?;
     Ok(json!({ "release": release }))
 }
 
@@ -154,7 +154,7 @@ async fn list_release_notes(service: &LinearService, args: &Args<'_>) -> Result<
             include_archived(args)?,
         )
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "count": notes.len(), "notes": notes }))
 }
 

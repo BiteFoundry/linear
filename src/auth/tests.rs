@@ -79,11 +79,11 @@ async fn credential_precedence_override_beats_token_file_beats_store() {
             LinearCredentials::personal_api_key("lin_api_from_store"),
         ));
 
-    // 1. Store only -> KeyringStore
+    // 1. Store only -> TokenStore without a reported backend
     let broker_empty = ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR_TEST_A"));
     let auth_store = LinearAuthManager::with_store(Arc::clone(&store), broker_empty, false);
     let r1 = auth_store.resolve_credentials().await.expect("store creds");
-    assert_eq!(r1.source, CredentialSource::KeyringStore);
+    assert_eq!(r1.source, CredentialSource::TokenStore { backend: None });
     assert_eq!(r1.credentials.authorization_header(), "lin_api_from_store");
 
     // 2. External token file -> beats store

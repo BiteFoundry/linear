@@ -59,7 +59,12 @@ pub fn resolve_state(
             return Ok(found.clone());
         }
     }
-    Err(CodedError::not_found(format!("Workflow state not found: {needle}")).into())
+    let names = states.iter().map(|s| s.name.as_str()).collect::<Vec<_>>();
+    let mut message = format!("Workflow state not found: {needle}");
+    if !names.is_empty() {
+        message.push_str(&format!(" (valid: {})", names.join(", ")));
+    }
+    Err(CodedError::not_found(message).into())
 }
 
 /// Resolves a cycle by UUID, `"active"`/`"current"`, cycle number (`14` or `Cycle 14`), or name.

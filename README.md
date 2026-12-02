@@ -5,7 +5,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 ## Highlights
 
 - **60fps Linear-Native TUI**: 3-pane layout (`My Issues` / `Triage` / `Active Cycle` / `Teams` / `Projects`), instant `1` List ↔ `2` Kanban Board toggle, Day-1 native drag-and-drop (Kanban cards across workflow columns + issues onto Cycles/Projects/Triage/My Issues with 0ms optimistic updates & rollback), `Ctrl+K` Command Palette, `SafeCursorBackend` (DSR-timeout immune), and **0.0% idle CPU**.
-- **More Than An Issue List**: Inbox (`g i`: read, snooze, archive), Projects with milestones and status updates (`g p`, `u` to post), Documents with `$EDITOR` editing (`g d`), Initiatives (`g n`), your saved Linear views in the left rail, and a cycle switcher (`g v`, `[` / `]`).
+- **More Than An Issue List**: Inbox (`g i`: read, snooze, archive), Projects with milestones and status updates (`g p`, `u` to post), Documents with `$EDITOR` editing (`g d`), Initiatives (`g n`), your saved Linear views in the left rail, My Issues tabs (`[` / `]` for Assigned · Created · Subscribed), and a cycle switcher (`g v`, `[` / `]` outside My Issues).
 - **Issue Power Tools**: sub-issues (`Shift+S`), relations (`Shift+R`), due dates (`Shift+D`), estimates (`Shift+E`), link and file attachments (`Shift+A`), comment replies, edits, resolution and reactions (`Shift+M`, `+`), Git branch name copy (`y b`), multi-select with batch changes (`Space`, `Ctrl+A`), and filter / sort / group (`f`, `o`, `Shift+O`).
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
@@ -45,10 +45,10 @@ linear search "cursor pagination" --remote --scope issues --json
 ## Authentication
 
 1. **In-TUI Sign-In**:
-   - Running `linear` in an interactive terminal without saved credentials opens a clean **Sign in to Linear** screen with masked API key input (`Ctrl+O` opens `https://linear.app/settings/account/security`, where **Personal API keys** live under Settings → Account → Security & access).
-2. **OS Keyring (`bitefoundry-linear`)**:
+   - Running `linear` in an interactive terminal without saved credentials opens the **Sign in to Linear** screen. Press `Enter` on an empty field to open browser OAuth, or paste a Personal API key into the masked field. `Ctrl+O` opens the Linear security settings where you can create a key.
+2. **Saved credentials**:
    - `linear login` (Personal API key) or `linear login --oauth` (one-click browser sign-in; OAuth 2.0 PKCE on `http://127.0.0.1:8795-8797/callback`). Linear OAuth access tokens last 24 hours; `linear` renews them automatically with the stored refresh token. To use your own Linear OAuth app, register those three redirect URIs and pass `--client-id` / `LINEAR_OAUTH_CLIENT_ID`.
-   - Set `LINEAR_DISABLE_KEYRING=1` to use the atomic `0600` fallback file.
+   - Linear saves credentials in the OS keyring (`bitefoundry-linear`). If the keyring is unavailable or `LINEAR_DISABLE_KEYRING=1` is set, Linear falls back to `credentials.json` in its config directory (`~/.config/linear/credentials.json` on Linux, mode `0600` on Unix). `linear doctor` shows the active store.
 3. **External Token Broker / Environment** (CI, containers, AI agents):
    - `LINEAR_API_KEY` (Personal API Key `lin_api_...` — sent as raw `Authorization: lin_api_...`, **never** `Bearer `, per Linear API requirements)
    - `LINEAR_ACCESS_TOKEN`, `LINEAR_TOKEN_FILE`, `LINEAR_TOKEN_REFRESH_CMD` (OAuth 2.0 tokens sent as `Authorization: Bearer <token>`)
@@ -89,9 +89,9 @@ linear search "cursor pagination" --remote --scope issues --json
 | `linear templates` | List issue templates available to the workspace or a team (`--team <KEY>`). |
 | `linear sync` | Run metadata bootstrap + incremental `updatedAt` delta sync. |
 | `linear login` | Sign in with `--api-key`, `--api-key-stdin`, or `--oauth`. |
-| `linear logout` | Clear stored credentials from the keyring / fallback store. |
+| `linear logout` | Remove saved credentials and the local SQLite cache. |
 | `linear whoami` | Show authenticated Linear viewer, organization, and rate-limit status. |
-| `linear doctor` | Inspect config paths, TLS extra CAs, credentials, and daemon status. |
+| `linear doctor` | Inspect config paths, TLS extra CAs, credentials, SQLite cache, and daemon status. |
 | `linear serve` | Start the hardened local HTTP API server (default `127.0.0.1:8794`). |
 | `linear mcp` | Start the stdio JSON-RPC 2.0 MCP server (`--read-only`, `--max-output-chars`). |
 | `linear daemon` | Control background sync daemon (`start`, `stop`, `status`). |
@@ -156,7 +156,23 @@ linear favorites add --issue ENG-12
 - **22 non-destructive write tools** include `create_issue`, `create_issues`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `update_issues`, `unarchive_issue`, `link_issues`, `attach_link`, `mark_notification_read`, `post_project_update`, `create_document`, `update_document`, `subscribe_issue`, `add_issue_label`, `remove_issue_label`, `mark_all_notifications_read`, `create_milestone`, and `update_milestone`.
 - **Six destructive tools** require literal `confirm: true` to run `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, or `delete_milestone`.
 
-See [docs/MCP.md](docs/MCP.md) for full tool schemas, `--read-only` policy, `confirm: true` confirmation gate, and Claude Desktop / Cursor configuration.
+Add this configuration to a stdio MCP client such as Claude Desktop or Cursor.
+
+```json
+{
+  "mcpServers": {
+    "linear": {
+      "command": "linear",
+      "args": ["mcp"],
+      "env": {
+        "LINEAR_API_KEY": "lin_api_..."
+      }
+    }
+  }
+}
+```
+
+See the MCP guide for tool schemas, read-only mode, and confirmation requirements. [MCP guide](https://github.com/BiteFoundry/linear/blob/master/docs/MCP.md)
 
 ### Local HTTP API (`127.0.0.1:8794`)
 
@@ -168,7 +184,15 @@ linear serve
 linear serve --port 8794 --token "$LINEAR_SERVE_TOKEN"
 ```
 
-See [docs/MCP.md](docs/MCP.md) for endpoint details and [docs/design.md](docs/design.md) for architecture and security invariants.
+See the HTTP endpoint reference and architecture guide. [HTTP endpoints](https://github.com/BiteFoundry/linear/blob/master/docs/MCP.md#endpoints) · [Architecture](https://github.com/BiteFoundry/linear/blob/master/docs/design.md)
+
+## Security & Privacy
+
+- Browser sign-in requests `read,write,issues:create,comments:create` using OAuth 2.0 PKCE and a loopback callback.
+- Linear CLI sends no telemetry. With default settings, network activity is limited to Linear, GitHub Releases when you run `linear update`, and loopback for OAuth and the local HTTP API.
+- Updates are manual. Run `linear update --check` to check for a release or `linear update` to install it. Startup performs no update check.
+- The npm `postinstall` script runs offline. It hardlinks the native binary already installed by the `@bitefoundry/linear-<os>-<arch>` optional dependency, with a symlink fallback on Unix and a copy fallback on Windows.
+- The SQLite cache stays on your machine and uses mode `0600` on Unix. `linear logout` stops the background daemon and removes the cache from the selected data directory.
 
 ## License
 

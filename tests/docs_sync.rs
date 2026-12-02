@@ -7,7 +7,10 @@ use std::{collections::BTreeSet, path::PathBuf};
 use clap::CommandFactory;
 use serde_json::Value;
 
-use linear_cli::{cli::Cli, config::DEFAULT_HTTP_PORT, mcp, serve::DEFAULT_SERVE_PORT};
+use linear_cli::{
+    auth::oauth::DEFAULT_OAUTH_SCOPES, cli::Cli, config::DEFAULT_HTTP_PORT, mcp,
+    serve::DEFAULT_SERVE_PORT,
+};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -312,4 +315,28 @@ fn invariant_5_http_routes_are_documented_in_docs_mcp() {
         routes, documented,
         "HTTP routes drifted between src/serve/mod.rs and the docs/MCP.md endpoint table"
     );
+}
+
+#[test]
+fn invariant_6_readme_documents_default_oauth_scopes() {
+    assert!(read_doc("README.md").contains(DEFAULT_OAUTH_SCOPES));
+}
+
+#[test]
+fn invariant_7_relative_readme_docs_links_ship_with_npm() {
+    let package: Value =
+        serde_json::from_str(&read_doc("package.json")).expect("parse package.json");
+    let files = package["files"].as_array().expect("package files");
+    let readme = read_doc("README.md");
+    for target in readme
+        .split("](")
+        .skip(1)
+        .filter(|target| target.starts_with("docs/"))
+    {
+        let file = target.split([')', '#', '?']).next().expect("link path");
+        assert!(
+            files.iter().any(|item| item == file),
+            "README links to {file}, which is missing from package.json files"
+        );
+    }
 }

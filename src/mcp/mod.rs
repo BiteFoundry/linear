@@ -133,10 +133,7 @@ impl McpHandler for LinearMcpHandler {
                 return Err(McpError::unknown_tool(name));
             };
 
-            match outcome {
-                Ok(payload) => ToolCallOutput::json_structured(&payload),
-                Err(err) => Ok(ToolCallOutput::error(err.to_string())),
-            }
+            outcome.and_then(|payload| ToolCallOutput::json_structured(&payload))
         })
     }
 }
@@ -154,7 +151,7 @@ pub fn build_lazy_handler(
         } else {
             LinearService::live(cfg.clone(), config_dir_override.as_deref())
         }
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(read_extra::tool_err)?;
         Ok(LinearMcpHandler::new(service))
     })
 }

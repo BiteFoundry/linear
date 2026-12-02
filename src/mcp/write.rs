@@ -4,6 +4,7 @@
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
 
+use super::read_extra::tool_err;
 use crate::service::{CreateIssueRequest, LinearService, UpdateIssueRequest};
 
 /// Executes a mutating MCP tool by name. Returns `None` if `name` is not a write tool.
@@ -76,10 +77,7 @@ async fn tool_create_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         estimate: parse_optional_f64(args, "estimate")?,
         due_date: args.optional_str("due_date")?,
     };
-    let issue = service
-        .create_issue(&req)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let issue = service.create_issue(&req).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -118,10 +116,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
             "update_issue requires at least one field to modify",
         ));
     }
-    let issue = service
-        .update_issue(&key, &req)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let issue = service.update_issue(&key, &req).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -135,7 +130,7 @@ async fn tool_transition_issue(
     let issue = service
         .transition_issue(&key, &state)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -146,7 +141,7 @@ async fn tool_assign_issue(service: &LinearService, args: &Args<'_>) -> Result<V
     let issue = service
         .assign_issue(&key, &assignee)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -157,7 +152,7 @@ async fn tool_move_to_cycle(service: &LinearService, args: &Args<'_>) -> Result<
     let issue = service
         .move_issue_to_cycle(&key, &cycle)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -168,7 +163,7 @@ async fn tool_move_to_project(service: &LinearService, args: &Args<'_>) -> Resul
     let issue = service
         .move_issue_to_project(&key, &project)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "issue": issue }))
 }
 
@@ -176,10 +171,7 @@ async fn tool_add_comment(service: &LinearService, args: &Args<'_>) -> Result<Va
     args.reject_unknown(&["issue", "body"])?;
     let key = args.required_str("issue")?;
     let body = args.required_text("body")?;
-    let comment = service
-        .add_comment(&key, &body)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let comment = service.add_comment(&key, &body).await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "comment": comment }))
 }
 
@@ -187,10 +179,7 @@ async fn tool_archive_issue(service: &LinearService, args: &Args<'_>) -> Result<
     args.reject_unknown(&["issue", "confirm"])?;
     args.required_true("confirm")?;
     let key = args.required_str("issue")?;
-    let outcome = service
-        .archive_issue(&key)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let outcome = service.archive_issue(&key).await.map_err(tool_err)?;
     Ok(json!({
         "ok": true,
         "id": outcome.id,

@@ -14,7 +14,8 @@ use std::{fmt, io::IsTerminal, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use bitefoundry_auth::{
-    ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenStore,
+    ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenBackend,
+    TokenStore,
 };
 use bitefoundry_runtime::tls::{client_builder, ExtraCaConfig};
 use serde::{Deserialize, Serialize};
@@ -153,7 +154,23 @@ impl LinearCredentials {
 pub enum CredentialSource {
     EnvApiKey,
     ExternalBroker,
-    KeyringStore,
+    TokenStore { backend: Option<TokenBackend> },
+}
+
+impl CredentialSource {
+    pub(crate) fn label(&self) -> &'static str {
+        match self {
+            Self::EnvApiKey => "EnvApiKey",
+            Self::ExternalBroker => "ExternalBroker",
+            Self::TokenStore {
+                backend: Some(TokenBackend::Keyring),
+            } => "OsKeyring",
+            Self::TokenStore {
+                backend: Some(TokenBackend::FileFallback),
+            } => "CredentialsFile",
+            Self::TokenStore { backend: None } => "TokenStore",
+        }
+    }
 }
 
 /// Resolved credentials paired with the source that supplied them.
@@ -271,13 +288,16 @@ impl LinearAuthManager {
             });
         }
 
-        if let Some(stored) = self.store.load()? {
-            if !stored.token.trim().is_empty() {
-                return Ok(ResolvedCredentials {
-                    credentials: self.refresh_stored_if_due(stored).await?,
-                    source: CredentialSource::KeyringStore,
-                });
-            }
+        if let Some(stored) = self
+            .store
+            .load_with_backend()?
+            .filter(|(creds, _)| !creds.token.trim().is_empty())
+        {
+            let (credentials, backend) = self.refresh_stored_if_due(stored).await?;
+            return Ok(ResolvedCredentials {
+                credentials,
+                source: CredentialSource::TokenStore { backend },
+            });
         }
 
         Err(CodedError::not_authenticated(
@@ -291,12 +311,12 @@ impl LinearAuthManager {
         self.resolve_credentials().await.ok()
     }
 
-    /// Persists credentials into the configured token store.
-    pub fn save_credentials(&self, creds: &LinearCredentials) -> Result<()> {
+    /// Persists credentials and reports the backend used, if the store provides one.
+    pub fn save_credentials(&self, creds: &LinearCredentials) -> Result<Option<TokenBackend>> {
         if creds.token.trim().is_empty() {
             return Err(CodedError::invalid_argument("Linear token must not be empty").into());
         }
-        self.store.save(creds)
+        self.store.save_reporting_backend(creds)
     }
 
     /// Clears persisted credentials from the token store.
@@ -305,17 +325,20 @@ impl LinearAuthManager {
     }
 
     /// Renews stored OAuth credentials that are about to expire and persists the rotated pair.
-    async fn refresh_stored_if_due(&self, stored: LinearCredentials) -> Result<LinearCredentials> {
+    async fn refresh_stored_if_due(
+        &self,
+        stored: (LinearCredentials, Option<TokenBackend>),
+    ) -> Result<(LinearCredentials, Option<TokenBackend>)> {
         let now = chrono::Utc::now().timestamp();
-        if stored.due_refresh_grant(now).is_none() {
+        if stored.0.due_refresh_grant(now).is_none() {
             return Ok(stored);
         }
 
         let _guard = self.refresh_lock.lock().await;
         // A concurrent request may have refreshed while this one waited for the lock.
-        let current = self.store.load()?.unwrap_or(stored);
+        let (current, backend) = self.store.load_with_backend()?.unwrap_or(stored);
         let Some((client_id, refresh_token)) = current.due_refresh_grant(now) else {
-            return Ok(current);
+            return Ok((current, backend));
         };
 
         let http = client_builder(&self.tls)?
@@ -332,13 +355,13 @@ impl LinearAuthManager {
                 refreshed.viewer_id.clone_from(&current.viewer_id);
                 refreshed.viewer_email.clone_from(&current.viewer_email);
                 refreshed.org_name.clone_from(&current.org_name);
-                self.store.save(&refreshed)?;
-                Ok(refreshed)
+                let backend = self.store.save_reporting_backend(&refreshed)?;
+                Ok((refreshed, backend))
             }
             // The access token still works for a few minutes: keep going and retry next call.
             Err(err) if current.expires_at.is_some_and(|at| at > now) => {
                 tracing::warn!(error = %err, "Linear OAuth token refresh failed; using current token");
-                Ok(current)
+                Ok((current, backend))
             }
             Err(err) => Err(err),
         }

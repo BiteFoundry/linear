@@ -4,7 +4,11 @@
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
 
-use crate::service::{IssueListQuery, LinearService};
+use super::read_extra::tool_err;
+use crate::{
+    models::LinearIssue,
+    service::{IssueListQuery, LinearService},
+};
 
 /// Executes a read-only MCP tool by name. Returns `None` if `name` is not a read-only tool.
 pub async fn dispatch_read_tool(
@@ -31,10 +35,7 @@ pub async fn dispatch_read_tool(
 
 async fn tool_whoami(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&[])?;
-    let ctx = service
-        .whoami()
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let ctx = service.whoami().await.map_err(tool_err)?;
     Ok(json!({
         "ok": true,
         "demo": service.is_demo(),
@@ -45,10 +46,7 @@ async fn tool_whoami(service: &LinearService, args: &Args<'_>) -> Result<Value, 
 
 async fn tool_list_teams(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&[])?;
-    let teams = service
-        .list_teams()
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let teams = service.list_teams().await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": teams.len(), "teams": teams }))
 }
 
@@ -61,7 +59,7 @@ async fn tool_list_workflow_states(
     let states = service
         .list_workflow_states(team.as_deref())
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": states.len(), "states": states }))
 }
 
@@ -71,16 +69,13 @@ async fn tool_list_cycles(service: &LinearService, args: &Args<'_>) -> Result<Va
     let cycles = service
         .list_cycles(team.as_deref())
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": cycles.len(), "cycles": cycles }))
 }
 
 async fn tool_list_projects(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&[])?;
-    let projects = service
-        .list_projects()
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    let projects = service.list_projects().await.map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": projects.len(), "projects": projects }))
 }
 
@@ -90,13 +85,21 @@ async fn tool_list_labels(service: &LinearService, args: &Args<'_>) -> Result<Va
     let labels = service
         .list_labels(team.as_deref())
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": labels.len(), "labels": labels }))
 }
 
 async fn tool_list_issues(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
     args.reject_unknown(&[
-        "team", "state", "assignee", "priority", "cycle", "project", "label", "limit",
+        "team",
+        "state",
+        "assignee",
+        "priority",
+        "cycle",
+        "project",
+        "label",
+        "limit",
+        "created_by_me",
     ])?;
     let priority = match args.optional_i64("priority")? {
         Some(p) if (0..=4).contains(&p) => Some(p as i32),
@@ -118,14 +121,12 @@ async fn tool_list_issues(service: &LinearService, args: &Args<'_>) -> Result<Va
         mine: false,
         triage: false,
         include_archived: false,
+        created_by_me: args.optional_bool("created_by_me")?.unwrap_or(false),
         limit: args.bounded_usize("limit", 50, 1, 200)?,
         ..Default::default()
     };
-    let issues = service
-        .list_issues(&query)
-        .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
-    Ok(json!({ "ok": true, "count": issues.len(), "issues": issues }))
+    let issues = service.list_issues(&query).await.map_err(tool_err)?;
+    Ok(issue_summaries(&issues))
 }
 
 async fn tool_list_my_issues(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
@@ -135,8 +136,8 @@ async fn tool_list_my_issues(service: &LinearService, args: &Args<'_>) -> Result
     let issues = service
         .list_my_issues(team.as_deref(), limit)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
-    Ok(json!({ "ok": true, "count": issues.len(), "issues": issues }))
+        .map_err(tool_err)?;
+    Ok(issue_summaries(&issues))
 }
 
 async fn tool_list_triage(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
@@ -146,8 +147,31 @@ async fn tool_list_triage(service: &LinearService, args: &Args<'_>) -> Result<Va
     let issues = service
         .list_triage(team.as_deref(), limit)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
-    Ok(json!({ "ok": true, "count": issues.len(), "issues": issues }))
+        .map_err(tool_err)?;
+    Ok(issue_summaries(&issues))
+}
+
+fn issue_summaries(issues: &[LinearIssue]) -> Value {
+    json!({ "ok": true, "count": issues.len(), "issues": issues.iter().map(issue_summary).collect::<Vec<_>>() })
+}
+
+fn issue_summary(issue: &LinearIssue) -> Value {
+    json!({
+        "id": issue.id,
+        "identifier": issue.identifier,
+        "title": issue.title,
+        "state_name": issue.state_name,
+        "state_type": issue.state_type,
+        "priority": issue.priority,
+        "team_key": issue.team_key,
+        "assignee_name": issue.assignee_name,
+        "project_name": issue.project_name,
+        "cycle_name": issue.cycle_name,
+        "label_names": issue.label_names,
+        "due_date": issue.due_date,
+        "updated_at": issue.updated_at,
+        "url": issue.url,
+    })
 }
 
 async fn tool_get_issue(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
@@ -158,7 +182,7 @@ async fn tool_get_issue(service: &LinearService, args: &Args<'_>) -> Result<Valu
     } else {
         service.get_issue(&key).await
     }
-    .map_err(|e| McpError::internal(format!("{e:#}")))?;
+    .map_err(tool_err)?;
     Ok(json!({
         "ok": true,
         "issue": detail.issue,
@@ -178,7 +202,7 @@ async fn tool_search_issues(service: &LinearService, args: &Args<'_>) -> Result<
     let hits = service
         .search_issues(&query, team.as_deref(), limit)
         .await
-        .map_err(|e| McpError::internal(format!("{e:#}")))?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "query": query, "count": hits.len(), "hits": hits }))
 }
 

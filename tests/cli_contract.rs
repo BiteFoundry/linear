@@ -4,13 +4,20 @@
 //! - Non-TTY / `--json` unauthenticated invocations never block or launch a browser
 //! - `--demo` works completely offline across `issues list`, `issues get`, `search`, and metadata commands
 
-use std::process::{Command, Stdio};
+use std::{
+    fs,
+    io::Write,
+    path::Path,
+    process::{Command, Stdio},
+};
 
+use linear_cli::{auth::LinearCredentials, config, storage::Storage};
 use serde_json::{json, Value};
 
-fn linear_cmd(config_dir: &std::path::Path) -> Command {
+fn linear_cmd(config_dir: &Path) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_linear"));
     cmd.env("LINEAR_DISABLE_KEYRING", "1")
+        .env("LINEAR_CONFIG_DIR", config_dir)
         .env_remove("LINEAR_API_KEY")
         .env_remove("LINEAR_ACCESS_TOKEN")
         .env_remove("LINEAR_TOKEN_FILE")
@@ -168,5 +175,154 @@ fn help_output_hides_demo_flag() {
     assert!(
         !stdout.contains("--demo"),
         "--demo should be hidden from public --help output:\n{stdout}"
+    );
+}
+
+#[test]
+fn issues_create_help_shows_required_arguments_and_template_usage() {
+    let tmp = tempfile::tempdir().unwrap();
+    let output = linear_cmd(tmp.path())
+        .args(["issues", "create", "--help"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        text.contains("Usage: linear issues create --team <TEAM> --title <TITLE>"),
+        "{text}"
+    );
+    assert!(
+        text.contains("linear issues create --template <TEMPLATE> [--team <TEAM>]"),
+        "{text}"
+    );
+    assert!(text.contains("Required:"), "{text}");
+
+    let template = linear_cmd(tmp.path())
+        .args(["--demo", "issues", "create", "--template", "bug report"])
+        .output()
+        .unwrap();
+    assert!(template.status.success());
+}
+
+#[test]
+fn doctor_reports_file_credentials_and_cache_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let credentials_path = config::credentials_path_in(tmp.path());
+    let credentials = LinearCredentials::personal_api_key("test-credential");
+    fs::write(&credentials_path, serde_json::to_vec(&credentials).unwrap()).unwrap();
+    let data_dir = config::resolve_data_dir(Some(tmp.path()));
+    let cache_path = config::db_path_in(&data_dir, Some("workspace"));
+    drop(Storage::open(&cache_path).unwrap());
+
+    let output = linear_cmd(tmp.path())
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["auth_source"], "CredentialsFile");
+    assert_eq!(payload["credentials_path"], json!(credentials_path));
+    assert_eq!(payload["cache_path"], json!(cache_path));
+}
+
+#[test]
+fn logout_removes_credentials_and_all_cache_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let credentials = config::credentials_path_in(tmp.path());
+    fs::write(&credentials, "{}").unwrap();
+    let data_dir = config::resolve_data_dir(Some(tmp.path()));
+    let cache_path = config::db_path_in(&data_dir, None);
+    drop(Storage::open(&cache_path).unwrap());
+    // SQLite can remove its sidecars at close. Leave fixtures for an interrupted run.
+    let sidecars = [
+        data_dir.join("linear-default.db-wal"),
+        data_dir.join("linear-default.db-shm"),
+    ];
+    for sidecar in &sidecars {
+        fs::write(sidecar, []).unwrap();
+    }
+    let workspace_cache = config::db_path_in(&data_dir, Some("workspace"));
+    drop(Storage::open(&workspace_cache).unwrap());
+    let unrelated = data_dir.join("unrelated.db");
+    fs::write(&unrelated, []).unwrap();
+    let cache_directory = data_dir.join("linear-sample.db");
+    fs::create_dir(&cache_directory).unwrap();
+
+    let output = linear_cmd(tmp.path())
+        .args(["logout", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["logged_out"], true);
+    let [wal, shm] = sidecars;
+    assert_eq!(
+        payload["cache_removed"],
+        json!([cache_path, shm, wal, workspace_cache])
+    );
+    for path in [credentials, cache_path, wal, shm, workspace_cache] {
+        assert!(!path.exists(), "{}", path.display());
+    }
+    assert!(unrelated.exists());
+    assert!(cache_directory.is_dir());
+
+    let retry = linear_cmd(tmp.path())
+        .args(["logout", "--json"])
+        .output()
+        .unwrap();
+    assert!(retry.status.success());
+    let payload: Value = serde_json::from_slice(&retry.stdout).unwrap();
+    assert_eq!(payload["cache_removed"], json!([]));
+}
+
+fn mcp_call(args: &[&str], name: &str) -> Value {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut child = linear_cmd(tmp.path())
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    writeln!(
+        child.stdin.take().unwrap(),
+        "{}",
+        json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": { "name": name, "arguments": {} }
+        })
+    )
+    .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap();
+    response["result"].clone()
+}
+
+#[test]
+fn mcp_issue_list_output_limit_keeps_text_and_structured_json_in_sync() {
+    let result = mcp_call(
+        &["mcp", "--demo", "--max-output-chars", "5000"],
+        "list_issues",
+    );
+    assert_eq!(result["isError"], false);
+    let text = result["content"][0]["text"].as_str().unwrap();
+    assert!(text.chars().count() <= 5000);
+    let payload: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(payload, result["structuredContent"]);
+    let omitted = payload["truncated"]["omitted_items"].as_u64().unwrap();
+    assert!(omitted > 0);
+    assert_eq!(
+        payload["issues"].as_array().unwrap().len() as u64 + omitted,
+        20
+    );
+}
+
+#[test]
+fn mcp_missing_auth_preserves_the_not_authenticated_code() {
+    let result = mcp_call(&["mcp"], "whoami");
+    assert_eq!(result["isError"], true);
+    assert_eq!(
+        result["structuredContent"]["error"]["code"],
+        "not_authenticated"
     );
 }

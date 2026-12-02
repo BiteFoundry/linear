@@ -1,9 +1,111 @@
+use std::collections::BTreeSet;
+
 use serde_json::json;
 
 use super::{
-    tests_v02::{err, ok},
+    tests_v02::{call, err, ok},
     *,
 };
+
+#[tokio::test]
+async fn issue_lists_use_compact_summaries_and_issue_detail_keeps_description() {
+    let cfg = server_config(McpRunOptions::default());
+    let handler = build_lazy_handler(AppConfig::default(), None, true);
+    let expected = BTreeSet::from([
+        "id",
+        "identifier",
+        "title",
+        "state_name",
+        "state_type",
+        "priority",
+        "team_key",
+        "assignee_name",
+        "project_name",
+        "cycle_name",
+        "label_names",
+        "due_date",
+        "updated_at",
+        "url",
+    ]);
+    for name in ["list_issues", "list_my_issues", "list_triage"] {
+        let result = call(&handler, &cfg, name, json!({ "limit": 20 })).await;
+        assert_eq!(result["isError"], false);
+        assert!(result.to_string().chars().count() < 20_000, "{name}");
+        let issues = result["structuredContent"]["issues"].as_array().unwrap();
+        assert!(!issues.is_empty(), "{name}");
+        for issue in issues {
+            let keys: BTreeSet<_> = issue
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(keys, expected, "{name}");
+        }
+    }
+
+    let detail = ok(&handler, &cfg, "get_issue", json!({ "issue": "ENG-1" })).await;
+    assert!(detail["issue"]["description"].is_string());
+}
+
+#[tokio::test]
+async fn created_by_me_filters_issues_by_the_viewer() {
+    let cfg = server_config(McpRunOptions::default());
+    let handler = build_lazy_handler(AppConfig::default(), None, true);
+    let viewer_id = crate::demo::demo_viewer_context().viewer.id;
+    let expected: BTreeSet<_> = crate::demo::demo_issues()
+        .into_iter()
+        .filter(|issue| issue.creator_id.as_ref() == Some(&viewer_id))
+        .map(|issue| issue.id)
+        .collect();
+    assert!(!expected.is_empty());
+    assert!(expected.len() < crate::demo::demo_issues().len());
+    let payload = ok(
+        &handler,
+        &cfg,
+        "list_issues",
+        json!({ "created_by_me": true }),
+    )
+    .await;
+    let actual: BTreeSet<_> = payload["issues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|issue| issue["id"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+#[tokio::test]
+async fn transition_error_preserves_code_and_lists_valid_states() {
+    let cfg = server_config(McpRunOptions::default());
+    let handler = build_lazy_handler(AppConfig::default(), None, true);
+    let result = call(
+        &handler,
+        &cfg,
+        "transition_issue",
+        json!({ "issue": "ENG-1", "state": "Shipped" }),
+    )
+    .await;
+    assert_eq!(result["isError"], true);
+    let error = &result["structuredContent"]["error"];
+    assert_eq!(error["code"], "not_found");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.starts_with("Workflow state not found: Shipped (valid: "));
+    for state in [
+        "Triage",
+        "Backlog",
+        "Todo",
+        "In Progress",
+        "In Review",
+        "Done",
+        "Canceled",
+    ] {
+        assert!(message.contains(state), "{message}");
+    }
+    let invalid = err(&handler, &cfg, "list_issues", json!({ "priority": 5 })).await;
+    assert!(invalid.starts_with("invalid params:"), "{invalid}");
+}
 
 #[test]
 fn curated_catalog_counts_and_create_annotations() {

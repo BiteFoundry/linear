@@ -1,7 +1,7 @@
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
 
-use super::read_extra::internal;
+use super::read_extra::tool_err;
 use crate::service::LinearService;
 
 pub(super) async fn create_issues(
@@ -18,6 +18,6 @@ pub(super) async fn create_issues(
     let created = service
         .batch_create_issues(issues)
         .await
-        .map_err(internal)?;
+        .map_err(tool_err)?;
     Ok(json!({ "ok": true, "count": created.len(), "issues": created }))
 }
