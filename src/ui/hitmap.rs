@@ -3,6 +3,8 @@
 use bitefoundry_tui_mouse::HitMap;
 use ratatui::layout::Rect;
 
+use crate::ui::registry::LinearActionId;
+
 /// Clickable top-frame or overlay action buttons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ButtonId {
@@ -17,6 +19,8 @@ pub enum ButtonId {
     Quit,
     ConfirmOk,
     ConfirmCancel,
+    /// A status-bar keycap hint; runs its registry action.
+    Action(LinearActionId),
 }
 
 /// Draggable vertical pane dividers.

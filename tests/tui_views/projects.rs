@@ -209,7 +209,7 @@ fn clicking_a_project_row_selects_it() {
         row: rect.y,
         modifiers: KeyModifiers::NONE,
     };
-    let _ = handle_mouse_event(&mut state, event, None);
+    let _ = handle_mouse_event(&mut state, event);
     assert_eq!(selected_name(&state), "AI Agent MCP Suite");
 }
 
@@ -324,7 +324,6 @@ fn project_inspector_opens_a_resource_link_by_enter_or_click() {
             row: rect.y,
             modifiers: KeyModifiers::NONE,
         },
-        None,
     );
     assert!(matches!(state.take_effects().as_slice(), [UiEffect::OpenUrl(url)] if url == link));
 }

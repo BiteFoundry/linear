@@ -9,7 +9,10 @@ use bitefoundry_tui_chrome::{
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::ui::{
-    action::{context_keys::handle_context_key, execute_action_id, overlays::handle_overlay_key},
+    action::{
+        context_keys::handle_context_key, copy_text_with_toast, execute_action_id,
+        overlays::handle_overlay_key,
+    },
     registry::{LinearActionId, LINEAR_ACTIONS},
     state::{FocusPane, TuiState, UiEffect, ViewMode},
 };
@@ -39,6 +42,23 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     }
 
     let key = normalize_ime_key(raw_key);
+
+    // A held text selection is copied by `y` / `Ctrl+C` and dropped by `Esc` or any key that
+    // moves or switches the view; scrolling keys keep it.
+    if state.drag_selection.has_selection() {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Char('y') if !ctrl => return copy_selection(state),
+            KeyCode::Char('c' | 'C') if ctrl => return copy_selection(state),
+            KeyCode::Char('J' | 'K') => {}
+            KeyCode::Char('d' | 'D' | 'u' | 'U') if ctrl => {}
+            KeyCode::Esc => {
+                state.drag_selection.clear();
+                return true;
+            }
+            _ => state.drag_selection.clear(),
+        }
+    }
 
     // `Esc` cancels drag-and-drop, leader chord, zoom, marks, or active search query in strict
     // order.
@@ -120,6 +140,16 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
         return true;
     }
     handle_plain_key(state, key.code)
+}
+
+/// Copies the held text selection (clipboard + OSC 52) and drops it.
+fn copy_selection(state: &mut TuiState) -> bool {
+    if let Some(text) = state.drag_selection.selected_text() {
+        let chars = text.chars().count();
+        copy_text_with_toast(state, &format!("selection ({chars} chars)"), text);
+    }
+    state.drag_selection.clear();
+    true
 }
 
 /// Keys a catalog takes over while it has focus; every other key keeps its usual meaning.

@@ -1,12 +1,11 @@
 //! Mouse dispatch with strict priority order:
 //! `Overlay > PaneDividerDrag > ScrollbarDrag > item_drag > DragSelectionState`,
-//! plus `Alt+Drag` text selection anywhere + OSC 52 copy, right-click `ContextMenuState`,
-//! hover tracking, and wheel scrolling.
+//! plus scroll-aware `Alt+Drag` text selection anywhere (held until `y` / `Ctrl+C` copies it),
+//! right-click `ContextMenuState`, hover tracking, and wheel scrolling.
 
 use bitefoundry_tui_chrome::{ContextMenuItem, ContextMenuState};
-use bitefoundry_tui_mouse::{encode_osc52_auto, extract_selection_text, ClickKind};
+use bitefoundry_tui_mouse::ClickKind;
 use ratatui::{
-    buffer::Buffer,
     crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind},
     layout::{Position, Rect},
 };
@@ -24,11 +23,7 @@ use crate::ui::{
 };
 
 /// Processes a single terminal [`MouseEvent`] and returns `true` when the UI should repaint.
-pub fn handle_mouse_event(
-    state: &mut TuiState,
-    mouse: MouseEvent,
-    last_buffer: Option<&Buffer>,
-) -> bool {
+pub fn handle_mouse_event(state: &mut TuiState, mouse: MouseEvent) -> bool {
     let col = mouse.column;
     let row = mouse.row;
     match mouse.kind {
@@ -37,7 +32,7 @@ pub fn handle_mouse_event(
             handle_left_down(state, col, row, mouse.modifiers)
         }
         MouseEventKind::Drag(MouseButton::Left) => handle_left_drag(state, col, row),
-        MouseEventKind::Up(MouseButton::Left) => handle_left_up(state, col, row, last_buffer),
+        MouseEventKind::Up(MouseButton::Left) => handle_left_up(state, col, row),
         MouseEventKind::Down(MouseButton::Right) => handle_right_click(state, col, row),
         MouseEventKind::ScrollUp => handle_wheel(state, col, row, -3),
         MouseEventKind::ScrollDown => handle_wheel(state, col, row, 3),
@@ -71,12 +66,15 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
     let pos = Position::new(col, row);
     let click_kind = state.clicks.record(pos);
     let hit = state.hitmap.hit(col, row);
+    // Any click drops a held text selection; a press inside a selectable pane starts a new one.
+    state.drag_selection.clear();
 
     // Alt+Drag anywhere forces buffer text selection (bypassing divider/scrollbar/item_drag).
     if mods.contains(KeyModifiers::ALT) {
         state.item_drag.cancel();
         if let Some(pane) = selection_pane_at(state, col, row) {
-            state.drag_selection.on_down(pane, pos);
+            let scroll = pane_scroll(state, pane);
+            state.drag_selection.on_down_at(pane, pos, scroll);
             return true;
         }
         return false;
@@ -90,7 +88,6 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
         };
         state.divider_drag.start(div_id, col, initial);
         state.item_drag.cancel();
-        state.drag_selection.clear();
         return true;
     }
 
@@ -98,7 +95,6 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
     if let Some(HitTarget::Scrollbar(sb_id)) = hit {
         if let Some(&geom) = state.scrollbar_geoms.get(&sb_id) {
             state.item_drag.cancel();
-            state.drag_selection.clear();
             if let Some(next_off) = state.scrollbar_drag.handle_click(sb_id, geom, row) {
                 apply_scrollbar_offset(state, sb_id, next_off);
             }
@@ -180,7 +176,8 @@ fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers
         HitTarget::DetailPane => {
             state.focus = FocusPane::Detail;
             if let Some(pane) = state.detail_rect {
-                state.drag_selection.on_down(pane, pos);
+                let scroll = pane_scroll(state, pane);
+                state.drag_selection.on_down_at(pane, pos, scroll);
             }
         }
         HitTarget::DetailSubIssue(idx) => {
@@ -242,11 +239,23 @@ fn handle_left_drag(state: &mut TuiState, col: u16, row: u16) -> bool {
         return true;
     }
 
-    // Priority 5: Buffer text selection
-    state.drag_selection.on_drag(Position::new(col, row))
+    // Priority 5: Buffer text selection; dragging past the pane's edge scrolls it.
+    let Some(pane) = state.drag_selection.pane() else {
+        return false;
+    };
+    let pos = Position::new(col, row);
+    let selecting = state
+        .drag_selection
+        .on_drag_at(pos, pane_scroll(state, pane));
+    let delta = state.drag_selection.edge_scroll_delta(row);
+    if let Some(id) = pane_scrollbar(state, pane).filter(|_| delta != 0) {
+        wheel_scrollbar(state, id, scroll_of(state, id), delta);
+        state.drag_selection.on_drag_at(pos, scroll_of(state, id));
+    }
+    selecting
 }
 
-fn handle_left_up(state: &mut TuiState, col: u16, row: u16, last_buffer: Option<&Buffer>) -> bool {
+fn handle_left_up(state: &mut TuiState, col: u16, row: u16) -> bool {
     if state.overlay.is_open() {
         return false;
     }
@@ -265,20 +274,11 @@ fn handle_left_up(state: &mut TuiState, col: u16, row: u16, last_buffer: Option<
     if handle_item_drag_up(col, row, state) {
         return true;
     }
-    if let Some((pane, anchor, cursor)) = state.drag_selection.on_up(Position::new(col, row)) {
-        if let Some(buf) = last_buffer {
-            let text = extract_selection_text(buf, pane, anchor, cursor);
-            if !text.is_empty() {
-                let osc52 = encode_osc52_auto(&text);
-                let chars = text.chars().count();
-                state.push_effect(UiEffect::CopyClipboard(text));
-                state.push_effect(UiEffect::EmitOsc52(osc52));
-                state.toast_info(format!("Copied selection ({chars} chars)"));
-            }
-        }
-        return true;
-    }
-    false
+    // The selection stays highlighted until `y` / `Ctrl+C` copies it or `Esc` drops it.
+    let scroll = selection_scroll(state);
+    state
+        .drag_selection
+        .on_up_at(Position::new(col, row), scroll)
 }
 
 fn handle_right_click(state: &mut TuiState, col: u16, row: u16) -> bool {
@@ -497,6 +497,7 @@ fn handle_button_click(state: &mut TuiState, btn: ButtonId) {
             execute_action_id(state, LinearActionId::SyncWorkspace);
         }
         ButtonId::Quit => state.request_quit(),
+        ButtonId::Action(id) => execute_action_id(state, id),
         ButtonId::CreateIssue
         | ButtonId::CommandPalette
         | ButtonId::Sync
@@ -543,6 +544,7 @@ fn handle_wheel(state: &mut TuiState, col: u16, row: u16, delta: isize) -> bool 
             true
         }
         _ => {
+            state.drag_selection.clear();
             if state.inbox_active() {
                 state.move_notification_selection(delta.signum());
             } else if state.active_catalog().is_some() {
@@ -585,6 +587,33 @@ fn apply_scrollbar_offset(state: &mut TuiState, id: ScrollbarId, offset: usize) 
         }
         ScrollbarId::Detail => state.detail_scroll = offset.min(state.detail_max_scroll),
     }
+}
+
+/// The scrollbar inside `pane`; its offset is the pane's first visible line.
+fn pane_scrollbar(state: &TuiState, pane: Rect) -> Option<ScrollbarId> {
+    let mut bars = state.scrollbar_geoms.iter();
+    bars.find(|(_, geom)| pane.contains(geom.track.as_position()))
+        .map(|(&id, _)| id)
+}
+
+const fn scroll_of(state: &TuiState, id: ScrollbarId) -> usize {
+    match id {
+        ScrollbarId::Nav => state.nav_scroll,
+        ScrollbarId::List => state.list_scroll,
+        ScrollbarId::Detail => state.detail_scroll,
+    }
+}
+
+fn pane_scroll(state: &TuiState, pane: Rect) -> usize {
+    pane_scrollbar(state, pane).map_or(0, |id| scroll_of(state, id))
+}
+
+/// Scroll offset of the pane holding the text selection (a pane without a scrollbar is at 0).
+pub(crate) fn selection_scroll(state: &TuiState) -> usize {
+    state
+        .drag_selection
+        .pane()
+        .map_or(0, |pane| pane_scroll(state, pane))
 }
 
 fn selection_pane_at(state: &TuiState, col: u16, row: u16) -> Option<Rect> {

@@ -32,7 +32,7 @@ async fn create_and_quit_in_the_same_event_batch_drains_the_queued_write() {
             KeyModifiers::CONTROL,
         )));
     }
-    process_event_batch(&mut state, &mut backlog, None, &mut false);
+    process_event_batch(&mut state, &mut backlog, &mut false);
     assert!(backlog.is_empty());
     assert!(state.quitting);
     assert!(!state.should_quit);

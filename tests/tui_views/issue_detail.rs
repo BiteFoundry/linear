@@ -65,7 +65,7 @@ fn click(state: &mut TuiState, target: HitTarget) {
         row: row.y,
         modifiers: KeyModifiers::NONE,
     };
-    let _ = handle_mouse_event(state, event, None);
+    let _ = handle_mouse_event(state, event);
 }
 
 #[test]
@@ -457,7 +457,6 @@ fn wheel_over_a_sub_issue_scrolls_detail_without_selecting_another_issue() {
             row: row.y,
             modifiers: KeyModifiers::NONE,
         },
-        None,
     ));
     assert_eq!(state.detail_scroll, 3.min(state.detail_max_scroll));
     assert_eq!(state.selected_issue().unwrap().identifier, "ENG-2");

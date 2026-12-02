@@ -4,7 +4,7 @@
 use bitefoundry_tui_chrome::{
     event_invalidates_hitmap, PasteBurstDetector, TermEventBacklog, BATCH_EVENT_CAP, BATCH_TIME_CAP,
 };
-use ratatui::{buffer::Buffer, crossterm::event::Event};
+use ratatui::crossterm::event::Event;
 
 use crate::ui::{
     action::{handle_key_event, handle_mouse_event, handle_paste_event},
@@ -13,12 +13,7 @@ use crate::ui::{
 
 /// Drains one dual-bounded batch from `backlog`, coalescing Windows ConPTY multi-line paste
 /// bursts via [`PasteBurstDetector`], and routes events into [`TuiState`].
-pub fn process_event_batch(
-    state: &mut TuiState,
-    backlog: &mut TermEventBacklog,
-    last_buffer: Option<&Buffer>,
-    dirty: &mut bool,
-) {
+pub fn process_event_batch(state: &mut TuiState, backlog: &mut TermEventBacklog, dirty: &mut bool) {
     let raw_events = backlog.drain_batch(BATCH_EVENT_CAP, BATCH_TIME_CAP);
     let coalesced = coalesce_paste_bursts(raw_events);
 
@@ -29,7 +24,7 @@ pub fn process_event_batch(
         let changed = match ev {
             Event::Key(key) => handle_key_event(state, key),
             Event::Paste(text) => handle_paste_event(state, &text),
-            Event::Mouse(mouse) => handle_mouse_event(state, mouse, last_buffer),
+            Event::Mouse(mouse) => handle_mouse_event(state, mouse),
             Event::Resize(_, _) => true,
             _ => false,
         };

@@ -15,7 +15,7 @@ use bitefoundry_tui_chrome::{
     register_panic_cleanup, EventReader, FramePacer, SafeCursorBackend, TermEventBacklog,
     TerminalGuard, TerminalOptions, BATCH_EVENT_CAP, BATCH_TIME_CAP,
 };
-use ratatui::{backend::CrosstermBackend, buffer::Buffer, crossterm::event::Event, Terminal};
+use ratatui::{backend::CrosstermBackend, crossterm::event::Event, Terminal};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use crate::{
@@ -67,7 +67,6 @@ pub async fn run_event_loop(
     let mut pacer = FramePacer::default();
     let mut backlog = TermEventBacklog::new();
     let mut pixel_tracker = PixelLayerTracker::new();
-    let mut last_buffer: Option<Buffer> = None;
     let mut dirty = true;
 
     while !state.should_quit {
@@ -81,13 +80,7 @@ pub async fn run_event_loop(
         }
 
         // Render synchronized frame when dirty and the pacer window allows.
-        render_frame_pass(
-            &mut terminal,
-            &mut state,
-            &mut pacer,
-            &mut dirty,
-            &mut last_buffer,
-        )?;
+        render_frame_pass(&mut terminal, &mut state, &mut pacer, &mut dirty)?;
 
         // Dispatch pending side effects before waiting.
         let mut handles = TerminalHandles {
@@ -119,7 +112,7 @@ pub async fn run_event_loop(
         .await
         {
             WaitOutcome::Events => {
-                process_event_batch(&mut state, &mut backlog, last_buffer.as_ref(), &mut dirty);
+                process_event_batch(&mut state, &mut backlog, &mut dirty);
             }
             WaitOutcome::Async(msg) => {
                 let signed_in = matches!(&*msg, AsyncResult::LoginCompleted(Ok(_)));
@@ -208,16 +201,13 @@ fn render_frame_pass(
     state: &mut TuiState,
     pacer: &mut FramePacer,
     dirty: &mut bool,
-    last_buffer: &mut Option<Buffer>,
 ) -> Result<()> {
     let now = Instant::now();
     if state.expire_leader(now) || state.toasts.tick(now) {
         *dirty = true;
     }
     if *dirty && pacer.next_render_delay(now).is_none() {
-        if draw_synchronized(terminal, |f| render(f, state))? {
-            *last_buffer = Some(terminal.current_buffer_mut().clone());
-        }
+        draw_synchronized(terminal, |f| render(f, state))?;
         pacer.mark_rendered(Instant::now());
         *dirty = false;
     }

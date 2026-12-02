@@ -5,13 +5,11 @@
 use std::time::Instant;
 
 use bitefoundry_tui_chrome::{
-    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints_with_ascii,
+    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints_clickable,
     render_which_key_for_leader, truncate_width_ascii, FrameHeader, FrameHint, FrameStyles,
     FrameTab, WHICH_KEY_TIMEOUT,
 };
-use bitefoundry_tui_mouse::{
-    divider_hit_rect, render_drag_drop_overlay, render_selection_highlight,
-};
+use bitefoundry_tui_mouse::{divider_hit_rect, render_drag_drop_overlay};
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
@@ -20,6 +18,7 @@ use ratatui::{
 use unicode_width::UnicodeWidthStr;
 
 use crate::ui::{
+    action::mouse::selection_scroll,
     board_view::render_board_view,
     catalog_view::render_catalog_view,
     detail_view::render_detail_view,
@@ -29,7 +28,7 @@ use crate::ui::{
     nav_pane::render_nav_pane,
     overlays::{render_onboarding, render_overlay},
     overlays_extra::render_server_search,
-    registry::{leader_title, responsive_hint_tiers, LINEAR_ACTIONS},
+    registry::{leader_title, responsive_hint_tiers, LinearActionId, LINEAR_ACTIONS},
     state::{FocusPane, TuiState, ViewMode},
 };
 
@@ -175,10 +174,11 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
     // Active floating modal overlay (renders on top of panes, status bar & DnD)
     render_overlay(frame, area, state);
 
-    // Active buffer text selection highlight
-    if let Some((pane, anchor, cursor)) = state.drag_selection.active_range() {
-        render_selection_highlight(frame.buffer_mut(), pane, anchor, cursor, Style::default());
-    }
+    // Active or held text selection: snapshot its pane's lines and highlight it at its scroll
+    let sel_scroll = selection_scroll(state);
+    state
+        .drag_selection
+        .record_and_highlight(frame.buffer_mut(), sel_scroll, Style::default());
 }
 
 fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
@@ -459,25 +459,38 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
     };
 
     let signed_out = !state.authenticated && !state.demo_mode;
-    let tiers_owned = if signed_out {
+    let tiers_owned: Vec<Vec<(String, &str, Option<ButtonId>)>> = if signed_out {
+        let sign_in = if state.onboarding_api_key.trim().is_empty() {
+            ButtonId::SignInWithBrowser
+        } else {
+            ButtonId::SubmitSignIn
+        };
         vec![vec![
-            ("Enter".into(), "Sign in"),
-            ("^O".into(), "API key"),
-            ("Esc".into(), "Quit"),
+            ("Enter".into(), "Sign in", Some(sign_in)),
+            ("^O".into(), "API key", Some(ButtonId::OpenApiKeySettings)),
+            ("Esc".into(), "Quit", Some(ButtonId::Quit)),
         ]]
     } else {
-        responsive_hint_tiers(state.focus)
+        let tiers = responsive_hint_tiers(state.focus).into_iter();
+        tiers
+            .map(|tier| {
+                tier.into_iter()
+                    .map(|(k, l)| (k, l, hint_button(l)))
+                    .collect()
+            })
+            .collect()
     };
-    let tier_vecs: Vec<Vec<(&str, &str)>> = tiers_owned
+    let tier_vecs: Vec<Vec<(&str, &str, Option<ButtonId>)>> = tiers_owned
         .iter()
-        .map(|tier| tier.iter().map(|(k, l)| (k.as_str(), *l)).collect())
+        .map(|tier| tier.iter().map(|(k, l, b)| (k.as_str(), *l, *b)).collect())
         .collect();
-    let tier_slices: Vec<&[(&str, &str)]> = tier_vecs.iter().map(Vec::as_slice).collect();
+    let tier_slices: Vec<&[(&str, &str, Option<ButtonId>)]> =
+        tier_vecs.iter().map(Vec::as_slice).collect();
     let mut hint_budget = rect.width.saturating_sub(2);
     if has_toast {
         hint_budget = hint_budget.saturating_sub(left_text.width().try_into().unwrap_or(u16::MAX));
     }
-    let hints_left_x = render_responsive_keycap_hints_with_ascii(
+    let hints_left_x = render_responsive_keycap_hints_clickable(
         buf,
         rect.right().saturating_sub(1),
         rect.y,
@@ -487,6 +500,8 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         state.palette.muted(),
         state.palette.rule(),
         ascii,
+        &mut state.hitmap,
+        HitTarget::Button,
     );
     let left_budget = usize::from(hints_left_x.saturating_sub(rect.x).saturating_sub(1));
     let left_style = if has_toast {
@@ -501,6 +516,19 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         left_budget,
         left_style,
     );
+}
+
+/// The button a status-bar hint clicks: the registry action whose hint is `label`.
+fn hint_button(label: &str) -> Option<ButtonId> {
+    let action = LINEAR_ACTIONS
+        .all()
+        .iter()
+        .find(|a| a.hint_label == Some(label))?;
+    Some(match action.id {
+        // Like the `c` key, creates whatever the open catalog holds.
+        LinearActionId::CreateIssue => ButtonId::CreateIssue,
+        id => ButtonId::Action(id),
+    })
 }
 
 fn draw_item_drag_overlay(frame: &mut Frame, state: &TuiState) {

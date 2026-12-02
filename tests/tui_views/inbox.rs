@@ -175,11 +175,11 @@ fn clicking_a_notification_selects_it_and_double_click_opens_it() {
         modifiers: KeyModifiers::NONE,
     };
 
-    let _ = handle_mouse_event(&mut state, click, None);
+    let _ = handle_mouse_event(&mut state, click);
     assert_eq!(state.selected_notification, 2);
     assert!(state.notifications[2].is_unread());
 
-    let _ = handle_mouse_event(&mut state, click, None);
+    let _ = handle_mouse_event(&mut state, click);
     assert_eq!(state.focus, FocusPane::Detail);
     assert!(!state.notifications[2].is_unread());
 }

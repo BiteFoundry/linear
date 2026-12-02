@@ -52,7 +52,7 @@ fn issue_row_drag_to_sidebar_cycle_and_project_with_same_target_invalid_and_esc_
         .expect("active cycle rect");
 
     let mouse = |state: &mut TuiState, kind, x, y| {
-        handle_mouse_event(state, mouse_ev(kind, x, y, KeyModifiers::NONE), None);
+        handle_mouse_event(state, mouse_ev(kind, x, y, KeyModifiers::NONE));
     };
 
     // 1. Drag onto same project -> invalid feedback, then cancel with Esc!

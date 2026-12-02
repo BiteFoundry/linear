@@ -39,8 +39,7 @@ fn wheel_on_a_nav_header_scrolls_the_rail_and_keeps_both_selections() {
             column: nav.x,
             row: nav.y,
             modifiers: KeyModifiers::NONE,
-        },
-        None
+        }
     ));
     draw(&mut state, 120, 14);
     assert_eq!(state.nav_scroll, before + 3);
@@ -83,8 +82,7 @@ fn dragging_nav_and_main_scrollbars_persists_until_keyboard_navigation() {
                     column: geom.track.x,
                     row,
                     modifiers: KeyModifiers::NONE,
-                },
-                None
+                }
             ));
         };
         send(
@@ -386,7 +384,7 @@ fn ctrl_click_marks_a_row_and_board_cards_can_be_marked() {
         row: row.y,
         modifiers: KeyModifiers::CONTROL,
     };
-    let _ = handle_mouse_event(&mut state, click, None);
+    let _ = handle_mouse_event(&mut state, click);
     assert_eq!(marked_identifiers(&state), ["ENG-4"]);
     assert_eq!(state.selected_issue_idx, 3);
 
