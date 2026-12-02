@@ -2,7 +2,7 @@
 //! persistence.
 
 use anyhow::{Context, Result};
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 
 use super::{projects::upsert_project_conn, Storage};
 use crate::models::{
@@ -53,28 +53,7 @@ impl Storage {
             }
         }
 
-        {
-            let mut stmt = tx.prepare_cached(
-                "INSERT INTO workflow_states (id, name, state_type, color, position, team_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT(id) DO UPDATE SET
-                   name = excluded.name,
-                   state_type = excluded.state_type,
-                   color = excluded.color,
-                   position = excluded.position,
-                   team_id = excluded.team_id",
-            )?;
-            for s in &meta.workflow_states {
-                stmt.execute(params![
-                    s.id,
-                    s.name,
-                    s.state_type.as_str(),
-                    s.color,
-                    s.position,
-                    s.team_id
-                ])?;
-            }
-        }
+        upsert_workflow_states(&tx, &meta.workflow_states)?;
 
         {
             let mut stmt = tx.prepare_cached(
@@ -334,6 +313,36 @@ impl Storage {
         )?;
         Ok(())
     }
+}
+
+fn upsert_workflow_states(tx: &Transaction<'_>, states: &[WorkflowState]) -> Result<()> {
+    let mut stmt = tx.prepare_cached(
+        "INSERT INTO workflow_states (id, name, state_type, color, position, team_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name,
+           state_type = excluded.state_type,
+           color = excluded.color,
+           position = excluded.position,
+           team_id = excluded.team_id",
+    )?;
+    for state in states {
+        stmt.execute(params![
+            state.id,
+            state.name,
+            state.state_type.as_str(),
+            state.color,
+            state.position,
+            state.team_id
+        ])?;
+    }
+    tx.execute(
+        "UPDATE issues SET state_type = (
+             SELECT w.state_type FROM workflow_states w WHERE w.id = issues.state_id
+         ) WHERE state_id IN (SELECT id FROM workflow_states)",
+        [],
+    )?;
+    Ok(())
 }
 
 fn map_workflow_state(row: &rusqlite::Row<'_>) -> rusqlite::Result<WorkflowState> {

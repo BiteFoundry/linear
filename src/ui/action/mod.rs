@@ -103,6 +103,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
             state.zoomed_pane = None;
             state.focus = state.focus.next();
         }
+        LinearActionId::FocusBack => state.focus = FocusPane::Main,
         LinearActionId::PreviewScrollDown => {
             state.detail_scroll = state
                 .detail_scroll

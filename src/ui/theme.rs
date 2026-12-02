@@ -35,8 +35,16 @@ pub const LINEAR_BRAND: BrandAccent = BrandAccent {
     selected_fg_light: Color::Rgb(49, 46, 129),
     selected_bg_light: Color::Rgb(224, 231, 255),
     selected_fg_dark: Color::Rgb(238, 242, 255),
-    selected_bg_dark: Color::Rgb(38, 43, 79),
+    selected_bg_dark: Color::Rgb(56, 64, 128),
 };
+
+fn linear_dark() -> ThemeTokens {
+    ThemeTokens {
+        bg_selected: LINEAR_BRAND.selected_bg_dark,
+        selection_bg: LINEAR_BRAND.selected_bg_dark,
+        ..midnight_dark()
+    }
+}
 
 /// Resolved Linear semantic palette driving every pane, card, and modal.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +82,7 @@ impl LinearPalette {
         };
         let norm = normalize_theme_id(requested);
         if norm.is_empty() || norm == THEME_LINEAR_DARK || norm == "dark" {
-            return Self::from_tokens_for_tier(THEME_LINEAR_DARK, midnight_dark(), tier);
+            return Self::from_tokens_for_tier(THEME_LINEAR_DARK, linear_dark(), tier);
         }
         if norm == THEME_LINEAR_LIGHT || norm == "light" {
             return Self::from_tokens_for_tier(THEME_LINEAR_LIGHT, editorial_light(), tier);
@@ -85,7 +93,7 @@ impl LinearPalette {
         if let Some(tokens) = builtin_theme(&norm) {
             return Self::from_tokens_for_tier(norm, tokens, tier);
         }
-        Self::from_tokens_for_tier(THEME_LINEAR_DARK, midnight_dark(), tier)
+        Self::from_tokens_for_tier(THEME_LINEAR_DARK, linear_dark(), tier)
     }
 
     #[must_use]
@@ -277,7 +285,34 @@ impl LinearPalette {
             WorkflowStateType::Unstarted => self.primary(),
             WorkflowStateType::Started => self.styles.accent_bold_style(),
             WorkflowStateType::Completed => self.styles.success_style(),
-            WorkflowStateType::Canceled => self.muted(),
+            WorkflowStateType::Canceled | WorkflowStateType::Duplicate => self.muted(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bitefoundry_theme::quantize_color;
+
+    #[test]
+    fn status_picker_selection_stands_out_in_ansi_256() {
+        let palette = LinearPalette::resolve(
+            THEME_LINEAR_DARK,
+            &LinearPalette::builtin_catalog(),
+            false,
+            true,
+        );
+        let tokens = palette.tokens();
+        let tier = TerminalColorTier::Ansi256;
+        let selected = quantize_color(tokens.bg_selected, tier);
+        let elevated = quantize_color(tokens.bg_elevated, tier);
+        assert_eq!(
+            selected,
+            quantize_color(LINEAR_BRAND.selected_bg_dark, tier)
+        );
+        assert_ne!(selected, elevated);
+        assert!(matches!(selected, Color::Indexed(16..=231)));
+        assert!(matches!(elevated, Color::Indexed(232..=255)));
     }
 }

@@ -44,5 +44,5 @@ expression: buffer_to_text(&buf)
 │                                                                                                  │
 │                                                                                                  │
 │                                                                                                  │
-│ ZOOM:Detail · API 2500/2500 · Id… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+│ ZOOM:Detail · API 250… Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

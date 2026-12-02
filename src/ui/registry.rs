@@ -53,6 +53,7 @@ pub enum LinearActionId {
     OpenThemePicker,
     OpenHelp,
     CycleFocus,
+    FocusBack,
     PreviewScrollDown,
     PreviewScrollUp,
     HalfPageDown,
@@ -101,6 +102,7 @@ use LinearActionId as Id;
 type Action = ActionDescriptor<Id, FocusPane>;
 
 const MAIN: &[FocusPane] = &[FocusPane::Main];
+const DETAIL: &[FocusPane] = &[FocusPane::Detail];
 const MAIN_OR_NAV: &[FocusPane] = &[FocusPane::Nav, FocusPane::Main];
 
 /// An action available everywhere, bound to any of `keys`, without a hint-bar entry.
@@ -198,6 +200,7 @@ const ACTIONS: &[Action] = &[
     action(Id::MoveTeam, &["Shift+T"], "Move issue to another team", "Issues", 81),
     // Workspace & navigation
     action(Id::SyncWorkspace, &["r"], "Sync workspace delta", "General", 24),
+    scoped(hinted(action(Id::FocusBack, &["Esc", "←"], "Back to list", "Navigation", 0), "Back"), DETAIL),
     action(Id::CycleFocus, &["Tab"], "Cycle pane focus (Nav -> Main -> Detail)", "Navigation", 25),
     scoped(action(Id::PreviewScrollDown, &["J"], "Scroll detail preview down (+3)", "Navigation", 26), MAIN_OR_NAV),
     scoped(action(Id::PreviewScrollUp, &["K"], "Scroll detail preview up (-3)", "Navigation", 27), MAIN_OR_NAV),
@@ -275,7 +278,13 @@ pub fn build_palette_entries(scope: FocusPane) -> (Vec<PaletteEntry>, Vec<Linear
 /// Derives widest-first responsive bottom hint tiers directly from [`LINEAR_ACTIONS`].
 #[must_use]
 pub fn responsive_hint_tiers(scope: FocusPane) -> Vec<Vec<(String, &'static str)>> {
-    let all = LINEAR_ACTIONS.hint_items(scope);
+    let mut all = LINEAR_ACTIONS.hint_items(scope);
+    // The status bar shows the primary key; help shows all bindings.
+    for (keys, _) in &mut all {
+        if let Some(end) = keys.find(' ') {
+            keys.truncate(end);
+        }
+    }
     if all.is_empty() {
         return Vec::new();
     }

@@ -52,6 +52,7 @@ pub fn resolve_state(
         "started" | "in_progress" | "in progress" => Some(WorkflowStateType::Started),
         "completed" | "done" => Some(WorkflowStateType::Completed),
         "canceled" | "cancelled" => Some(WorkflowStateType::Canceled),
+        "duplicate" => Some(WorkflowStateType::Duplicate),
         _ => None,
     };
     if let Some(st) = parsed_type {

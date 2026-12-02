@@ -36,5 +36,5 @@ expression: buffer_to_text(&buf)
 │ :+1: 2                                                                                                               │
 │                                                                                                                      │
 │                                                                                                                      │
-│ ZOOM:Detail · API 2500/2500 · Idle                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
+│ ZOOM:Detail · API 2500/2500 · Idle         Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

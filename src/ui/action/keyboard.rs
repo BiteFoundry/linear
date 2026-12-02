@@ -65,6 +65,10 @@ pub fn handle_key_event(state: &mut TuiState, raw_key: KeyEvent) -> bool {
             state.clamp_selections();
             return true;
         }
+        if state.focus == FocusPane::Detail {
+            execute_action_id(state, LinearActionId::FocusBack);
+            return true;
+        }
         return false;
     }
 

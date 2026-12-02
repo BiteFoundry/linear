@@ -1,0 +1,24 @@
+---
+source: tests/tui_snapshots.rs
+expression: screen
+---
+╭─ Linear Demo · 1 List · 2 Board ───── [^K Cmd] [? Help] ─╮
+│▸╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──╮ │
+│▸│ View                                                 │││
+│ │ [        Prev tab (My Issues) / cycle                │││
+│ │ ]        Next tab (My Issues) / cycle                │││
+│ │ 1        Switch to Issue List view                   │││
+│ │ 2        Switch to Kanban Board view                 │││
+│ │ z        Toggle pane zoom (Esc unzoom)               │││
+│ │ t        Open Theme Picker (16+ presets)             │││
+│ │ 0        Reset pane divider widths                   │││
+│ │ f        Filter issues                               │││
+│ │ o        Sort issues                                 │││
+│ │ Shift+O  Group issue list                            │││
+│ │ Shift+F  Reset filters, sort, grouping               │││
+│ │ *        Toggle favorite                             │ │
+│ │ Shift+V  Save view                                   │ │
+│ │                                                      │ │
+│ │ [j/k] Scroll   [Esc] Close                           │ │
+│ ╰──────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────╯

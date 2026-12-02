@@ -3,7 +3,7 @@ source: tests/tui_views/selection.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││ All Issues (20) · 3 selected  [Esc: clear]  │ ● ENG-4  [ENG]                ││
+│─ VIEWS ──────────││▸ All Issues (20) · 3 selected  [Esc: clear] │ ● ENG-4  [ENG]                ││
 │ ▤ Inbox         3││✓▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││ Parse X-RateLimit-Requests and││
 │ ◎ My Issues     5││✓▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││ Complexity headers on every   ││
 │ ◈ Triage        1││✓▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││ response                      ││

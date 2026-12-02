@@ -1,4 +1,4 @@
-//! 12 deterministic `insta` TUI snapshots + Day-1 Drag-and-Drop, text selection,
+//! Deterministic `insta` TUI snapshots + Day-1 Drag-and-Drop, text selection,
 //! 0% idle CPU, and `SafeCursorBackend` resilience verification tests.
 
 use std::io;
@@ -24,6 +24,11 @@ use linear_cli::{
         state::{FocusPane, LinearDropTarget, NavItem, OverlayState, TuiState, UiEffect, ViewMode},
     },
 };
+
+#[path = "tui_snapshots/drag_drop.rs"]
+mod drag_drop;
+#[path = "tui_snapshots/polish.rs"]
+mod polish;
 
 fn demo_state() -> TuiState {
     TuiState::new_demo("linear-dark", false, false)
@@ -68,7 +73,7 @@ fn mouse_ev(kind: MouseEventKind, col: u16, row: u16, mods: KeyModifiers) -> Mou
 }
 
 // ============================================================================
-// 12 Deterministic `insta` TUI Snapshots (Pure LF)
+// Deterministic `insta` TUI Snapshots (Pure LF)
 // ============================================================================
 
 #[test]
@@ -142,6 +147,16 @@ fn snapshot_08_help_modal_120x36() {
     assert!(matches!(state.overlay, OverlayState::Help { .. }));
     let buf = draw_to_buffer(&mut state, 120, 36);
     insta::assert_snapshot!("08_help_modal_120x36", buffer_to_text(&buf));
+}
+
+#[test]
+fn help_modal_60x20() {
+    let mut state = demo_state();
+    press_key(&mut state, KeyCode::Char('?'), KeyModifiers::NONE);
+    let screen = buffer_to_text(&draw_to_buffer(&mut state, 60, 20));
+    assert!(screen.contains("Prev tab (My Issues) / cycle"));
+    assert!(screen.contains("Switch to Kanban Board view"));
+    insta::assert_snapshot!("help_modal_60x20", screen);
 }
 
 #[test]
@@ -304,166 +319,6 @@ fn kanban_card_drag_drop_updates_optimistically_and_rolls_back_on_error() {
         .find(|i| i.id == moved_issue.id)
         .expect("issue still present");
     assert_eq!(rolled.state_id, orig_state_id);
-}
-
-#[test]
-fn issue_row_drag_to_sidebar_cycle_and_project_with_same_target_invalid_and_esc_cancel() {
-    let mut state = demo_state();
-    let _ = draw_to_buffer(&mut state, 120, 36);
-
-    // Pick ENG-13 (backlog, cycle=None, project=proj-sqlite)
-    let visible = state.visible_issues();
-    let row_idx = visible
-        .iter()
-        .position(|i| i.identifier == "ENG-13")
-        .expect("ENG-13 in demo");
-    // Ensure ENG-13 is scrolled into view and redrawn
-    state.selected_issue_idx = row_idx;
-    let _ = draw_to_buffer(&mut state, 120, 36);
-
-    let row_rect = state
-        .hitmap
-        .find_rect(|t| *t == HitTarget::ListRow(row_idx))
-        .expect("ENG-13 row rect");
-    let proj_sqlite_nav = state
-        .nav_items
-        .iter()
-        .position(|n| matches!(n, NavItem::Project { id, .. } if id == "proj-sqlite"))
-        .expect("proj-sqlite nav");
-    let proj_kanban_nav = state
-        .nav_items
-        .iter()
-        .position(|n| matches!(n, NavItem::Project { id, .. } if id == "proj-kanban"))
-        .expect("proj-kanban nav");
-    let active_cycle_nav = state
-        .nav_items
-        .iter()
-        .position(|n| matches!(n, NavItem::ActiveCycle))
-        .expect("ActiveCycle nav");
-
-    let same_proj_rect = state
-        .hitmap
-        .find_rect(|t| *t == HitTarget::NavRow(proj_sqlite_nav))
-        .expect("same proj rect");
-    let diff_proj_rect = state
-        .hitmap
-        .find_rect(|t| *t == HitTarget::NavRow(proj_kanban_nav))
-        .expect("diff proj rect");
-    let cyc_rect = state
-        .hitmap
-        .find_rect(|t| *t == HitTarget::NavRow(active_cycle_nav))
-        .expect("active cycle rect");
-
-    // 1. Drag onto same project -> invalid feedback, then cancel with Esc!
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Down(MouseButton::Left),
-            row_rect.x + 4,
-            row_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Drag(MouseButton::Left),
-            same_proj_rect.x + 2,
-            same_proj_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let invalid_fb = state
-        .item_drag
-        .active_feedback()
-        .expect("same-target feedback");
-    assert!(
-        !invalid_fb.valid,
-        "dropping on same project must be invalid"
-    );
-
-    press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
-    assert!(!state.item_drag.is_engaged(), "Esc must cancel active drag");
-
-    // 2. Drag onto Active Cycle -> valid drop updates cycle_id optimistically!
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Down(MouseButton::Left),
-            row_rect.x + 4,
-            row_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Drag(MouseButton::Left),
-            cyc_rect.x + 2,
-            cyc_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    assert!(state.item_drag.active_feedback().is_some_and(|f| f.valid));
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Up(MouseButton::Left),
-            cyc_rect.x + 2,
-            cyc_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let eng13 = state
-        .issues
-        .iter()
-        .find(|i| i.identifier == "ENG-13")
-        .expect("ENG-13");
-    assert_eq!(eng13.cycle_id.as_deref(), Some("cyc-eng-14"));
-
-    // 3. Drag onto different Project -> valid drop updates project_id optimistically!
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Down(MouseButton::Left),
-            row_rect.x + 4,
-            row_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Drag(MouseButton::Left),
-            diff_proj_rect.x + 2,
-            diff_proj_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    assert!(state.item_drag.active_feedback().is_some_and(|f| f.valid));
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Up(MouseButton::Left),
-            diff_proj_rect.x + 2,
-            diff_proj_rect.y,
-            KeyModifiers::NONE,
-        ),
-        None,
-    );
-    let eng13 = state
-        .issues
-        .iter()
-        .find(|i| i.identifier == "ENG-13")
-        .expect("ENG-13");
-    assert_eq!(eng13.project_id.as_deref(), Some("proj-kanban"));
 }
 
 #[test]

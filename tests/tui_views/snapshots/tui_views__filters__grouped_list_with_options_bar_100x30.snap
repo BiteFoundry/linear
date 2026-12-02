@@ -3,7 +3,7 @@ source: tests/tui_views/filters.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ◈ ENG-10  [ENG]                │
+│─ VIEWS ───────────│▸ All Issues (20)  [1:List 2:Board]          │ ◈ ENG-10  [ENG]                │
 │ ▤ Inbox          3│ Sort: Priority · Group: Status  [F: reset]  │ Investigate occasional timeout │
 │ ◎ My Issues      5│━ Triage (2) ───────────────────────────────││ when paginating >500 archived  │
 │ ◈ Triage         1│▸▲ ◈ ENG-10 Investigate occasional timeout …││ issues                         │

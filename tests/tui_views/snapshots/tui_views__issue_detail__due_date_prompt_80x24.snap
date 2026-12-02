@@ -3,7 +3,7 @@ source: tests/tui_views/issue_detail.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││ All Issues (20)  [1:List 2:…│ ● ENG-1  [ENG]            ││
+│─ VIEWS ──────────││▸ All Issues (20)  [1:List 2…│ ● ENG-1  [ENG]            ││
 │ ▤ Inbox         3││▸▲ ● ENG-1  Enforce raw Auth…│ Enforce raw Authorization ││
 │ ◎ My Issues     5││ ▲ ◐ ENG-2  Implement Relay …│ header for lin_api_       ││
 │ ◈ Triage        1││ ▂ ◐ ENG-3  Add trigram FTS5…│ personal keys             ││

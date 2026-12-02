@@ -3,7 +3,7 @@ source: tests/tui_views/issue_ops.rs
 expression: snapshot
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│ All Issues (20)  [1:List 2:Board]           │ ● ENG-1  [ENG]                ││
+│─ VIEWS ───────────│▸ All Issues (20)  [1:List 2:Board]          │ ● ENG-1  [ENG]                ││
 │ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
 │ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
 │ ◈ Triage         1│ ▂ ◐ ENG-3  Add trigram FTS5 index wi… C14 MP│ keys                          ││
