@@ -179,6 +179,11 @@ impl TuiState {
 
     /// Opens the `c` Create Issue modal pre-seeded with the active team.
     pub fn open_create_issue_modal(&mut self) {
+        if let Some(draft) = self.create_draft.take() {
+            self.open_overlay(OverlayState::CreateIssue(draft));
+            self.toast_info("Draft restored · Ctrl+U clears");
+            return;
+        }
         let teams: Vec<(String, String)> = self
             .teams
             .iter()
@@ -194,7 +199,7 @@ impl TuiState {
             template_id: None,
             labels: None,
             title: String::new(),
-            priority: 2,
+            priority: 0,
             description: String::new(),
             field: CreateField::Title,
         }));
@@ -206,6 +211,14 @@ impl TuiState {
             self.toast_warn("No issue selected");
             return;
         };
+        if let Some(draft) = self
+            .comment_draft
+            .take_if(|draft| draft.target == CommentTarget::New && draft.issue_id == issue.id)
+        {
+            self.open_overlay(OverlayState::CommentComposer(draft));
+            self.toast_info("Draft restored · Ctrl+U clears");
+            return;
+        }
         self.open_overlay(OverlayState::CommentComposer(CommentModal {
             issue_id: issue.id,
             identifier: issue.identifier,
@@ -323,19 +336,44 @@ impl TuiState {
         self.open_overlay(OverlayState::ImagePreview { state, cache_key });
     }
 
-    /// Requests exit: exits immediately when clean, or opens `ConfirmSpec::standard` when unsaved edits exist.
+    /// Confirms draft discard before draining writes. A second quit skips the drain.
     pub fn request_quit(&mut self) {
-        if self.overlay.has_unsaved_edits() {
+        if self.quitting {
+            self.should_quit = true;
+        } else if self.overlay.has_unsaved_edits()
+            || self.create_draft.is_some()
+            || self.comment_draft.is_some()
+        {
+            self.close_overlay();
             let spec = ConfirmSpec::standard(
                 "Discard Unsaved Draft?",
-                "You have unsaved text in the open editor modal. Quit anyway?",
+                "You have unsaved drafts. Quit anyway?",
             );
             self.open_overlay(OverlayState::ConfirmQuit {
                 spec,
                 layout: Default::default(),
             });
         } else {
+            self.begin_quit();
+        }
+    }
+
+    pub(crate) fn begin_quit(&mut self) {
+        self.quitting = true;
+        self.settle_quit();
+    }
+
+    pub(crate) fn settle_quit(&mut self) {
+        if self.quitting && self.pending_writes == 0 && self.queued_writes() == 0 {
+            self.quitting = false;
             self.should_quit = true;
         }
+    }
+
+    pub(crate) fn queued_writes(&self) -> usize {
+        self.pending_effects
+            .iter()
+            .filter(|effect| effect.is_write())
+            .count()
     }
 }

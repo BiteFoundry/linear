@@ -19,7 +19,7 @@ expression: snapshot
 │─ WORKSPAC│ 6. 8                                                                       │         ││
 │ ▣ Project│ 7. Clear estimate                                                          │─────────││
 │ ▣ Documen│                                                                            │          │
-│ ▣ Initiat│ [Enter] Select   [Esc] Close                                               │          │
+│ ▣ Initiat│ [1-9/Enter] Select   [Esc] Close                                           │          │
 │─ TEAMS ──╰────────────────────────────────────────────────────────────────────────────╯          │
 │ ■ ENG · Backen… 14│ ▂ ○ DES-4  Wire Ctrl+K command palet… C14 ST│ lin_api_... with HTTP 401.     │
 │ ■ DES · Design … 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification …│                                │

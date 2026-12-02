@@ -107,7 +107,11 @@ pub struct CreateIssueModal {
 
 impl CreateIssueModal {
     pub fn has_draft(&self) -> bool {
-        !self.title.trim().is_empty() || !self.description.trim().is_empty()
+        !self.title.trim().is_empty()
+            || !self.description.trim().is_empty()
+            || self.template_id.is_some()
+            || self.labels.is_some()
+            || self.priority != 0
     }
 }
 
@@ -401,4 +405,27 @@ pub enum UiEffect {
         document_id: String,
         content: String,
     },
+}
+
+impl UiEffect {
+    pub fn is_write(&self) -> bool {
+        use super::{action::overlays_v03::IssueOperation, state_favorites::ViewAction};
+
+        match self {
+            Self::UpdateIssue { .. }
+            | Self::CreateIssue(_)
+            | Self::AddComment { .. }
+            | Self::ArchiveIssue { .. }
+            | Self::InboxWrite(_)
+            | Self::CreateDocumentInEditor(..)
+            | Self::EditDocument { .. }
+            | Self::SaveTheme(_) => true,
+            Self::Detail { request, .. } => request.done_message().is_some(),
+            Self::IssueOperation(_, op) => !matches!(op, IssueOperation::LoadMilestones(_)),
+            Self::Project { request, .. } => request.done_message().is_some(),
+            Self::Document { request, .. } => request.done_message().is_some(),
+            Self::ManageView(action) => !matches!(action, ViewAction::OpenIssue(_)),
+            _ => false,
+        }
+    }
 }

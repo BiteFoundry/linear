@@ -13,7 +13,7 @@ use linear_cli::{
     },
 };
 
-use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+use crate::support::{buffer_to_text, ctrl, demo_state, draw, press, type_keys};
 
 /// Demo state with `identifier` selected in All Issues.
 fn state_on(identifier: &str) -> TuiState {
@@ -244,7 +244,7 @@ fn comment_actions_reply_react_edit_and_delete_an_own_comment() {
     };
     assert_eq!(modal.target, CommentTarget::Reply("cmt-1".into()));
     type_keys(&mut state, "ok");
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
 
     type_keys(&mut state, "Mj");
     press(&mut state, KeyCode::Enter);
@@ -258,7 +258,7 @@ fn comment_actions_reply_react_edit_and_delete_an_own_comment() {
     };
     assert!(modal.body.starts_with("Confirmed against live Linear API"));
     type_keys(&mut state, "!");
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
 
     type_keys(&mut state, "Mjjj");
     press(&mut state, KeyCode::Enter);

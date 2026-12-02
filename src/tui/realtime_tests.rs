@@ -176,7 +176,13 @@ async fn next_update(
     let mut backlog = TermEventBacklog::new();
     let outcome = timeout(
         Duration::from_secs(12),
-        wait_into_backlog(term_rx, async_rx, deadline, &mut backlog),
+        wait_into_backlog(
+            term_rx,
+            async_rx,
+            &mut unbounded_channel().1,
+            deadline,
+            &mut backlog,
+        ),
     )
     .await
     .expect("WebSocket event should wake the idle TUI");

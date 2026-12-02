@@ -460,7 +460,7 @@ fn handle_overlay_click(state: &mut TuiState, col: u16, row: u16) -> bool {
                     comment_id,
                     ..
                 } => state.delete_comment_confirmed(&issue_id, &comment_id),
-                OverlayState::ConfirmQuit { .. } => state.should_quit = true,
+                OverlayState::ConfirmQuit { .. } => state.begin_quit(),
                 other => state.overlay = other,
             }
             true

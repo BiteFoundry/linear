@@ -13,7 +13,7 @@ use linear_cli::{
     },
 };
 
-use crate::support::{buffer_to_text, demo_state, draw, press, type_keys};
+use crate::support::{buffer_to_text, ctrl, demo_state, draw, press, type_keys};
 
 fn projects_state() -> TuiState {
     let mut state = demo_state();
@@ -102,10 +102,10 @@ fn u_posts_a_status_update_with_the_chosen_health() {
     assert!(text.contains("Health: At risk"), "{text}");
 
     // An empty update is not posted.
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
     assert!(state.overlay.is_open());
     type_keys(&mut state, "FTS5 review slipped a week");
-    press(&mut state, KeyCode::Enter);
+    ctrl(&mut state, 's');
     assert!(!state.overlay.is_open());
     let effects = state.take_effects();
     let [UiEffect::Project {

@@ -16,7 +16,7 @@ use bitefoundry_tui_chrome::{
     TerminalGuard, TerminalOptions, BATCH_EVENT_CAP, BATCH_TIME_CAP,
 };
 use ratatui::{backend::CrosstermBackend, buffer::Buffer, crossterm::event::Event, Terminal};
-use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use crate::{
     config::AppConfig,
@@ -30,6 +30,9 @@ use crate::{
     ui::{render, TuiState},
 };
 
+#[cfg(test)]
+#[path = "quit_tests.rs"]
+mod quit_tests;
 #[cfg(test)]
 #[path = "realtime_tests.rs"]
 mod realtime_tests;
@@ -59,6 +62,7 @@ pub async fn run_event_loop(
     let event_reader = EventReader::spawn(move |ev| term_ev_tx.send(ev).is_ok())?;
 
     let (async_tx, mut async_rx) = unbounded_channel::<AsyncResult>();
+    let (write_tx, mut write_rx) = unbounded_channel::<AsyncResult>();
     let mut realtime_task = start_realtime(service.as_ref(), &cfg, &async_tx);
     let mut pacer = FramePacer::default();
     let mut backlog = TermEventBacklog::new();
@@ -67,6 +71,15 @@ pub async fn run_event_loop(
     let mut dirty = true;
 
     while !state.should_quit {
+        if let Some(msg) = poll_write(&mut state, &write_tx, &mut write_rx) {
+            apply_async_result(&mut state, &mut service, msg);
+            dirty = true;
+            continue;
+        }
+        if state.should_quit {
+            break;
+        }
+
         // Render synchronized frame when dirty and the pacer window allows.
         render_frame_pass(
             &mut terminal,
@@ -89,14 +102,22 @@ pub async fn run_event_loop(
             &cfg_dir,
             config_dir_override.as_deref(),
             &mut handles,
-            &async_tx,
+            (&async_tx, &write_tx),
         ) {
             dirty = true;
             continue;
         }
 
         let deadline = compute_loop_deadline(&state, dirty, &pacer, Instant::now());
-        match wait_into_backlog(&mut term_ev_rx, &mut async_rx, deadline, &mut backlog).await {
+        match wait_into_backlog(
+            &mut term_ev_rx,
+            &mut async_rx,
+            &mut write_rx,
+            deadline,
+            &mut backlog,
+        )
+        .await
+        {
             WaitOutcome::Events => {
                 process_event_batch(&mut state, &mut backlog, last_buffer.as_ref(), &mut dirty);
             }
@@ -123,7 +144,25 @@ pub async fn run_event_loop(
 
     pixel_tracker.reset();
     let _ = flush_kitty_cleanup_if_used(&mut io::stdout(), false);
+    let pending = state.pending_writes + state.queued_writes();
+    if pending > 0 {
+        anyhow::bail!("Quit before {pending} change(s) reached Linear");
+    }
     Ok(())
+}
+
+fn poll_write(
+    state: &mut TuiState,
+    write_tx: &UnboundedSender<AsyncResult>,
+    write_rx: &mut UnboundedReceiver<AsyncResult>,
+) -> Option<AsyncResult> {
+    state.pending_writes = write_tx.strong_count().saturating_sub(1);
+    // A completed write can still have a result waiting to be applied.
+    if let Ok(msg) = write_rx.try_recv() {
+        return Some(msg);
+    }
+    state.settle_quit();
+    None
 }
 
 /// Computes the next wakeup deadline for the TUI event loop.
@@ -195,6 +234,7 @@ enum WaitOutcome {
 async fn wait_into_backlog(
     term_ev_rx: &mut UnboundedReceiver<Event>,
     async_rx: &mut UnboundedReceiver<AsyncResult>,
+    write_rx: &mut UnboundedReceiver<AsyncResult>,
     deadline: Option<Instant>,
     backlog: &mut TermEventBacklog,
 ) -> WaitOutcome {
@@ -207,6 +247,7 @@ async fn wait_into_backlog(
             None => return WaitOutcome::Disconnected,
         },
         Some(msg) = async_rx.recv() => return WaitOutcome::Async(Box::new(msg)),
+        Some(msg) = write_rx.recv() => return WaitOutcome::Async(Box::new(msg)),
         () = async {
             match deadline {
                 Some(deadline) => tokio::time::sleep_until(deadline.into()).await,

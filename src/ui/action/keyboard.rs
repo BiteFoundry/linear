@@ -125,7 +125,7 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
     if key.modifiers.contains(KeyModifiers::CONTROL) {
         return match key.code {
             KeyCode::Char('c' | 'C') => {
-                state.should_quit = true;
+                state.request_quit();
                 true
             }
             KeyCode::Char('l' | 'L') => {
@@ -157,7 +157,7 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
             true
         }
         KeyCode::Esc => {
-            state.should_quit = true;
+            state.request_quit();
             true
         }
         // Enter signs in with the pasted API key, or with the browser when nothing was pasted.
@@ -177,7 +177,7 @@ fn handle_onboarding_key(state: &mut TuiState, raw_key: KeyEvent) -> bool {
         KeyCode::Char('q')
             if state.onboarding_api_key.is_empty() && !state.onboarding_submitting =>
         {
-            state.should_quit = true;
+            state.request_quit();
             true
         }
         KeyCode::Char('?')

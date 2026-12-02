@@ -23,7 +23,7 @@ expression: buffer_to_text(&buf)
 │─ TEAMS ────────────│ 6. Done                                                          completed │                   ││
 │ ■ ENG · Backend & …│ 7. Canceled                                                       canceled │                   ││
 │ ■ DES · Design Syst│                                                                            │                   ││
-│─ PROJECTS ─────────│ [Enter] Select   [Esc] Close                                               │in_api_ and Bearer ││
+│─ PROJECTS ─────────│ [1-9/Enter] Select   [Esc] Close                                           │in_api_ and Bearer ││
 │ ◆ Offline SQLite S…╰────────────────────────────────────────────────────────────────────────────╯2.0.               ││
 │ ◆ Kanban Board & Dr… 6│                                                      │                                      ││
 │ ◆ AI Agent MCP Suite 4│                                                      │ Relations (1)                        ││

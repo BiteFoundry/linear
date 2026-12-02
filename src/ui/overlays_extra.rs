@@ -7,9 +7,11 @@ use bitefoundry_tui_chrome::{
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
+    style::Style,
     text::Span,
     widgets::{Block, BorderType, Borders, Widget},
 };
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
     models::priority_label,
@@ -137,12 +139,18 @@ pub fn render_create_issue_modal(
 
     // Priority selector row
     let prio_focus = modal.field == CreateField::Priority;
-    let prio_line = format!(
-        " Priority: P{} ({})  {}",
-        modal.priority,
-        priority_label(modal.priority),
-        if prio_focus { "[←/→ or 0..4]" } else { "" }
-    );
+    let priority = modal.priority;
+    let label = priority_label(priority);
+    let prio_hint = if prio_focus {
+        "  [←/→ or 0..4]"
+    } else {
+        ""
+    };
+    let prio_line = if priority == 0 {
+        format!(" Priority: {label}{prio_hint}")
+    } else {
+        format!(" Priority: P{priority} ({label}){prio_hint}")
+    };
     buf.set_stringn(
         inner.x,
         y,
@@ -174,7 +182,7 @@ pub fn render_create_issue_modal(
     let title_val = if modal.title.is_empty() && !title_focus {
         "  (required)".to_string()
     } else if title_focus {
-        format!("  {}▏", modal.title)
+        format!("  {}", tail_width(&format!("{}▏", modal.title), w - 2))
     } else {
         format!("  {}", modal.title)
     };
@@ -208,20 +216,13 @@ pub fn render_create_issue_modal(
         buf.set_stringn(inner.x, y, format!(" Labels:   {names}"), w, p.muted());
         y = y.saturating_add(1);
     }
-    render_create_description(buf, inner, y, modal, p);
-
-    // Footer hint
-    let footer_y = inner.bottom().saturating_sub(1);
-    buf.set_stringn(
-        inner.x.saturating_add(1),
-        footer_y,
-        truncate_width(
-            "Tab Next Field · Enter/Ctrl+S Create · Esc Cancel",
-            w.saturating_sub(1),
-        ),
-        w.saturating_sub(1),
-        p.muted(),
-    );
+    let footer = if modal.field == CreateField::Description {
+        "Enter New line · Ctrl+S Create · Tab Next · ^U Clear · Esc Close"
+    } else {
+        "Enter/Ctrl+S Create · Tab Next Field · ^U Clear · Esc Close"
+    };
+    let footer_y = render_multiline_footer(buf, inner, footer, p.muted());
+    render_create_description(buf, inner, y, footer_y, modal, p);
 }
 
 fn render_template_field(
@@ -252,6 +253,7 @@ fn render_create_description(
     buf: &mut Buffer,
     inner: Rect,
     mut y: u16,
+    footer_y: u16,
     modal: &CreateIssueModal,
     p: &crate::ui::theme::LinearPalette,
 ) {
@@ -262,7 +264,7 @@ fn render_create_description(
     } else {
         "  Description (Markdown):"
     };
-    if y < inner.bottom().saturating_sub(1) {
+    if y < footer_y {
         buf.set_stringn(
             inner.x,
             y,
@@ -285,14 +287,13 @@ fn render_create_description(
         modal.description.clone()
     };
     let desc_style = if desc_focus { p.primary() } else { p.muted() };
-    for line in wrap_plain_text(&desc_display, w.saturating_sub(2).max(6)) {
-        if y >= inner.bottom().saturating_sub(1) {
-            break;
-        }
+    let lines = wrap_plain_text(&desc_display, w - 2);
+    let rows = usize::from(footer_y.saturating_sub(y));
+    for line in lines.iter().skip(lines.len().saturating_sub(rows)) {
         buf.set_stringn(
             inner.x.saturating_add(2),
             y,
-            truncate_width(&line, w.saturating_sub(2)),
+            line,
             w.saturating_sub(2),
             desc_style,
         );
@@ -316,28 +317,14 @@ pub fn render_comment_modal(
 
     let p = &state.palette;
     let surface = p.modal_surface();
-    let (title, footer) = match modal.target {
-        CommentTarget::New => (
-            format!(" Comment on {} ", modal.identifier),
-            "Enter/Ctrl+S Post Comment · Esc Cancel",
-        ),
-        CommentTarget::Reply(_) => (
-            format!(" Reply on {} ", modal.identifier),
-            "Enter/Ctrl+S Post Reply · Esc Cancel",
-        ),
-        CommentTarget::Edit(_) => (
-            format!(" Edit comment on {} ", modal.identifier),
-            "Enter/Ctrl+S Save · Esc Cancel",
-        ),
-        CommentTarget::EditProjectUpdate { .. } => (
-            format!(" Edit update on {} ", modal.identifier),
-            "Enter/Ctrl+S Save · Esc Cancel",
-        ),
-        CommentTarget::ProjectUpdate(_) => (
-            format!(" Update on {} ", modal.identifier),
-            "Enter/Ctrl+S Post Update · Esc Cancel",
-        ),
+    let (title, submit) = match modal.target {
+        CommentTarget::New => ("Comment", "Post Comment"),
+        CommentTarget::Reply(_) => ("Reply", "Post Reply"),
+        CommentTarget::Edit(_) => ("Edit comment", "Save"),
+        CommentTarget::EditProjectUpdate { .. } => ("Edit update", "Save"),
+        CommentTarget::ProjectUpdate(_) => ("Update", "Post Update"),
     };
+    let title = format!(" {title} on {} ", modal.identifier);
     let block = Block::default()
         .title(Span::styled(title, p.primary_bold()))
         .borders(Borders::ALL)
@@ -365,51 +352,43 @@ pub fn render_comment_modal(
     let popup_rows = mentions
         .as_ref()
         .map_or(0, |(_, users)| users.len().clamp(1, 4));
-    let body_end = inner
-        .bottom()
-        .saturating_sub(1 + popup_rows as u16)
-        .max(inner.y + 2);
+    let footer = if mentions.is_some() {
+        "↑/↓ Select · Tab/Enter Mention · Esc Dismiss".into()
+    } else {
+        format!("Enter New line · Ctrl+S {submit} · ^U Clear · Esc Close")
+    };
+    let footer_y = render_multiline_footer(buf, inner, &footer, p.muted());
     let body_display = format!("{}▏", modal.body);
     let mut y = inner.y.saturating_add(2);
-    for line in wrap_plain_text(&body_display, w.saturating_sub(2).max(6)) {
-        if y >= body_end {
-            break;
-        }
+    let body_end = footer_y.saturating_sub(popup_rows as u16).max(y);
+    let lines = wrap_plain_text(&body_display, w - 2);
+    let rows = usize::from(body_end - y);
+    for line in lines.iter().skip(lines.len().saturating_sub(rows)) {
         buf.set_stringn(
             inner.x.saturating_add(1),
             y,
-            truncate_width(&line, w.saturating_sub(2)),
+            line,
             w.saturating_sub(2),
             p.primary(),
         );
         y = y.saturating_add(1);
     }
 
-    let footer_y = inner.bottom().saturating_sub(1);
-    let footer = if let Some((row, users)) = mentions {
-        render_mentions(buf, inner, body_end, row, &users, p);
-        "↑/↓ Select · Tab/Enter Mention · Esc Dismiss"
-    } else {
-        footer
-    };
-    buf.set_stringn(
-        inner.x.saturating_add(1),
-        footer_y,
-        truncate_width(footer, w.saturating_sub(1)),
-        w.saturating_sub(1),
-        p.muted(),
-    );
+    if let Some((row, users)) = mentions {
+        render_mentions(buf, inner, body_end, footer_y, row, &users, p);
+    }
 }
 
 fn render_mentions(
     buf: &mut Buffer,
     inner: Rect,
     y: u16,
+    footer_y: u16,
     selected: usize,
     users: &[&crate::models::LinearUser],
     p: &crate::ui::theme::LinearPalette,
 ) {
-    if y >= inner.bottom().saturating_sub(1) {
+    if y >= footer_y {
         return;
     }
     let x = inner.x + 1;
@@ -418,7 +397,7 @@ fn render_mentions(
         buf.set_stringn(x, y, "No matching users", width, p.muted());
         return;
     }
-    let rows = usize::from(inner.bottom() - y - 1);
+    let rows = usize::from(footer_y - y);
     let start = selected.saturating_add(1).saturating_sub(rows);
     for (line, user) in users.iter().skip(start).take(rows).enumerate() {
         let style = if line + start == selected {
@@ -492,8 +471,39 @@ pub fn render_prompt_modal(
     buf.set_stringn(x, inner.y, truncate_width(hint, w), w, p.muted());
     let value = format!("{}▏", modal.value);
     let row = inner.y.saturating_add(2);
-    buf.set_stringn(x, row, truncate_width(&value, w), w, p.selected());
+    buf.set_stringn(x, row, tail_width(&value, w), w, p.selected());
     let footer = "Enter Save · Esc Cancel";
     let footer_y = inner.bottom().saturating_sub(1);
     buf.set_stringn(x, footer_y, truncate_width(footer, w), w, p.muted());
+}
+
+fn render_multiline_footer(buf: &mut Buffer, inner: Rect, footer: &str, style: Style) -> u16 {
+    let width = usize::from(inner.width - 1);
+    let lines = wrap_plain_text(footer, width);
+    let rows = lines.len().min(usize::from(inner.height / 2));
+    let y = inner.bottom() - rows as u16;
+    for (offset, line) in lines.iter().take(rows).enumerate() {
+        buf.set_stringn(inner.x + 1, y + offset as u16, line, width, style);
+    }
+    y
+}
+
+fn tail_width(s: &str, max: usize) -> String {
+    if max == 0 {
+        return String::new();
+    }
+    if s.width() <= max {
+        return s.to_string();
+    }
+    let mut remaining = max - 1;
+    let mut start = s.len();
+    for (index, ch) in s.char_indices().rev() {
+        let width = ch.width().unwrap_or(0);
+        if width > remaining {
+            break;
+        }
+        remaining -= width;
+        start = index;
+    }
+    format!("…{}", &s[start..])
 }
