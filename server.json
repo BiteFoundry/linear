@@ -3,7 +3,7 @@
   "name": "io.github.BiteFoundry/linear",
   "title": "Linear (TUI, CLI & MCP)",
   "description": "Linear MCP server, CLI, local HTTP API, and TUI in Rust with offline SQLite FTS5 sync & Kanban board.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "websiteUrl": "https://bitefoundry.dev/#app-linear",
   "repository": {
     "url": "https://github.com/BiteFoundry/linear",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/bitefoundry/linear:0.4.0",
+      "identifier": "ghcr.io/bitefoundry/linear:0.4.1",
       "transport": {
         "type": "stdio"
       },
