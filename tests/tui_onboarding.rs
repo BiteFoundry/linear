@@ -31,7 +31,9 @@ use linear_cli::{
 };
 
 fn unauth_state() -> TuiState {
-    TuiState::new_unauthenticated("linear-dark", false, false, true)
+    let mut state = TuiState::new_unauthenticated("linear-dark", false, false, true);
+    state.icons = bitefoundry_tui_chrome::IconSet::unicode();
+    state
 }
 
 fn draw_to_buffer(state: &mut TuiState, width: u16, height: u16) -> Buffer {

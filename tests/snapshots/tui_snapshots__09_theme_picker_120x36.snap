@@ -10,7 +10,7 @@ expression: buffer_to_text(&buf)
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
 │┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
 │─ FAVORITES ───────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
-│ ★ Bugs                │ ▂│ / Type / to filter themes...                                   │cle 14 — Offline Engine  ││
+│ ★ Bugs                │ ▂│ / Type / to filter themes...                                   │cle 14 - Offline Engine  ││
 │ ★ Kanban Polish       │ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
 │─ SAVED VIEWS ─────────│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
 │ ◇ Bugs               2│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││

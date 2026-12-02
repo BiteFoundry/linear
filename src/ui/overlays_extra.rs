@@ -2,12 +2,14 @@
 //! the one-line property prompt.
 
 use bitefoundry_tui_chrome::{
-    centered_modal_rect, clear_box_area, truncate_width, wrap_plain_text,
+    centered_modal_rect, clear_box_area, truncate_width, truncate_width_ascii, wrap_plain_text,
+    ASCII_BORDER_SET,
 };
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
     style::Style,
+    symbols::border,
     text::Span,
     widgets::{Block, BorderType, Borders, Widget},
 };
@@ -93,11 +95,24 @@ pub fn render_create_issue_modal(
     state.hitmap.push(rect, HitTarget::OverlayBody(rect));
 
     let p = &state.palette;
+    let ascii = state.icons.is_ascii();
+    let marker = state.icons.chevron_right;
+    let cursor = if ascii { "|" } else { "▏" };
+    let switch_hint = if ascii {
+        "  [Left/Right switch]"
+    } else {
+        "  [←/→ switch]"
+    };
+    let sep = if ascii { "-" } else { "—" };
     let surface = p.modal_surface();
     let block = Block::default()
         .title(Span::styled(" New Linear Issue (c) ", p.primary_bold()))
         .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
+        .border_set(if ascii {
+            ASCII_BORDER_SET
+        } else {
+            border::ROUNDED
+        })
         .border_style(p.rule_focused())
         .style(surface);
     let inner = block.inner(rect);
@@ -113,18 +128,15 @@ pub fn render_create_issue_modal(
     let team_label = modal
         .teams
         .get(modal.team_idx)
-        .map(|(k, n)| format!("{k} — {n}"))
+        .map(|(k, n)| format!("{k} {sep} {n}"))
         .unwrap_or_else(|| "ENG".to_string());
     let team_focus = modal.field == CreateField::Team;
-    let team_line = format!(
-        " Team:     {}  {}",
-        team_label,
-        if team_focus { "[←/→ switch]" } else { "" }
-    );
+    let team_hint = if team_focus { switch_hint } else { "  " };
+    let team_line = format!(" Team:     {team_label}{team_hint}");
     buf.set_stringn(
         inner.x,
         y,
-        truncate_width(&team_line, w),
+        truncate_width_ascii(&team_line, w, ascii),
         w,
         if team_focus {
             p.selected()
@@ -134,17 +146,17 @@ pub fn render_create_issue_modal(
     );
     y = y.saturating_add(1);
 
-    render_template_field(buf, inner, y, modal, state);
+    render_template_field(buf, inner, y, modal, state, switch_hint);
     y = y.saturating_add(1);
 
     // Priority selector row
     let prio_focus = modal.field == CreateField::Priority;
     let priority = modal.priority;
     let label = priority_label(priority);
-    let prio_hint = if prio_focus {
-        "  [←/→ or 0..4]"
-    } else {
-        ""
+    let prio_hint = match (prio_focus, ascii) {
+        (false, _) => "",
+        (true, true) => "  [Left/Right or 0..4]",
+        (true, false) => "  [←/→ or 0..4]",
     };
     let prio_line = if priority == 0 {
         format!(" Priority: {label}{prio_hint}")
@@ -154,7 +166,7 @@ pub fn render_create_issue_modal(
     buf.set_stringn(
         inner.x,
         y,
-        truncate_width(&prio_line, w),
+        truncate_width_ascii(&prio_line, w, ascii),
         w,
         if prio_focus {
             p.selected()
@@ -166,15 +178,11 @@ pub fn render_create_issue_modal(
 
     // Title input row
     let title_focus = modal.field == CreateField::Title;
-    let title_hdr = if title_focus {
-        "▸ Title:"
-    } else {
-        "  Title:"
-    };
+    let title_prefix = if title_focus { marker } else { " " };
     buf.set_stringn(
         inner.x,
         y,
-        title_hdr,
+        format!("{title_prefix} Title:"),
         w,
         if title_focus { p.accent() } else { p.muted() },
     );
@@ -182,14 +190,17 @@ pub fn render_create_issue_modal(
     let title_val = if modal.title.is_empty() && !title_focus {
         "  (required)".to_string()
     } else if title_focus {
-        format!("  {}", tail_width(&format!("{}▏", modal.title), w - 2))
+        format!(
+            "  {}",
+            tail_width(&format!("{}{cursor}", modal.title), w - 2, ascii)
+        )
     } else {
         format!("  {}", modal.title)
     };
     buf.set_stringn(
         inner.x,
         y,
-        truncate_width(&title_val, w),
+        truncate_width_ascii(&title_val, w, ascii),
         w,
         if title_focus {
             p.selected()
@@ -221,8 +232,15 @@ pub fn render_create_issue_modal(
     } else {
         "Enter/Ctrl+S Create · Tab Next Field · ^U Clear · Esc Close"
     };
+    let ascii_footer;
+    let footer = if ascii {
+        ascii_footer = footer.replace('·', "|");
+        &ascii_footer
+    } else {
+        footer
+    };
     let footer_y = render_multiline_footer(buf, inner, footer, p.muted());
-    render_create_description(buf, inner, y, footer_y, modal, p);
+    render_create_description(buf, inner, y, footer_y, modal, state);
 }
 
 fn render_template_field(
@@ -231,6 +249,7 @@ fn render_template_field(
     y: u16,
     modal: &CreateIssueModal,
     state: &TuiState,
+    switch_hint: &str,
 ) {
     let selected = state
         .templates
@@ -238,7 +257,7 @@ fn render_template_field(
         .find(|t| Some(&t.id) == modal.template_id.as_ref());
     let name = selected.map_or("None", |t| &t.name);
     let focused = modal.field == CreateField::Template;
-    let hint = if focused { "  [←/→ switch]" } else { "" };
+    let hint = if focused { switch_hint } else { "" };
     let p = &state.palette;
     buf.set_stringn(
         inner.x,
@@ -255,34 +274,30 @@ fn render_create_description(
     mut y: u16,
     footer_y: u16,
     modal: &CreateIssueModal,
-    p: &crate::ui::theme::LinearPalette,
+    state: &TuiState,
 ) {
+    let p = &state.palette;
+    let ascii = state.icons.is_ascii();
+    let marker = state.icons.chevron_right;
+    let cursor = if ascii { "|" } else { "▏" };
     let w = usize::from(inner.width);
     let desc_focus = modal.field == CreateField::Description;
-    let desc_hdr = if desc_focus {
-        "▸ Description (Markdown):"
-    } else {
-        "  Description (Markdown):"
-    };
+    let desc_prefix = if desc_focus { marker } else { " " };
     if y < footer_y {
         buf.set_stringn(
             inner.x,
             y,
-            desc_hdr,
+            format!("{desc_prefix} Description (Markdown):"),
             w,
             if desc_focus { p.accent() } else { p.muted() },
         );
         y = y.saturating_add(1);
     }
 
-    let desc_display = if modal.description.is_empty() {
-        if desc_focus {
-            "▏".to_string()
-        } else {
-            "(optional)".to_string()
-        }
-    } else if desc_focus {
-        format!("{}▏", modal.description)
+    let desc_display = if desc_focus {
+        format!("{}{cursor}", modal.description)
+    } else if modal.description.is_empty() {
+        "(optional)".to_string()
     } else {
         modal.description.clone()
     };
@@ -471,7 +486,7 @@ pub fn render_prompt_modal(
     buf.set_stringn(x, inner.y, truncate_width(hint, w), w, p.muted());
     let value = format!("{}▏", modal.value);
     let row = inner.y.saturating_add(2);
-    buf.set_stringn(x, row, tail_width(&value, w), w, p.selected());
+    buf.set_stringn(x, row, tail_width(&value, w, false), w, p.selected());
     let footer = "Enter Save · Esc Cancel";
     let footer_y = inner.bottom().saturating_sub(1);
     buf.set_stringn(x, footer_y, truncate_width(footer, w), w, p.muted());
@@ -488,14 +503,15 @@ fn render_multiline_footer(buf: &mut Buffer, inner: Rect, footer: &str, style: S
     y
 }
 
-fn tail_width(s: &str, max: usize) -> String {
+fn tail_width(s: &str, max: usize, ascii: bool) -> String {
     if max == 0 {
         return String::new();
     }
     if s.width() <= max {
         return s.to_string();
     }
-    let mut remaining = max - 1;
+    let prefix = if ascii { &"..."[..max.min(3)] } else { "…" };
+    let mut remaining = max - prefix.width();
     let mut start = s.len();
     for (index, ch) in s.char_indices().rev() {
         let width = ch.width().unwrap_or(0);
@@ -505,5 +521,5 @@ fn tail_width(s: &str, max: usize) -> String {
         remaining -= width;
         start = index;
     }
-    format!("…{}", &s[start..])
+    format!("{prefix}{}", &s[start..])
 }

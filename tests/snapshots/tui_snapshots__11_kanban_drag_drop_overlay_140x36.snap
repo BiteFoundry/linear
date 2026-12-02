@@ -11,7 +11,7 @@ expression: buffer_to_text(&buf)
 │┃☰  All Issues       20││ 10k-issue SQLite │┃ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Todo                   │
 │─ FAVORITES ───────────│  #perf            │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
 │ ★ Bugs                ││ ▫ ENG-14         ││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
-│ ★ Kanban Polish       ││ Add GitHub       ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 — Offline Engi│
+│ ★ Kanban Polish       ││ Add GitHub       ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 - Offline Engi│
 │─ SAVED VIEWS ─────────││ Releases SHA-256 ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
 │ ◇ Bugs               2│  #infra           │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
 │ ◇ My issues          5││ ▪ DES-6        ST││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │

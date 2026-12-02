@@ -80,6 +80,7 @@ fn template_prefills_fields_and_submits_defaults() {
     let mut state = issue_state();
     type_keys(&mut state, "c");
     press(&mut state, KeyCode::BackTab);
+    press(&mut state, KeyCode::BackTab);
     press(&mut state, KeyCode::Right);
     let text = buffer_to_text(&draw(&mut state, 100, 26));
     assert!(text.contains("Bug report") && text.contains("Labels:   bug"));

@@ -5,9 +5,9 @@
 use std::time::Instant;
 
 use bitefoundry_tui_chrome::{
-    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints,
-    render_which_key_for_leader, truncate_width, FrameHeader, FrameHint, FrameTab,
-    WHICH_KEY_TIMEOUT,
+    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints_with_ascii,
+    render_which_key_for_leader, truncate_width_ascii, FrameHeader, FrameHint, FrameStyles,
+    FrameTab, WHICH_KEY_TIMEOUT,
 };
 use bitefoundry_tui_mouse::{
     divider_hit_rect, render_drag_drop_overlay, render_selection_highlight,
@@ -118,7 +118,10 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
         tabs: &tabs,
         hints: if signed_out { &hints[2..] } else { &hints },
     };
-    let frame_styles = state.palette.frame_styles();
+    let frame_styles = FrameStyles {
+        ascii: state.icons.is_ascii(),
+        ..state.palette.frame_styles()
+    };
     let inner = draw_rounded_frame(
         frame.buffer_mut(),
         area,
@@ -187,7 +190,10 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
         state.pane_rects.push(nav);
         render_nav_pane(buf, nav, state);
     }
-    let frame_styles = state.palette.frame_styles();
+    let frame_styles = FrameStyles {
+        ascii: state.icons.is_ascii(),
+        ..state.palette.frame_styles()
+    };
     if let Some(div_x) = layout.nav_divider_x {
         let dragging = state.divider_drag.active_id() == Some(DividerId::NavRail);
         paint_vertical_divider(
@@ -360,7 +366,12 @@ fn compute_pane_layout(body: Rect, state: &TuiState) -> PaneLayout {
 
 fn render_search_bar(buf: &mut ratatui::buffer::Buffer, rect: Rect, state: &mut TuiState) {
     let w = usize::from(rect.width);
-    let cursor = if state.search_active { "▏" } else { "" };
+    let ascii = state.icons.is_ascii();
+    let cursor = match (state.search_active, ascii) {
+        (false, _) => "",
+        (true, true) => "|",
+        (true, false) => "▏",
+    };
     let (mode, query, placeholder) = match &state.server_search {
         Some(server) => (
             server.label(),
@@ -385,7 +396,8 @@ fn render_search_bar(buf: &mut ratatui::buffer::Buffer, rect: Rect, state: &mut 
     } else {
         state.palette.brand_pill()
     };
-    buf.set_stringn(rect.x, rect.y, truncate_width(&text, w), w, style);
+    let fitted = truncate_width_ascii(&text, w, ascii);
+    buf.set_stringn(rect.x, rect.y, fitted, w, style);
     state.hitmap.push(rect, HitTarget::SearchBar);
 }
 
@@ -396,23 +408,32 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
     let buf = frame.buffer_mut();
     let now = Instant::now();
     state.toasts.tick(now);
+    let ascii = state.icons.is_ascii();
+    let ellipsis = if ascii { "..." } else { "…" };
 
     if state.quitting {
         let pending = state.pending_writes + state.queued_writes();
-        let text = format!(" Saving {pending} change(s)… q/Ctrl+C again: quit without saving");
+        let text =
+            format!(" Saving {pending} change(s){ellipsis} q/Ctrl+C again: quit without saving");
         let width = usize::from(rect.width);
         buf.set_stringn(
             rect.x,
             rect.y,
-            truncate_width(&text, width),
+            truncate_width_ascii(&text, width, ascii),
             width,
             state.palette.accent(),
         );
         return;
     }
 
-    let has_toast = state.toasts.current().is_some();
-    let left_text = if let Some(toast) = state.toasts.current() {
+    // Deduplicated toasts refresh their timestamp in place.
+    let toast = state
+        .toasts
+        .visible()
+        .iter()
+        .max_by_key(|toast| toast.created_at);
+    let has_toast = toast.is_some();
+    let left_text = if let Some(toast) = toast {
         format!(" {}", toast.message)
     } else {
         let mut parts = Vec::new();
@@ -427,14 +448,14 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         }
         if state.has_active_spinner() {
             if !state.authenticated && !state.demo_mode && state.onboarding_submitting {
-                parts.push("Signing in…".to_string());
+                parts.push(format!("Signing in{ellipsis}"));
             } else {
-                parts.push("Syncing…".to_string());
+                parts.push(format!("Syncing{ellipsis}"));
             }
         } else {
             parts.push("Idle".to_string());
         }
-        format!(" {}", parts.join(" · "))
+        format!(" {}", parts.join(if ascii { " | " } else { " · " }))
     };
 
     let signed_out = !state.authenticated && !state.demo_mode;
@@ -456,7 +477,7 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
     if has_toast {
         hint_budget = hint_budget.saturating_sub(left_text.width().try_into().unwrap_or(u16::MAX));
     }
-    let hints_left_x = render_responsive_keycap_hints(
+    let hints_left_x = render_responsive_keycap_hints_with_ascii(
         buf,
         rect.right().saturating_sub(1),
         rect.y,
@@ -465,6 +486,7 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         state.palette.styles.keycap_style(),
         state.palette.muted(),
         state.palette.rule(),
+        ascii,
     );
     let left_budget = usize::from(hints_left_x.saturating_sub(rect.x).saturating_sub(1));
     let left_style = if has_toast {
@@ -475,7 +497,7 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
     buf.set_stringn(
         rect.x,
         rect.y,
-        truncate_width(&left_text, left_budget),
+        truncate_width_ascii(&left_text, left_budget, ascii),
         left_budget,
         left_style,
     );

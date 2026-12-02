@@ -10,7 +10,7 @@ expression: text
 │ ⟳ Active Cycle      15│ ▪ ● ENG-9  Support corporate proxy extra CA ce… [security] C14 ST│ Status    In Review                           │
 │ ☰  All Issues       20│ ▪ ● ENG-12 Case-insensitive issue identifier re… [feature] C14 MP│ Priority  ▂ High                              │
 │─ FAVORITES ───────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI layout (Rail… [design] C14 MP│ Assignee  Minji Park                          │
-│ ★ Bugs                │ ▂ ○ DES-4  Wire Ctrl+K command palette with fuzz… [design] C14 ST│ Cycle     Cycle 14 — Offline Engine           │
+│ ★ Bugs                │ ▂ ○ DES-4  Wire Ctrl+K command palette with fuzz… [design] C14 ST│ Cycle     Cycle 14 - Offline Engine           │
 │ ★ Kanban Polish       │                                                                  │ Project   Offline SQLite Sync                 │
 │─ SAVED VIEWS ─────────│                                                                  │ Labels    #feature  #perf                     │
 │ ◇ Bugs               2│                                                                  │ Estimate  3 pts                               │

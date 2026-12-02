@@ -11,7 +11,7 @@ expression: buffer_to_text(&buf)
 │┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
 │─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
 │ ★ Bugs  ╭ Due date · ENG-1 ────────────────────────────────────────╮        ││
-│ ★ Kanban│ YYYY-MM-DD, or empty to clear                            │ — Offli││
+│ ★ Kanban│ YYYY-MM-DD, or empty to clear                            │ - Offli││
 │─ SAVED V│                                                          │SQLite S││
 │ ◇ Bugs  │ 2026-12▏                                                 │y  #bug  │
 │ ◇ My iss│                                                          │         │

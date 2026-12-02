@@ -138,6 +138,9 @@ impl TuiState {
     pub fn nav_label(&self, nav: &NavItem) -> String {
         match (nav, self.viewed_cycle()) {
             (NavItem::ActiveCycle, Some(cycle)) => self.cycle_label(cycle),
+            (NavItem::Team { key, name, .. }, _) if self.icons.is_ascii() => {
+                format!("{key} | {name}")
+            }
             _ => nav.label(),
         }
     }
@@ -147,7 +150,8 @@ impl TuiState {
         let team = self.teams.iter().find(|t| t.id == cycle.team_id);
         match team {
             Some(team) if self.teams.len() > 1 => {
-                format!("{} · {}", team.key, cycle.display_label())
+                let sep = if self.icons.is_ascii() { "|" } else { "·" };
+                format!("{} {sep} {}", team.key, cycle.display_label())
             }
             _ => cycle.display_label(),
         }

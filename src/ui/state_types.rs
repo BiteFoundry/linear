@@ -73,21 +73,21 @@ pub enum CreateField {
 impl CreateField {
     pub const fn next(self) -> Self {
         match self {
-            Self::Title => Self::Team,
-            Self::Team => Self::Priority,
-            Self::Priority => Self::Description,
-            Self::Description => Self::Template,
-            Self::Template => Self::Title,
+            Self::Title => Self::Description,
+            Self::Description => Self::Team,
+            Self::Team => Self::Template,
+            Self::Template => Self::Priority,
+            Self::Priority => Self::Title,
         }
     }
 
     pub const fn prev(self) -> Self {
         match self {
-            Self::Title => Self::Template,
-            Self::Template => Self::Description,
-            Self::Team => Self::Title,
-            Self::Priority => Self::Team,
-            Self::Description => Self::Priority,
+            Self::Title => Self::Priority,
+            Self::Priority => Self::Template,
+            Self::Template => Self::Team,
+            Self::Team => Self::Description,
+            Self::Description => Self::Title,
         }
     }
 }

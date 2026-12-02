@@ -358,12 +358,26 @@ impl TuiState {
         match std::mem::take(&mut self.overlay) {
             OverlayState::CreateIssue(modal) if modal.has_draft() => {
                 self.create_draft = Some(modal);
+                self.toast_draft_saved("press c to resume");
             }
             OverlayState::CommentComposer(modal) if modal.has_draft() => {
+                self.toast_comment_draft_saved(&modal.target);
                 self.comment_draft = Some(modal);
             }
             _ => {}
         }
+    }
+
+    pub(super) fn toast_draft_saved(&mut self, resume: &str) {
+        let sep = if self.icons.is_ascii() { "|" } else { "·" };
+        self.toast_info(format!("Draft saved {sep} {resume} (^U clears)"));
+    }
+
+    pub(super) fn toast_comment_draft_saved(&mut self, target: &CommentTarget) {
+        self.toast_draft_saved(match target {
+            CommentTarget::New => "press m to resume",
+            _ => "reopen the composer to resume",
+        });
     }
 
     /// Queues a deferred side effect for execution by the TUI runner.

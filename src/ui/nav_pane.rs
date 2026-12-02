@@ -2,7 +2,7 @@
 //! `Saved Views`, `Teams`, `Projects`).
 
 use bitefoundry_tui_chrome::{
-    render_section_header, selection_offset, truncate_width, ASCII_ICONS,
+    render_section_header, selection_offset, truncate_width_ascii, FrameStyles,
 };
 use bitefoundry_tui_mouse::{render_scrollbar, ScrollbarGeom, ScrollbarStyle};
 use ratatui::{buffer::Buffer, layout::Rect};
@@ -26,7 +26,7 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     state.hitmap.push(area, HitTarget::NavPane);
 
     let focused = state.focus == FocusPane::Nav;
-    let is_ascii = state.icons == ASCII_ICONS;
+    let is_ascii = state.icons.is_ascii();
     let rows = build_rail_lines(&state.nav_items);
     let total_rows = rows.len();
 
@@ -48,7 +48,10 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         state.nav_scroll.min(total_rows.saturating_sub(view_h))
     };
 
-    let frame_styles = state.palette.frame_styles();
+    let frame_styles = FrameStyles {
+        ascii: is_ascii,
+        ..state.palette.frame_styles()
+    };
     for (vis_idx, line) in rows.iter().skip(state.nav_scroll).take(view_h).enumerate() {
         let y = area.y.saturating_add(vis_idx as u16);
         let row_rect = Rect::new(area.x, y, content_w, 1);
@@ -82,7 +85,11 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             geom,
             thumb,
             state.palette.rule(),
-            ScrollbarStyle::BareHairline,
+            if is_ascii {
+                ScrollbarStyle::BareAscii
+            } else {
+                ScrollbarStyle::BareHairline
+            },
         );
         state.scrollbar_geoms.insert(ScrollbarId::Nav, geom);
     }
@@ -170,7 +177,7 @@ fn render_nav_item_row(
     let prefix = format!("{marker}{glyph} ");
     let pw = UnicodeWidthStr::width(prefix.as_str());
     let label_budget = w.saturating_sub(pw + cw);
-    let fitted = truncate_width(&label, label_budget);
+    let fitted = truncate_width_ascii(&label, label_budget, is_ascii);
     let used = pw + UnicodeWidthStr::width(fitted.as_str());
     let pad = w.saturating_sub(used + cw);
 

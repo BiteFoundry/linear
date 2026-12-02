@@ -31,7 +31,9 @@ mod drag_drop;
 mod polish;
 
 fn demo_state() -> TuiState {
-    TuiState::new_demo("linear-dark", false, false)
+    let mut state = TuiState::new_demo("linear-dark", false, false);
+    state.icons = bitefoundry_tui_chrome::IconSet::unicode();
+    state
 }
 
 fn draw_to_buffer(state: &mut TuiState, width: u16, height: u16) -> Buffer {
@@ -81,6 +83,30 @@ fn snapshot_01_list_view_120x36() {
     let mut state = demo_state();
     let buf = draw_to_buffer(&mut state, 120, 36);
     insta::assert_snapshot!("01_list_view_120x36", buffer_to_text(&buf));
+}
+
+#[test]
+fn no_nerd_fonts_renders_ascii_demo_list_help_and_create_issue() {
+    let mut state = TuiState::new_demo("linear-dark", false, true);
+    for key in [None, Some('?'), Some('c')] {
+        if let Some(key) = key {
+            press_key(&mut state, KeyCode::Char(key), KeyModifiers::NONE);
+        }
+        for (width, height) in [(120, 36), (80, 24)] {
+            let buf = draw_to_buffer(&mut state, width, height);
+            let screen = buffer_to_text(&buf);
+            assert!(
+                buf.content.iter().all(|cell| cell.symbol().is_ascii()),
+                "{screen}"
+            );
+            assert!(screen.contains(match key {
+                Some('?') => "Linear TUI Help",
+                Some('c') => "New Linear Issue",
+                _ => "All Issues",
+            }));
+        }
+        press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
+    }
 }
 
 #[test]

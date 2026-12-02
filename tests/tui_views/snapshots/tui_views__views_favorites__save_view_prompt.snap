@@ -11,7 +11,7 @@ expression: "buffer_to_text(&draw(&mut state, 100, 25))"
 │┃☰  All Issues  20││                                             │ Status    In Progress         ││
 │─ FAVORITES ──────││                                             │ Priority  ▲ Urgent            ││
 │ ★ Bugs           ││                                             │ Assignee  Alex Kim            ││
-│ ★ Kanban Polish  │╭ Save view ───────────────────────────────────────────────╮cle 14 — Offline E││
+│ ★ Kanban Polish  │╭ Save view ───────────────────────────────────────────────╮cle 14 - Offline E││
 │─ SAVED VIEWS ────││ Name of the saved view                                   │fline SQLite Sync ││
 │ ◇ Bugs          2││                                                          │eature  #perf     ││
 │ ◇ My issues     5││ ▏                                                        │pts               ││

@@ -9,7 +9,7 @@ expression: buffer_to_text(&buf)
 │ Status    In Progress                                                                            │
 │ Priority  ▲ Urgent                                                                               │
 │ Assignee  Alex Kim                                                                               │
-│ Cycle     Cycle 14 — Offline Engine                                                              │
+│ Cycle     Cycle 14 - Offline Engine                                                              │
 │ Project   Offline SQLite Sync                                                                    │
 │ Labels    #feature  #perf                                                                        │
 │ Estimate  5 pts                                                                                  │

@@ -302,8 +302,8 @@ struct DemoIssueSpec {
     updated_at: &'static str,
 }
 
-const CYC_ENG: Option<(&str, &str)> = Some(("cyc-eng-14", "Cycle 14 — Offline Engine"));
-const CYC_DES: Option<(&str, &str)> = Some(("cyc-des-14", "Cycle 14 — Kanban Polish"));
+const CYC_ENG: Option<(&str, &str)> = Some(("cyc-eng-14", "Cycle 14 - Offline Engine"));
+const CYC_DES: Option<(&str, &str)> = Some(("cyc-des-14", "Cycle 14 - Kanban Polish"));
 const P_SQL: Option<(&str, &str)> = Some(("proj-sqlite", "Offline SQLite Sync"));
 const P_KB: Option<(&str, &str)> = Some(("proj-kanban", "Kanban Board & Drag-Drop"));
 const P_MCP: Option<(&str, &str)> = Some(("proj-mcp", "AI Agent MCP Suite"));

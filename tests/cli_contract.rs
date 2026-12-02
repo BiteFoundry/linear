@@ -223,7 +223,10 @@ fn doctor_reports_file_credentials_and_cache_path() {
     assert_eq!(payload["auth_source"], "CredentialsFile");
     assert_eq!(payload["credentials_path"], json!(credentials_path));
     assert_eq!(payload["cache_path"], json!(cache_path));
+    assert_eq!(payload["ok"], true);
+    assert_eq!(payload["db_exists"], true);
     assert_eq!(payload["db_readable"], true);
+    assert_eq!(payload["db_error"], Value::Null);
     assert!(payload["db_on_network_fs"].is_boolean());
 }
 
@@ -242,7 +245,10 @@ fn doctor_probes_corrupt_cache_without_repairing_it() {
         .unwrap();
     assert!(json_output.status.success());
     let payload: Value = serde_json::from_slice(&json_output.stdout).unwrap();
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["db_exists"], true);
     assert_eq!(payload["db_readable"], false);
+    assert!(payload["db_error"].as_str().is_some_and(|s| !s.is_empty()));
 
     let text_output = linear_cmd(tmp.path()).arg("doctor").output().unwrap();
     assert!(text_output.status.success());
@@ -251,6 +257,21 @@ fn doctor_probes_corrupt_cache_without_repairing_it() {
     assert!(text.contains("db_on_network_fs"), "{text}");
     assert_eq!(fs::read(&path).unwrap(), corrupt);
     assert_eq!(fs::read_dir(&data_dir).unwrap().count(), 1);
+}
+
+#[test]
+fn doctor_treats_missing_cache_as_healthy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let output = linear_cmd(tmp.path())
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["ok"], true);
+    assert_eq!(payload["db_exists"], false);
+    assert_eq!(payload["db_readable"], false);
+    assert_eq!(payload["db_error"], Value::Null);
 }
 
 #[test]

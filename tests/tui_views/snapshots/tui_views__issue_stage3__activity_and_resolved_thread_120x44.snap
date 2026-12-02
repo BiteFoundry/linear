@@ -8,7 +8,7 @@ expression: text
 │ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ Status    Done                       ││
 │ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Priority  ▲ Urgent                   ││
 │ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Assignee  Alex Kim                   ││
-│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Cycle     Cycle 14 — Offline Engine  ││
+│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Cycle     Cycle 14 - Offline Engine  ││
 │─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Project   Offline SQLite Sync        ││
 │ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Labels    #security  #bug            ││
 │ ★ Kanban Polish       │ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Estimate  2 pts                      ││

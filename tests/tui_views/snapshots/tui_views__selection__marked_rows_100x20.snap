@@ -11,7 +11,7 @@ expression: buffer_to_text(&buf)
 │┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Status    Done                ││
 │─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││ Priority  ▂ High              ││
 │ ★ Bugs           ││ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Assignee  Jordan Lee          ││
-│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ Cycle     Cycle 14 — Offline E││
+│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ Cycle     Cycle 14 - Offline E││
 │─ SAVED VIEWS ────││ ▪ ● ENG-9  Support corporate proxy … C14 ST││ Project   Offline SQLite Sync ││
 │ ◇ Bugs          2││ ▲ ◈ ENG-10 Investigate occasional timeout …││ Labels    #infra              ││
 │ ◇ My issues     5││ ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… C14 AK││ Estimate  2 pts               ││

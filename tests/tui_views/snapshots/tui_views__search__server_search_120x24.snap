@@ -10,7 +10,7 @@ expression: buffer_to_text(&buf)
 │ ⟳ Active Cycle     15││   Rollout project                                    │ Status    Done                       ││
 │┃☰  All Issues      20││ Documents                                            │ Priority  ▲ Urgent                   ││
 │─ FAVORITES ──────────││   Rollout plan                                       │ Assignee  Alex Kim                   ││
-│ ★ Bugs               ││                                                      │ Cycle     Cycle 14 — Offline Engine  ││
+│ ★ Bugs               ││                                                      │ Cycle     Cycle 14 - Offline Engine  ││
 │ ★ Kanban Polish      ││                                                      │ Project   Offline SQLite Sync        ││
 │─ SAVED VIEWS ────────││                                                      │ Labels    #security  #bug            ││
 │ ◇ Bugs              2││                                                      │ Estimate  2 pts                      ││

@@ -33,7 +33,7 @@ impl TuiState {
     ) -> Self {
         let catalog = LinearPalette::builtin_catalog();
         let palette = LinearPalette::resolve(theme_id, &catalog, no_color, deterministic_truecolor);
-        let icons = IconSet::resolve_with_env(no_nerd_fonts, None, None);
+        let icons = IconSet::resolve(no_nerd_fonts);
         Self {
             viewer: None,
             frame_utc: chrono::Utc::now(),

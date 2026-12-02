@@ -7,9 +7,7 @@ use bitefoundry_html::{
     pulldown_cmark::{Event, Options, Parser, Tag},
     rich_ast::{parse_markdown_to_blocks, RichBlock, RichSpan},
 };
-use bitefoundry_tui_chrome::{
-    truncate_width, wrap_plain_text, SegmentedLineStreamBuilder, ASCII_ICONS,
-};
+use bitefoundry_tui_chrome::{truncate_width_ascii, wrap_plain_text, SegmentedLineStreamBuilder};
 use bitefoundry_tui_mouse::{render_scrollbar, ScrollbarGeom, ScrollbarStyle};
 use ratatui::{
     buffer::Buffer,
@@ -43,7 +41,7 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     }
     state.hitmap.push(area, HitTarget::DetailPane);
 
-    let ascii = state.icons == ASCII_ICONS;
+    let ascii = state.icons.is_ascii();
     let focused = state.focus == FocusPane::Detail;
     let content_w = area.width.saturating_sub(2).max(8);
     let Some(stream) = inspector_stream(state, content_w, ascii) else {
@@ -60,7 +58,7 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         buf.set_stringn(
             area.x.saturating_add(1),
             area.y.saturating_add(1),
-            truncate_width(empty, usize::from(area.width - 1)),
+            truncate_width_ascii(empty, usize::from(area.width - 1), ascii),
             usize::from(area.width - 1),
             state.palette.muted(),
         );
@@ -137,7 +135,11 @@ pub fn render_detail_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
             geom,
             thumb,
             state.palette.rule(),
-            ScrollbarStyle::BareHairline,
+            if ascii {
+                ScrollbarStyle::BareAscii
+            } else {
+                ScrollbarStyle::BareHairline
+            },
         );
         state.scrollbar_geoms.insert(ScrollbarId::Detail, geom);
     }
@@ -428,19 +430,24 @@ pub(super) fn render_rich_blocks(
             }
             RichBlock::CodeBlock { lang, code } => {
                 let tag = lang.as_deref().unwrap_or("code");
+                let (top, side, bottom) = if ascii {
+                    ("+-", "| ", "+--")
+                } else {
+                    ("┌─", "│ ", "└──")
+                };
                 out.push(Line::from(Span::styled(
-                    format!("┌─ {tag}"),
+                    format!("{top} {tag}"),
                     palette.muted(),
                 )));
                 for raw in code.lines() {
                     for seg in wrap_plain_text(raw, w.saturating_sub(2).max(4)) {
                         out.push(Line::from(vec![
-                            Span::styled("│ ", palette.rule()),
+                            Span::styled(side, palette.rule()),
                             Span::styled(seg, palette.code_bg()),
                         ]));
                     }
                 }
-                out.push(Line::from(Span::styled("└──", palette.muted())));
+                out.push(Line::from(Span::styled(bottom, palette.muted())));
             }
             RichBlock::BulletList(items) => {
                 let bullet = if ascii { "- " } else { "• " };
@@ -468,10 +475,11 @@ pub(super) fn render_rich_blocks(
                 )));
             }
             RichBlock::InlineImageChip { src, .. } => {
+                let sep = if ascii { "-" } else { "—" };
                 out.push(Line::from(Span::styled(
                     format!(
-                        "[Image: {} — press v to preview]",
-                        truncate_width(src, w.saturating_sub(28))
+                        "[Image: {} {sep} press v to preview]",
+                        truncate_width_ascii(src, w.saturating_sub(28), ascii)
                     ),
                     palette.brand_pill(),
                 )));
@@ -481,7 +489,7 @@ pub(super) fn render_rich_blocks(
                 out.push(Line::from(Span::styled(
                     format!(
                         "[Attachment: {}]",
-                        truncate_width(lbl, w.saturating_sub(16))
+                        truncate_width_ascii(lbl, w.saturating_sub(16), ascii)
                     ),
                     palette.brand_pill(),
                 )));
@@ -490,14 +498,14 @@ pub(super) fn render_rich_blocks(
                 let hdr: Vec<String> = table.headers.iter().map(|c| flatten_spans(c)).collect();
                 if !hdr.is_empty() {
                     out.push(Line::from(Span::styled(
-                        truncate_width(&hdr.join(" | "), w),
+                        truncate_width_ascii(&hdr.join(" | "), w, ascii),
                         palette.primary_bold(),
                     )));
                 }
                 for row in &table.rows {
                     let vals: Vec<String> = row.iter().map(|c| flatten_spans(c)).collect();
                     out.push(Line::from(Span::styled(
-                        truncate_width(&vals.join(" | "), w),
+                        truncate_width_ascii(&vals.join(" | "), w, ascii),
                         palette.body(),
                     )));
                 }

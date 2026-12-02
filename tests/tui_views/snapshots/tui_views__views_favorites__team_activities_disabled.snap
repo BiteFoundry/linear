@@ -10,7 +10,7 @@ expression: text
 │─ FAVORITES ───────────│ ▂ ○ DES-4  Wire Ctrl+K command palet… [design] C14 ST│ Status    In Progress                 │
 │ ★ Bugs                │ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ Priority  ▂ High                      │
 │ ★ Kanban Polish       │ ▪ ◌ DES-6  Capture 12 deterministic inst… [design] ST│ Assignee  Minji Park                  │
-│─ SAVED VIEWS ─────────│                                                      │ Cycle     Cycle 14 — Kanban Polish    │
+│─ SAVED VIEWS ─────────│                                                      │ Cycle     Cycle 14 - Kanban Polish    │
 │ ◇ Bugs               2│                                                      │ Project   Kanban Board & Drag-Drop    │
 │ ◇ My issues          5│                                                      │ Labels    #design  #feature           │
 │ ◇ Urgent             4│                                                      │ Estimate  M                           │

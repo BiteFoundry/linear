@@ -237,6 +237,7 @@ pub async fn handle_doctor(
         cred.as_ref().map(|c| c.source.label())
     };
     let db_on_network_fs = bitefoundry_sqlite::is_network_filesystem(&cache_path);
+    let db_exists = cache_path.is_file();
     let cache_probe = rusqlite::Connection::open_with_flags(
         &cache_path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -244,14 +245,16 @@ pub async fn handle_doctor(
     .and_then(|conn| conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())));
 
     let mut payload = json!({
-        "ok": true,
+        "ok": !db_exists || cache_probe.is_ok(),
         "version": env!("CARGO_PKG_VERSION"),
         "demo": demo,
         "config_dir": config_dir,
         "data_dir": data_dir,
         "cache_path": cache_path,
+        "db_exists": db_exists,
         "db_on_network_fs": db_on_network_fs,
         "db_readable": cache_probe.is_ok(),
+        "db_error": cache_probe.as_ref().err().filter(|_| db_exists).map(ToString::to_string),
         "api_base_url": cfg.resolved_api_base_url(),
         "default_http_port": config::DEFAULT_HTTP_PORT,
         "authenticated": demo || cred.is_some(),

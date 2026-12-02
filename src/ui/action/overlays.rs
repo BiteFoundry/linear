@@ -433,6 +433,9 @@ fn handle_create_issue_key(
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
     if key.code == KeyCode::Esc || (ctrl && matches!(key.code, KeyCode::Char('c' | 'C'))) {
         state.create_draft = modal.has_draft().then(|| modal.clone());
+        if state.create_draft.is_some() {
+            state.toast_draft_saved("press c to resume");
+        }
         return false;
     }
     if ctrl {
@@ -524,6 +527,7 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
     }
     if interrupt || key.code == KeyCode::Esc {
         if modal.has_draft() {
+            state.toast_comment_draft_saved(&modal.target);
             state.comment_draft = Some(modal.clone());
         }
         return false;

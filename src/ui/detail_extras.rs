@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use bitefoundry_tui_chrome::{truncate_width, SegmentedLineStreamBuilder};
+use bitefoundry_tui_chrome::{truncate_width_ascii, SegmentedLineStreamBuilder};
 use ratatui::text::{Line, Span};
 
 use crate::{
@@ -63,7 +63,10 @@ pub(super) fn push_extra_segments(
             lines.push(Line::from(vec![
                 Span::styled(format!(" {glyph} "), palette.state_style(sub.state_type)),
                 Span::styled(format!("{} ", sub.identifier), palette.accent()),
-                Span::styled(truncate_width(&sub.title, title_width), palette.primary()),
+                Span::styled(
+                    truncate_width_ascii(&sub.title, title_width, ascii),
+                    palette.primary(),
+                ),
             ]));
         }
         builder.push_segment(DetailSegment::SubIssues, Arc::from(lines));
@@ -77,7 +80,10 @@ pub(super) fn push_extra_segments(
             lines.push(Line::from(vec![
                 Span::styled(format!(" {label} "), palette.muted()),
                 Span::styled(format!("{} ", rel.other_identifier), palette.accent()),
-                Span::styled(truncate_width(&rel.other_title, rest), palette.primary()),
+                Span::styled(
+                    truncate_width_ascii(&rel.other_title, rest, ascii),
+                    palette.primary(),
+                ),
             ]));
         }
         builder.push_segment(DetailSegment::Text, Arc::from(lines));
@@ -90,14 +96,16 @@ pub(super) fn push_extra_segments(
         for att in &detail.attachments {
             let badge = |source| format!("[{source}] ");
             let source = att.source_type.as_deref().map(badge).unwrap_or_default();
-            let title = truncate_width(&att.title, width.saturating_sub(3 + source.len()));
+            let title =
+                truncate_width_ascii(&att.title, width.saturating_sub(3 + source.len()), ascii);
             let mut spans = vec![
                 Span::styled(format!(" {arrow} "), palette.link()),
                 Span::styled(source, palette.muted()),
                 Span::styled(title, palette.primary()),
             ];
             if let Some(ref subtitle) = att.subtitle {
-                spans.push(Span::styled(format!(" · {subtitle}"), palette.muted()));
+                let sep = if ascii { "|" } else { "·" };
+                spans.push(Span::styled(format!(" {sep} {subtitle}"), palette.muted()));
             }
             lines.push(Line::from(spans));
         }
@@ -134,7 +142,8 @@ fn comment_lines(
     ascii: bool,
 ) -> Lines {
     let comments = &detail.comments;
-    let heading = format!("Comments ({})  [m: add · M: more]", comments.len());
+    let sep = if ascii { "|" } else { "·" };
+    let heading = format!("Comments ({})  [m: add {sep} M: more]", comments.len());
     let mut lines = section(heading, palette);
     if comments.is_empty() {
         lines.push(Line::from(Span::styled(
@@ -176,9 +185,10 @@ fn push_comment(
     };
     let author = comment.user_name.as_deref().unwrap_or("Unknown");
     let date = comment.created_at.get(..10).unwrap_or(&comment.created_at);
+    let sep = if ascii { "|" } else { "·" };
     let mut heading = vec![
         Span::styled(format!("{marker}{author}"), palette.primary_bold()),
-        Span::styled(format!(" · {date}"), palette.muted()),
+        Span::styled(format!(" {sep} {date}"), palette.muted()),
     ];
     if comment.edited_at.is_some() {
         heading.push(Span::styled(" (edited)", palette.muted()));
