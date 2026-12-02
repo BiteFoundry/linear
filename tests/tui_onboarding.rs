@@ -123,7 +123,6 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
             row: browser_rect.y,
             modifiers: KeyModifiers::NONE,
         },
-        None,
     );
     assert!(matches!(
         state.take_effects().as_slice(),
@@ -155,7 +154,6 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
             row: settings_rect.y,
             modifiers: KeyModifiers::NONE,
         },
-        None,
     );
     let effects = state.take_effects();
     assert!(effects.iter().any(
@@ -180,7 +178,7 @@ fn onboarding_masks_api_key_handles_paste_and_completes_async_login() {
     let mut backlog = TermEventBacklog::new();
     backlog.push(Event::Paste("  super_secret_token_98765 \r\n".to_string()));
     let mut dirty = false;
-    process_event_batch(&mut state, &mut backlog, None, &mut dirty);
+    process_event_batch(&mut state, &mut backlog, &mut dirty);
     assert!(dirty);
     assert_eq!(state.onboarding_api_key, "lin_api_super_secret_token_98765");
 
@@ -243,7 +241,6 @@ fn onboarding_masks_api_key_handles_paste_and_completes_async_login() {
             row: sign_in_rect.y,
             modifiers: KeyModifiers::NONE,
         },
-        None,
     );
     assert!(state.onboarding_submitting);
     assert_eq!(state.take_effects().len(), 1);
@@ -344,4 +341,38 @@ fn signed_out_quitting_status_takes_priority_over_toast_and_hints() {
     assert!(status.contains("Saving 1 change(s)"));
     assert!(!status.contains("Last notification"));
     assert!(!status.contains("Enter Sign in"));
+}
+
+#[test]
+fn onboarding_footer_hints_and_theme_key_are_clickable() {
+    let mut state = unauth_state();
+    let buf = draw_to_buffer(&mut state, 120, 36);
+    let status_y = 34;
+    let footer: Vec<_> = (0..120)
+        .filter_map(|x| state.hitmap.hit(x, status_y))
+        .collect();
+    for button in [
+        ButtonId::SignInWithBrowser,
+        ButtonId::OpenApiKeySettings,
+        ButtonId::Quit,
+    ] {
+        assert!(footer.contains(&HitTarget::Button(button)), "{button:?}");
+    }
+
+    let theme = HitTarget::Button(ButtonId::ThemePicker);
+    let rect = state.hitmap.find_rect(|t| *t == theme).expect("^T Theme");
+    let label: String = (rect.x..rect.right())
+        .map(|x| buf[(x, rect.y)].symbol())
+        .collect();
+    assert_eq!(label, "^T Theme");
+    let _ = handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: rect.x + 3,
+            row: rect.y,
+            modifiers: KeyModifiers::NONE,
+        },
+    );
+    assert!(matches!(state.overlay, OverlayState::ThemePicker { .. }));
 }

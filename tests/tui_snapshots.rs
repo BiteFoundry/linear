@@ -11,6 +11,7 @@ use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind},
     layout::{Position, Size},
+    style::Modifier,
     Terminal,
 };
 
@@ -19,7 +20,8 @@ use linear_cli::{
     tui::runner::compute_loop_deadline,
     ui::{
         action::{handle_key_event, handle_mouse_event},
-        hitmap::HitTarget,
+        hitmap::{ButtonId, HitTarget},
+        registry::LinearActionId,
         render,
         state::{FocusPane, LinearDropTarget, NavItem, OverlayState, TuiState, UiEffect, ViewMode},
     },
@@ -232,7 +234,6 @@ fn snapshot_11_kanban_drag_drop_overlay_140x36() {
             start_y,
             KeyModifiers::NONE,
         ),
-        None,
     );
     let _ = handle_mouse_event(
         &mut state,
@@ -242,7 +243,6 @@ fn snapshot_11_kanban_drag_drop_overlay_140x36() {
             drag_y,
             KeyModifiers::NONE,
         ),
-        None,
     );
     assert!(state.item_drag.is_active(), "drag ghost should be active");
     let buf = draw_to_buffer(&mut state, 140, 36);
@@ -287,7 +287,6 @@ fn kanban_card_drag_drop_updates_optimistically_and_rolls_back_on_error() {
             card_rect.y + 1,
             KeyModifiers::NONE,
         ),
-        None,
     );
     let _ = handle_mouse_event(
         &mut state,
@@ -297,7 +296,6 @@ fn kanban_card_drag_drop_updates_optimistically_and_rolls_back_on_error() {
             dst_col_rect.y + 3,
             KeyModifiers::NONE,
         ),
-        None,
     );
     assert!(state.item_drag.is_active());
     let fb = state.item_drag.active_feedback().expect("drop feedback");
@@ -316,7 +314,6 @@ fn kanban_card_drag_drop_updates_optimistically_and_rolls_back_on_error() {
             dst_col_rect.y + 3,
             KeyModifiers::NONE,
         ),
-        None,
     );
     assert!(!state.item_drag.is_engaged());
 
@@ -347,94 +344,225 @@ fn kanban_card_drag_drop_updates_optimistically_and_rolls_back_on_error() {
     assert_eq!(rolled.state_id, orig_state_id);
 }
 
-#[test]
-fn detail_pane_and_alt_drag_preserve_text_selection_and_osc52_copy() {
-    let mut state = demo_state();
-    let buf = draw_to_buffer(&mut state, 120, 36);
+/// Presses at `from`, drags to `to` and releases there, rendering between events like the
+/// event loop does.
+fn drag_select(state: &mut TuiState, mods: KeyModifiers, from: (u16, u16), to: (u16, u16)) {
+    let ev = |kind, (col, row): (u16, u16)| mouse_ev(kind, col, row, mods);
+    let _ = handle_mouse_event(state, ev(MouseEventKind::Down(MouseButton::Left), from));
+    let _ = draw_to_buffer(state, 120, 36);
+    let _ = handle_mouse_event(state, ev(MouseEventKind::Drag(MouseButton::Left), to));
+    let _ = draw_to_buffer(state, 120, 36);
+    let _ = handle_mouse_event(state, ev(MouseEventKind::Up(MouseButton::Left), to));
+}
 
-    // 1. Plain drag inside Detail pane selects text and emits CopyClipboard + EmitOsc52
-    let detail_rect = state.detail_rect.expect("detail rect");
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Down(MouseButton::Left),
-            detail_rect.x + 1,
-            detail_rect.y,
-            KeyModifiers::NONE,
-        ),
-        Some(&buf),
-    );
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Drag(MouseButton::Left),
-            detail_rect.x + 14,
-            detail_rect.y,
-            KeyModifiers::NONE,
-        ),
-        Some(&buf),
-    );
-    assert!(state.drag_selection.active_range().is_some());
-    assert!(!state.item_drag.is_engaged());
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Up(MouseButton::Left),
-            detail_rect.x + 14,
-            detail_rect.y,
-            KeyModifiers::NONE,
-        ),
-        Some(&buf),
-    );
+fn copied_text(state: &mut TuiState) -> Option<String> {
     let effects = state.take_effects();
-    assert!(effects
-        .iter()
-        .any(|e| matches!(e, UiEffect::CopyClipboard(s) if !s.is_empty())));
-    assert!(effects
-        .iter()
-        .any(|e| matches!(e, UiEffect::EmitOsc52(seq) if seq.contains("52;c;"))));
+    assert_eq!(
+        effects
+            .iter()
+            .any(|e| matches!(e, UiEffect::EmitOsc52(seq) if seq.contains("52;c;"))),
+        effects
+            .iter()
+            .any(|e| matches!(e, UiEffect::CopyClipboard(_))),
+        "clipboard and OSC 52 copy go together"
+    );
+    effects.into_iter().find_map(|e| match e {
+        UiEffect::CopyClipboard(text) => Some(text),
+        _ => None,
+    })
+}
 
-    // 2. Alt+Drag over a draggable ListRow bypasses item_drag and selects text!
+#[test]
+fn drag_selection_stays_highlighted_until_y_or_ctrl_c_copies_it() {
+    let mut state = demo_state();
+    let _ = draw_to_buffer(&mut state, 120, 36);
+
+    // 1. A plain drag inside the Detail pane holds the selection on release, copying nothing.
+    let detail = state.detail_rect.expect("detail rect");
+    drag_select(
+        &mut state,
+        KeyModifiers::NONE,
+        (detail.x + 1, detail.y),
+        (detail.x + 14, detail.y),
+    );
+    assert!(state.drag_selection.has_selection());
+    assert_eq!(copied_text(&mut state), None, "no copy on mouse-up");
+    let buf = draw_to_buffer(&mut state, 120, 36);
+    let cell = &buf[(detail.x + 5, detail.y)];
+    assert!(cell.modifier.contains(Modifier::REVERSED), "held highlight");
+
+    // `y` copies it (instead of starting the yank leader) and drops it.
+    press_key(&mut state, KeyCode::Char('y'), KeyModifiers::NONE);
+    let text = copied_text(&mut state).expect("y copies the selection");
+    assert!(!text.is_empty());
+    assert!(state.leader.is_none());
+    assert!(!state.drag_selection.has_selection());
+    assert!(state
+        .toasts
+        .visible()
+        .iter()
+        .any(|t| t.message.starts_with("Copied selection")));
+
+    // 2. Alt+Drag over a draggable ListRow bypasses item_drag; `Ctrl+C` copies without quitting.
     let row0 = state
         .hitmap
         .find_rect(|t| *t == HitTarget::ListRow(0))
         .expect("list row 0");
-    let _ = handle_mouse_event(
+    drag_select(
         &mut state,
-        mouse_ev(
-            MouseEventKind::Down(MouseButton::Left),
-            row0.x + 2,
-            row0.y,
-            KeyModifiers::ALT,
-        ),
-        Some(&buf),
-    );
-    let _ = handle_mouse_event(
-        &mut state,
-        mouse_ev(
-            MouseEventKind::Drag(MouseButton::Left),
-            row0.x + 14,
-            row0.y,
-            KeyModifiers::ALT,
-        ),
-        Some(&buf),
+        KeyModifiers::ALT,
+        (row0.x + 2, row0.y),
+        (row0.x + 14, row0.y),
     );
     assert!(!state.item_drag.is_engaged());
-    assert!(state.drag_selection.active_range().is_some());
+    assert!(state.drag_selection.has_selection());
+    press_key(&mut state, KeyCode::Char('c'), KeyModifiers::CONTROL);
+    assert!(copied_text(&mut state).is_some_and(|t| !t.is_empty()));
+    assert!(!state.should_quit && !state.quitting);
+    assert!(!state.overlay.is_open());
+}
+
+#[test]
+fn esc_a_new_click_or_switching_issue_drops_a_held_selection() {
+    let mut state = demo_state();
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    let detail = state.detail_rect.expect("detail rect");
+    let select = |state: &mut TuiState| {
+        drag_select(
+            state,
+            KeyModifiers::NONE,
+            (detail.x + 1, detail.y),
+            (detail.x + 14, detail.y + 1),
+        );
+        assert!(state.drag_selection.has_selection());
+    };
+
+    // `Esc` only drops the selection: Detail keeps focus.
+    select(&mut state);
+    assert_eq!(state.focus, FocusPane::Detail);
+    press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(!state.drag_selection.has_selection());
+    assert_eq!(state.focus, FocusPane::Detail);
+
+    // A click elsewhere drops it.
+    select(&mut state);
+    let row1 = state
+        .hitmap
+        .find_rect(|t| *t == HitTarget::ListRow(1))
+        .expect("list row 1");
+    for kind in [
+        MouseEventKind::Down(MouseButton::Left),
+        MouseEventKind::Up(MouseButton::Left),
+    ] {
+        let click = mouse_ev(kind, row1.x + 2, row1.y, KeyModifiers::NONE);
+        let _ = handle_mouse_event(&mut state, click);
+        assert!(!state.drag_selection.has_selection());
+    }
+
+    // Moving to another issue drops it; scrolling the preview keeps it.
+    select(&mut state);
+    press_key(&mut state, KeyCode::Char('J'), KeyModifiers::SHIFT);
+    assert!(state.drag_selection.has_selection());
+    state.focus = FocusPane::Main;
+    press_key(&mut state, KeyCode::Char('j'), KeyModifiers::NONE);
+    assert!(!state.drag_selection.has_selection());
+    assert_eq!(copied_text(&mut state), None);
+}
+
+#[test]
+fn dragging_past_the_detail_edge_scrolls_and_copies_offscreen_lines() {
+    let mut state = demo_state();
+    let first = draw_to_buffer(&mut state, 120, 36);
+    let detail = state.detail_rect.expect("detail rect");
+    assert!(
+        state.detail_max_scroll >= 3,
+        "demo issue overflows the pane"
+    );
+    let first_row: String = (detail.x + 1..detail.right() - 1)
+        .map(|x| first[(x, detail.y)].symbol())
+        .collect();
+
+    let ev = |kind, row| mouse_ev(kind, detail.x + 1, row, KeyModifiers::NONE);
     let _ = handle_mouse_event(
         &mut state,
-        mouse_ev(
-            MouseEventKind::Up(MouseButton::Left),
-            row0.x + 14,
-            row0.y,
-            KeyModifiers::ALT,
-        ),
-        Some(&buf),
+        ev(MouseEventKind::Down(MouseButton::Left), detail.y),
     );
-    let alt_effects = state.take_effects();
-    assert!(alt_effects
-        .iter()
-        .any(|e| matches!(e, UiEffect::EmitOsc52(_))));
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    for _ in 0..3 {
+        let below = ev(MouseEventKind::Drag(MouseButton::Left), detail.bottom());
+        let _ = handle_mouse_event(&mut state, below);
+        let _ = draw_to_buffer(&mut state, 120, 36);
+    }
+    assert_eq!(
+        state.detail_scroll, 3,
+        "edge drag scrolls one line per move"
+    );
+    let up = ev(MouseEventKind::Up(MouseButton::Left), detail.bottom());
+    let _ = handle_mouse_event(&mut state, up);
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    assert!(state.drag_selection.has_selection());
+
+    press_key(&mut state, KeyCode::Char('y'), KeyModifiers::NONE);
+    let text = copied_text(&mut state).expect("copied");
+    assert_eq!(text.lines().count(), usize::from(detail.height) + 3);
+    assert!(
+        text.starts_with(first_row.trim_end()),
+        "line scrolled off screen is copied: {text:?}"
+    );
+}
+
+#[test]
+fn status_bar_keycap_hints_are_clickable() {
+    let mut state = demo_state();
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    let status_y = 34;
+    let hint_at = |state: &TuiState, button: ButtonId| {
+        (0..120)
+            .find(|&x| state.hitmap.hit(x, status_y) == Some(HitTarget::Button(button)))
+            .expect("hint registered on the status bar")
+    };
+    let action = ButtonId::Action;
+    for button in [
+        ButtonId::CreateIssue,
+        action(LinearActionId::OpenStatusPicker),
+        action(LinearActionId::OpenPriorityPicker),
+        action(LinearActionId::CommandPalette),
+        action(LinearActionId::Search),
+        action(LinearActionId::Quit),
+    ] {
+        let _ = hint_at(&state, button);
+    }
+    let click = |state: &mut TuiState, x| {
+        let down = mouse_ev(
+            MouseEventKind::Down(MouseButton::Left),
+            x,
+            status_y,
+            KeyModifiers::NONE,
+        );
+        assert!(handle_mouse_event(state, down));
+    };
+
+    let x = hint_at(&state, action(LinearActionId::OpenStatusPicker));
+    click(&mut state, x);
+    assert!(matches!(state.overlay, OverlayState::ListPicker { .. }));
+    press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
+    let _ = draw_to_buffer(&mut state, 120, 36);
+
+    let x = hint_at(&state, action(LinearActionId::Search));
+    click(&mut state, x);
+    assert!(state.search_active);
+    press_key(&mut state, KeyCode::Esc, KeyModifiers::NONE);
+
+    state.focus = FocusPane::Detail;
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    let x = hint_at(&state, action(LinearActionId::FocusBack));
+    click(&mut state, x);
+    assert_eq!(state.focus, FocusPane::Main);
+
+    let _ = draw_to_buffer(&mut state, 120, 36);
+    let x = hint_at(&state, action(LinearActionId::Quit));
+    click(&mut state, x);
+    assert!(state.should_quit || matches!(state.overlay, OverlayState::ConfirmQuit { .. }));
 }
 
 #[test]
@@ -603,7 +731,7 @@ fn manual_card_drops_resolve_same_and_cross_column_placement() {
             (MouseEventKind::Drag(MouseButton::Left), dest.x + 2, drop_y),
             (MouseEventKind::Up(MouseButton::Left), dest.x + 2, drop_y),
         ] {
-            handle_mouse_event(state, mouse_ev(kind, x, y, KeyModifiers::NONE), None);
+            handle_mouse_event(state, mouse_ev(kind, x, y, KeyModifiers::NONE));
         }
         state.take_effects()
     };

@@ -195,12 +195,16 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
         p.body(),
     );
     row = row.saturating_add(1);
-    put(
-        buf,
-        &mut row,
-        "Enter Sign in (browser, or the pasted key) · ^O Get API Key · ^T Theme · Esc Quit",
-        p.muted(),
-    );
+    let keys = "Enter Sign in (browser, or the pasted key) · ^O Get API Key · ^T Theme · Esc Quit";
+    let theme_at = keys.find("^T Theme").map_or(0, |i| keys[..i].width());
+    let theme_x = x.saturating_add(u16::try_from(theme_at).unwrap_or(u16::MAX));
+    let theme_rect = Rect::new(theme_x, row, 8, 1);
+    put(buf, &mut row, keys, p.muted());
+    // Clicking `^T Theme` opens the theme picker, like the key.
+    if theme_rect.y < row && theme_at + 8 <= w {
+        let theme = HitTarget::Button(ButtonId::ThemePicker);
+        state.hitmap.push(theme_rect, theme);
+    }
 }
 
 fn format_masked_api_key(key: &str, submitting: bool, max_chars: usize) -> (String, bool) {

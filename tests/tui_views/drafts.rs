@@ -24,7 +24,6 @@ fn close_modal(state: &mut TuiState, method: &str) {
                     row: 0,
                     modifiers: KeyModifiers::NONE,
                 },
-                None,
             ));
         }
         _ => unreachable!(),
@@ -232,7 +231,6 @@ fn confirming_draft_discard_by_key_or_mouse_still_waits_for_writes() {
                     row: button.y,
                     modifiers: KeyModifiers::NONE,
                 },
-                None,
             );
         } else {
             press(&mut state, KeyCode::Enter);

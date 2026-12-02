@@ -174,7 +174,7 @@ fn all_issues_board_deduplicates_names_and_drag_uses_the_cards_team() {
             target.y + 3,
         ),
     ] {
-        handle_mouse_event(&mut state, mouse_ev(kind, x, y, KeyModifiers::NONE), None);
+        handle_mouse_event(&mut state, mouse_ev(kind, x, y, KeyModifiers::NONE));
     }
     let issue = state.issues.iter().find(|i| i.id == "iss-des-2").unwrap();
     assert_eq!(issue.state_id, "st-des-in-progress");

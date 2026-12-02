@@ -24,7 +24,7 @@ fn click(state: &mut TuiState, target: HitTarget) {
         row: rect.y,
         modifiers: KeyModifiers::NONE,
     };
-    handle_mouse_event(state, event, None);
+    handle_mouse_event(state, event);
 }
 
 fn shows_team(item: &NavItem, team: &str) -> bool {

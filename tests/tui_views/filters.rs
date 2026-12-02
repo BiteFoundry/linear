@@ -29,7 +29,7 @@ fn click(state: &mut TuiState, target: HitTarget) {
         row: rect.y,
         modifiers: KeyModifiers::NONE,
     };
-    let _ = handle_mouse_event(state, event, None);
+    let _ = handle_mouse_event(state, event);
 }
 
 fn picker_kind(state: &TuiState) -> Option<PickerKind> {
