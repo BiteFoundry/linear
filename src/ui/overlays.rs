@@ -30,7 +30,7 @@ fn render_onboarding_api_key_buttons(
     bottom: u16,
 ) -> u16 {
     let p = &state.palette;
-    let sign_in_lbl = "[ Sign In (Enter) ]";
+    let sign_in_lbl = "[ Sign In ]";
     let sign_in_w = u16::try_from(sign_in_lbl.width()).unwrap_or(0).min(col_w);
     let sign_in_rect = Rect::new(x, row, sign_in_w, 1);
     let sign_in_style = if state.onboarding_submitting {
@@ -81,7 +81,7 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     if inner.width < 20 || inner.height < 8 {
         return;
     }
-    let col_w = inner.width.saturating_sub(6).min(76);
+    let col_w = inner.width.saturating_sub(6).min(82);
     let x = inner.x + inner.width.saturating_sub(col_w) / 2;
     let y = inner.y + inner.height.saturating_sub(19) / 2;
     let buf = frame.buffer_mut();
@@ -198,7 +198,7 @@ pub fn render_onboarding(frame: &mut Frame, inner: Rect, state: &mut TuiState) {
     put(
         buf,
         &mut row,
-        "Enter Sign In · ^L Browser · ^O Get API Key · ^T Theme · Esc Quit",
+        "Enter Sign in (browser, or the pasted key) · ^O Get API Key · ^T Theme · Esc Quit",
         p.muted(),
     );
 }

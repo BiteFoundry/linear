@@ -71,7 +71,7 @@ fn onboarding_screen_renders_sign_in_and_never_launches_demo() {
 
     assert!(screen.contains("Sign in to Linear"));
     assert!(screen.contains("[ Open Security & access (^O) ]"));
-    assert!(screen.contains("[ Sign In (Enter) ]"));
+    assert!(screen.contains("[ Sign In ]"));
     assert!(screen.contains("linear login --api-key lin_api_..."));
     assert!(screen.contains("[ Sign in with Linear (Browser) ]"));
     assert!(screen.contains("linear login --oauth"));
@@ -226,7 +226,7 @@ fn onboarding_masks_api_key_handles_paste_and_completes_async_login() {
     assert!(!state.has_active_spinner());
     assert_eq!(compute_loop_deadline(&state, false, &pacer, now), None);
 
-    // Clicking [ Sign In (Enter) ] retries submission.
+    // Clicking [ Sign In ] retries submission.
     let err_buf = draw_to_buffer(&mut state, 120, 36);
     assert!(buffer_to_text(&err_buf).contains("HTTP 401 Unauthorized"));
     let sign_in_rect = state
@@ -306,4 +306,40 @@ fn onboarding_keyboard_shortcuts_respect_empty_vs_typing_state() {
     let mut empty = unauth_state();
     press_key(&mut empty, KeyCode::Char('q'), KeyModifiers::NONE);
     assert!(empty.should_quit);
+}
+
+#[test]
+fn signed_out_chrome_shows_only_available_actions() {
+    let mut state = unauth_state();
+    let screen = buffer_to_text(&draw_to_buffer(&mut state, 120, 36));
+    let header = screen.lines().next().unwrap();
+    let status = screen.lines().nth(34).unwrap();
+    assert!(header.contains("[? Help]"));
+    assert!(!header.contains("[c New]"));
+    assert!(!header.contains("[^K Cmd]"));
+    assert!(status.contains("Enter Sign in · ^O API key · Esc Quit"));
+    assert!(!status.contains("s Status"));
+    assert!(screen.contains(
+        "Enter Sign in (browser, or the pasted key) · ^O Get API Key · ^T Theme · Esc Quit"
+    ));
+    assert!(!screen.contains("^L Browser"));
+
+    press_key(&mut state, KeyCode::Char('l'), KeyModifiers::CONTROL);
+    assert!(matches!(
+        state.take_effects().as_slice(),
+        [UiEffect::StartBrowserLogin]
+    ));
+}
+
+#[test]
+fn signed_out_quitting_status_takes_priority_over_toast_and_hints() {
+    let mut state = unauth_state();
+    state.toast_info("Last notification");
+    state.quitting = true;
+    state.pending_writes = 1;
+    let screen = buffer_to_text(&draw_to_buffer(&mut state, 120, 36));
+    let status = screen.lines().nth(34).unwrap();
+    assert!(status.contains("Saving 1 change(s)"));
+    assert!(!status.contains("Last notification"));
+    assert!(!status.contains("Enter Sign in"));
 }

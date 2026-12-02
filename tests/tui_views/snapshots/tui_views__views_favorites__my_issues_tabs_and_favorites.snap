@@ -3,7 +3,7 @@ source: tests/tui_views/views_favorites.rs
 expression: text
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ My Issues (6)  [1:List 2:Board]                                  │ ◐ ENG-3  [ENG]                                │
+│─ VIEWS ───────────────│▸ My Issues (6)  [1:List 2:Board]                                 │ ◐ ENG-3  [ENG]                                │
 │ ▤ Inbox              3│ Assigned (5) | Created (13) | Subscribed (6)  [ ] switch         │ Add trigram FTS5 index with Korean CJK LIKE   │
 │┃◎ My Issues          6│▸▂ ◐ ENG-3  Add trigram FTS5 index with Korean C… [feature] C14 MP│ fallback                                      │
 │ ◈ Triage             1│ ▂ ◐ ENG-6  Wire single-instance local IPC daemon … [infra] C14 AK│ ───────────────────────────────────────────── │

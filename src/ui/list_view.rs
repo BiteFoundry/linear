@@ -48,7 +48,7 @@ pub const fn state_glyph(state_type: WorkflowStateType, ascii: bool) -> &'static
             WorkflowStateType::Unstarted => "o",
             WorkflowStateType::Started => "~",
             WorkflowStateType::Completed => "x",
-            WorkflowStateType::Canceled => "-",
+            WorkflowStateType::Canceled | WorkflowStateType::Duplicate => "-",
         };
     }
     match state_type {
@@ -57,7 +57,7 @@ pub const fn state_glyph(state_type: WorkflowStateType, ascii: bool) -> &'static
         WorkflowStateType::Unstarted => "○",
         WorkflowStateType::Started => "◐",
         WorkflowStateType::Completed => "●",
-        WorkflowStateType::Canceled => "⊘",
+        WorkflowStateType::Canceled | WorkflowStateType::Duplicate => "⊘",
     }
 }
 
@@ -82,7 +82,15 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     } else {
         "  [1:List 2:Board]".to_string()
     };
-    let view_title = format!(" {} ({total}){hint}", state.nav_label(state.active_nav()));
+    let marker = if focused {
+        state.icons.chevron_right
+    } else {
+        ""
+    };
+    let view_title = format!(
+        "{marker} {} ({total}){hint}",
+        state.nav_label(state.active_nav())
+    );
     buf.set_stringn(
         header_rect.x,
         header_rect.y,

@@ -103,6 +103,7 @@ pub enum WorkflowStateType {
     Started,
     Completed,
     Canceled,
+    Duplicate,
 }
 
 impl WorkflowStateType {
@@ -114,6 +115,7 @@ impl WorkflowStateType {
             Self::Started => "started",
             Self::Completed => "completed",
             Self::Canceled => "canceled",
+            Self::Duplicate => "duplicate",
         }
     }
 
@@ -125,6 +127,7 @@ impl WorkflowStateType {
             "started" | "in_progress" | "in progress" => Self::Started,
             "completed" | "done" => Self::Completed,
             "canceled" | "cancelled" => Self::Canceled,
+            "duplicate" => Self::Duplicate,
             _ => Self::Backlog,
         }
     }
@@ -138,6 +141,7 @@ impl WorkflowStateType {
             Self::Started => 3,
             Self::Completed => 4,
             Self::Canceled => 5,
+            Self::Duplicate => 6,
         }
     }
 }
@@ -269,4 +273,30 @@ pub struct RateLimitSnapshot {
     pub requests_reset_ms: Option<u64>,
     pub complexity_limit: Option<u64>,
     pub complexity_remaining: Option<u64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WorkflowStateType;
+
+    #[test]
+    fn duplicate_round_trips_and_sorts_after_canceled() {
+        let duplicate = WorkflowStateType::Duplicate;
+        assert_eq!(duplicate.as_str(), "duplicate");
+        assert_eq!(
+            WorkflowStateType::from_str_lossy(duplicate.as_str()),
+            duplicate
+        );
+        assert_eq!(
+            WorkflowStateType::from_str_lossy("unknown"),
+            WorkflowStateType::Backlog
+        );
+        assert_eq!(serde_json::to_string(&duplicate).unwrap(), "\"duplicate\"");
+        assert_eq!(
+            serde_json::from_str::<WorkflowStateType>("\"duplicate\"").unwrap(),
+            duplicate
+        );
+        assert_eq!(duplicate.sort_rank(), 6);
+        assert!(duplicate.sort_rank() > WorkflowStateType::Canceled.sort_rank());
+    }
 }

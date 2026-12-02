@@ -188,8 +188,15 @@ fn board_takes_filters_and_sort_but_keeps_its_own_columns() {
     let text = buffer_to_text(&draw(&mut state, 140, 36));
     assert!(text.contains("Priority: Urgent · Group: Status"), "{text}");
     let cards: usize = state.board_columns().iter().map(|c| c.issues.len()).sum();
-    assert_eq!(cards, state.visible_issues().len());
-    assert!(state.visible_issues().iter().all(|i| i.priority == 1));
+    let visible = state.visible_issues();
+    assert_eq!(
+        cards,
+        visible
+            .iter()
+            .filter(|i| i.state_type != WorkflowStateType::Triage)
+            .count()
+    );
+    assert!(visible.iter().all(|i| i.priority == 1));
 }
 
 #[test]

@@ -3,7 +3,7 @@ source: tests/tui_views/triage.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ Triage (1)  [a:Accept d:Decline u:Duplicate h:Snooze]│ ◈ ENG-10  [ENG]                       │
+│─ VIEWS ───────────────│▸ Triage (1)  [a:Accept d:Decline u:Duplicate h:Snooz…│ ◈ ENG-10  [ENG]                       │
 │ ▤ Inbox              3│▸▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Investigate occasional timeout when   │
 │ ◎ My Issues          5│                                                      │ paginating >500 archived issues       │
 │┃◈ Triage             1│                                                      │ ───────────────────────────────────── │

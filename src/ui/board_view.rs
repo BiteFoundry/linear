@@ -1,5 +1,5 @@
-//! Kanban Board view (`2`) with workflow state columns (`Backlog`, `Todo`, `In Progress`,
-//! `In Review`, `Done`), card stacks, column drop zones, and horizontal windowing.
+//! Kanban Board view (`2`) with team workflow columns, card stacks, column drop zones,
+//! and horizontal windowing.
 
 use bitefoundry_tui_chrome::{selection_offset, truncate_width, wrap_plain_text, ASCII_ICONS};
 use ratatui::{buffer::Buffer, layout::Rect};
@@ -50,8 +50,13 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     } else {
         "  [Left/Right cols · j/k cards · drag card -> column/sidebar]".to_string()
     };
+    let marker = if focused {
+        state.icons.chevron_right
+    } else {
+        ""
+    };
     let header_txt = format!(
-        " {} · Kanban ({total_issues}){hint}",
+        "{marker} {} · Kanban ({total_issues}){hint}",
         state.nav_label(state.active_nav())
     );
     buf.set_stringn(

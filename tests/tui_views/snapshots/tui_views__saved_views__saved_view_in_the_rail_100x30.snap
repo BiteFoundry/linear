@@ -3,7 +3,7 @@ source: tests/tui_views/saved_views.rs
 expression: buffer_to_text(&buf)
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│ Urgent (4)  [1:List 2:Board]                │ ● ENG-1  [ENG]                ││
+│─ VIEWS ───────────│▸ Urgent (4)  [1:List 2:Board]               │ ● ENG-1  [ENG]                ││
 │ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
 │ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
 │ ◈ Triage         1│ ▲ ◈ ENG-10 Investigate occasional timeout w…│ keys                          ││

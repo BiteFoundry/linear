@@ -3,7 +3,7 @@ source: tests/tui_views/views_favorites.rs
 expression: text
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ DES · Design Systems (6)  [1:List 2:Board]           │ ◐ DES-1  [DES]                        │
+│─ VIEWS ───────────────│▸ DES · Design Systems (6)  [1:List 2:Board]          │ ◐ DES-1  [DES]                        │
 │ ▤ Inbox              3│▸▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│ Design 3-pane Linear TUI layout       │
 │ ◎ My Issues          5│ ▲ ○ DES-2  Optimistic drag-and-drop … [design] C14 MP│ (Rail, List/Kanban, Inspector)        │
 │ ☰  All Issues       20│ ▪ ◐ DES-3  Create `linear-dark` and … [design] C14 ST│ ───────────────────────────────────── │

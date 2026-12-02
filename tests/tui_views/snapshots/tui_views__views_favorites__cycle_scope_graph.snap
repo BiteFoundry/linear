@@ -3,7 +3,7 @@ source: tests/tui_views/views_favorites.rs
 expression: text
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ ENG · Cycle 14 — Offline Engine (11)  [1:List 2:Boar…│ ● ENG-1  [ENG]                       ││
+│─ VIEWS ───────────────│▸ ENG · Cycle 14 — Offline Engine (11)  [1:List 2:Boa…│ ● ENG-1  [ENG]                       ││
 │ ▤ Inbox              3│ Scope  ▆▆▇██                                         │ Enforce raw Authorization header for ││
 │ ◎ My Issues          5│ Done   ▁▂▃▄▆                                         │ lin_api_ personal keys               ││
 │ ◈ Triage             1│██████████░░░░░░  65%                                 │ ─────────────────────────────────────││

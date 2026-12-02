@@ -49,7 +49,14 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         let row_rect = Rect::new(area.x, y, content_w, 1);
         match line {
             RailLine::Header(title) => {
-                render_section_header(buf, row_rect, title, focused, &frame_styles);
+                let label = focused.then(|| format!("{} {title}", state.icons.chevron_right));
+                render_section_header(
+                    buf,
+                    row_rect,
+                    label.as_deref().unwrap_or(title),
+                    focused,
+                    &frame_styles,
+                );
             }
             RailLine::Item(idx) => {
                 render_nav_item_row(buf, row_rect, *idx, focused, is_ascii, state);

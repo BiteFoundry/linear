@@ -3,7 +3,7 @@ source: tests/tui_views/views_favorites.rs
 expression: "buffer_to_text(&draw(&mut state, 100, 25))"
 ---
 ╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││ All Issues (1)  [1:List 2:Board]            │ ◐ ENG-2  [ENG]                ││
+│─ VIEWS ──────────││▸ All Issues (1)  [1:List 2:Board]           │ ◐ ENG-2  [ENG]                ││
 │ ▤ Inbox         3││ Status: In Progress · Priority: Urgent  [F:…│ Implement Relay cursor        ││
 │ ◎ My Issues     5││▸▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ incremental delta sync via    ││
 │ ◈ Triage        1││                                             │ updatedAt                     ││

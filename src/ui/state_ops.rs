@@ -1,6 +1,8 @@
 //! Workspace bootstrap, filtering, Kanban projection, optimistic mutation + rollback,
 //! and modal builder helpers for [`TuiState`].
 
+use std::collections::{hash_map::Entry, HashMap, HashSet};
+
 use crate::{
     models::{IssueDetail, LinearIssue, WorkflowStateType},
     ui::{
@@ -9,12 +11,11 @@ use crate::{
     },
 };
 
-/// Canonical 5-column Kanban board definition (plus Triage when viewing Triage).
+/// Fallback Kanban columns before workflow metadata is available.
 pub const BOARD_COLUMNS: &[(&str, WorkflowStateType)] = &[
     ("Backlog", WorkflowStateType::Backlog),
     ("Todo", WorkflowStateType::Unstarted),
     ("In Progress", WorkflowStateType::Started),
-    ("In Review", WorkflowStateType::Started),
     ("Done", WorkflowStateType::Completed),
 ];
 
@@ -192,31 +193,53 @@ impl TuiState {
     pub fn board_columns(&self) -> Vec<BoardColumnData> {
         let visible = self.visible_issues();
         let show_triage = matches!(self.active_nav(), NavItem::Triage);
-        let mut defs: Vec<(&str, WorkflowStateType)> = Vec::new();
-        if show_triage {
-            defs.push(("Triage", WorkflowStateType::Triage));
-        }
-        defs.extend_from_slice(BOARD_COLUMNS);
-
-        let mut cols: Vec<BoardColumnData> = defs
-            .into_iter()
-            .map(|(title, state_type)| BoardColumnData {
-                title: title.to_string(),
-                state_type,
-                issues: Vec::new(),
-            })
-            .collect();
-
-        for issue in visible {
-            let target_idx = cols
+        let defs = if self.workflow_states.is_empty() {
+            BOARD_COLUMNS.to_vec()
+        } else {
+            let teams: HashSet<_> = visible.iter().map(|issue| issue.team_id.as_str()).collect();
+            let mut states: Vec<_> = self
+                .workflow_states
                 .iter()
-                .position(|c| c.title.eq_ignore_ascii_case(&issue.state_name))
-                .or_else(|| cols.iter().position(|c| c.state_type == issue.state_type))
-                .unwrap_or(0);
-            if let Some(col) = cols.get_mut(target_idx) {
-                col.issues.push(issue);
+                .filter(|state| teams.is_empty() || teams.contains(state.team_id.as_str()))
+                .collect();
+            states.sort_by(|a, b| {
+                a.state_type
+                    .sort_rank()
+                    .cmp(&b.state_type.sort_rank())
+                    .then_with(|| a.position.total_cmp(&b.position))
+            });
+            states
+                .into_iter()
+                .map(|state| (state.name.as_str(), state.state_type))
+                .collect()
+        };
+
+        let mut cols = Vec::new();
+        let mut indices = HashMap::new();
+        for (title, state_type) in defs {
+            if state_type == WorkflowStateType::Triage && !show_triage {
+                continue;
+            }
+            if let Entry::Vacant(entry) = indices.entry(title.to_lowercase()) {
+                entry.insert(cols.len());
+                cols.push(BoardColumnData {
+                    title: title.to_string(),
+                    state_type,
+                    issues: Vec::new(),
+                });
             }
         }
+        for issue in visible {
+            if let Some(&idx) = indices.get(&issue.state_name.to_lowercase()) {
+                cols[idx].issues.push(issue);
+            }
+        }
+        cols.retain(|col| {
+            !matches!(
+                col.state_type,
+                WorkflowStateType::Canceled | WorkflowStateType::Duplicate
+            ) || !col.issues.is_empty()
+        });
         cols
     }
 

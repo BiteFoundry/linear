@@ -17,6 +17,7 @@ use ratatui::{
     style::{Modifier, Style},
     Frame,
 };
+use unicode_width::UnicodeWidthStr;
 
 use crate::ui::{
     board_view::render_board_view,
@@ -68,6 +69,7 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
     }
 
     // Outer rounded frame with border-embedded tabs (`1 List`, `2 Board`) & clickable hints
+    let signed_out = !state.authenticated && !state.demo_mode;
     let mode_badge = if state.demo_mode {
         Some(("Demo", state.palette.warn_pill()))
     } else if state.authenticated {
@@ -114,7 +116,7 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
         title_prefix: "Linear",
         mode_badge,
         tabs: &tabs,
-        hints: &hints,
+        hints: if signed_out { &hints[2..] } else { &hints },
     };
     let frame_styles = state.palette.frame_styles();
     let inner = draw_rounded_frame(
@@ -139,7 +141,7 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
     );
     let status_rect = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
 
-    if !state.authenticated && !state.demo_mode {
+    if signed_out {
         render_onboarding(frame, body, state);
     } else {
         render_workspace_body(frame, body, state);
@@ -188,7 +190,14 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
     let frame_styles = state.palette.frame_styles();
     if let Some(div_x) = layout.nav_divider_x {
         let dragging = state.divider_drag.active_id() == Some(DividerId::NavRail);
-        paint_vertical_divider(buf, div_x, body.y, body.height, dragging, &frame_styles);
+        paint_vertical_divider(
+            buf,
+            div_x,
+            body.y,
+            body.height,
+            dragging || state.focus == FocusPane::Nav,
+            &frame_styles,
+        );
         let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
         state
             .hitmap
@@ -233,7 +242,14 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
 
     if let Some(div_x) = layout.detail_divider_x {
         let dragging = state.divider_drag.active_id() == Some(DividerId::DetailPane);
-        paint_vertical_divider(buf, div_x, body.y, body.height, dragging, &frame_styles);
+        paint_vertical_divider(
+            buf,
+            div_x,
+            body.y,
+            body.height,
+            dragging || state.focus == FocusPane::Detail,
+            &frame_styles,
+        );
         let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
         state
             .hitmap
@@ -417,17 +433,30 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         format!(" {}", parts.join(" · "))
     };
 
-    let tiers_owned = responsive_hint_tiers(state.focus);
+    let signed_out = !state.authenticated && !state.demo_mode;
+    let tiers_owned = if signed_out {
+        vec![vec![
+            ("Enter".into(), "Sign in"),
+            ("^O".into(), "API key"),
+            ("Esc".into(), "Quit"),
+        ]]
+    } else {
+        responsive_hint_tiers(state.focus)
+    };
     let tier_vecs: Vec<Vec<(&str, &str)>> = tiers_owned
         .iter()
         .map(|tier| tier.iter().map(|(k, l)| (k.as_str(), *l)).collect())
         .collect();
     let tier_slices: Vec<&[(&str, &str)]> = tier_vecs.iter().map(Vec::as_slice).collect();
+    let mut hint_budget = rect.width.saturating_sub(2);
+    if has_toast {
+        hint_budget = hint_budget.saturating_sub(left_text.width().try_into().unwrap_or(u16::MAX));
+    }
     let hints_left_x = render_responsive_keycap_hints(
         buf,
         rect.right().saturating_sub(1),
         rect.y,
-        rect.width.saturating_sub(2),
+        hint_budget,
         &tier_slices,
         state.palette.styles.keycap_style(),
         state.palette.muted(),
