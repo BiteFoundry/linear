@@ -1,6 +1,6 @@
 [package]
 name = "linear-cli"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 description = "Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5 & Kanban TUI (CLI, TUI, HTTP API, MCP)"
 license = "MIT"
