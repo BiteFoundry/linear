@@ -86,7 +86,7 @@ pub fn execute_action_id(state: &mut TuiState, action: LinearActionId) {
             }
         }
         LinearActionId::OpenHtmlPreview => state.open_html_preview(),
-        LinearActionId::OpenImagePreview => state.open_image_preview(),
+        LinearActionId::OpenIssueMedia => state.open_issue_media(),
         LinearActionId::SyncWorkspace => {
             state.syncing = true;
             state.toast_info("Syncing Linear workspace…");

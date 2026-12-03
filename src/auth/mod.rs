@@ -17,10 +17,12 @@ use bitefoundry_auth::{
     ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenBackend,
     TokenStore,
 };
-use bitefoundry_runtime::tls::{client_builder, ExtraCaConfig};
 use serde::{Deserialize, Serialize};
 
-use crate::{config::AppConfig, models::CodedError};
+use crate::{
+    config::{AppConfig, LinearTlsConfig},
+    models::CodedError,
+};
 
 /// OS keyring service name for BiteFoundry Linear credentials.
 pub const KEYRING_SERVICE: &str = "bitefoundry-linear";
@@ -188,7 +190,7 @@ pub struct LinearAuthManager {
     broker: ExternalTokenBroker,
     api_key_override: Option<String>,
     use_process_env: bool,
-    tls: ExtraCaConfig,
+    tls: LinearTlsConfig,
     oauth_token_url: String,
     refresh_lock: Arc<tokio::sync::Mutex<()>>,
 }
@@ -229,7 +231,7 @@ impl LinearAuthManager {
             broker,
             api_key_override: None,
             use_process_env,
-            tls: ExtraCaConfig::new(crate::config::EXTRA_CA_ENV_VAR),
+            tls: AppConfig::default().tls_extra_ca_config(),
             oauth_token_url: oauth::LINEAR_OAUTH_TOKEN_URL.to_string(),
             refresh_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
@@ -341,7 +343,9 @@ impl LinearAuthManager {
             return Ok((current, backend));
         };
 
-        let http = client_builder(&self.tls)?
+        let http = self
+            .tls
+            .client_builder()?
             .timeout(Duration::from_secs(30))
             .build()
             .context("Failed to construct OAuth HTTP client")?;

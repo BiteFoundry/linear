@@ -1,15 +1,13 @@
 //! Floating modal overlays (`CommandPalette`, `ListPicker`, `ConfirmArchive`, `ConfirmQuit`,
-//! `Help`, `ThemePicker`, `ContextMenu`, `HtmlPreview`, `ImagePreview`) and calm unauthenticated
+//! `Help`, `ThemePicker`, `ContextMenu`, `HtmlPreview`) and calm unauthenticated
 //! onboarding view.
 
 use bitefoundry_theme::draw_theme_picker_layout;
 use bitefoundry_tui_chrome::{
     render_confirm_modal_with_layout, render_context_menu, render_help_modal, render_list_modal,
-    render_palette_modal, truncate_width, HelpModalConfig,
+    render_palette_modal, selection_offset, truncate_width, HelpModalConfig,
 };
-use bitefoundry_tui_preview::{
-    render_html_preview_modal, render_image_preview_modal, HtmlRenderContext, ImageRenderContext,
-};
+use bitefoundry_tui_preview::{render_html_preview_modal, HtmlRenderContext};
 use ratatui::{layout::Rect, Frame};
 use unicode_width::UnicodeWidthStr;
 
@@ -237,7 +235,14 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         } => {
             let rect =
                 render_palette_modal(frame.buffer_mut(), area, pal_state, &state.palette.styles);
-            register_list_overlay_hits(rect, 2, pal_state.filtered_indices().len(), state);
+            register_list_overlay_hits(
+                rect,
+                3,
+                0,
+                pal_state.selected,
+                pal_state.filtered_indices().len(),
+                state,
+            );
         }
         OverlayState::ListPicker {
             state: list_state, ..
@@ -248,7 +253,15 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         }) => {
             let rect =
                 render_list_modal(frame.buffer_mut(), area, list_state, &state.palette.styles);
-            register_list_overlay_hits(rect, 1, list_state.items.len(), state);
+            let footer = if rect.height >= 5 { 2 } else { 0 };
+            register_list_overlay_hits(
+                rect,
+                1,
+                footer,
+                list_state.selected,
+                list_state.items.len(),
+                state,
+            );
         }
         OverlayState::CreateIssue(modal) => {
             render_create_issue_modal(frame.buffer_mut(), area, modal, state);
@@ -327,7 +340,14 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
         } => {
             let rect =
                 render_context_menu(frame.buffer_mut(), area, menu_state, &state.palette.styles);
-            register_list_overlay_hits(rect, 1, menu_state.items.len(), state);
+            register_list_overlay_hits(
+                rect,
+                1,
+                0,
+                menu_state.selected,
+                menu_state.items.len(),
+                state,
+            );
         }
         OverlayState::HtmlPreview {
             state: html_state, ..
@@ -346,39 +366,29 @@ pub fn render_overlay(frame: &mut Frame, area: Rect, state: &mut TuiState) {
                     .push(layout.modal, HitTarget::OverlayBody(layout.modal));
             }
         }
-        OverlayState::ImagePreview {
-            state: img_state,
-            cache_key,
-        } => {
-            let mut pixels = Vec::new();
-            let layout = render_image_preview_modal(
-                frame.buffer_mut(),
-                area,
-                img_state,
-                &ImageRenderContext::new(&state.palette.styles, cache_key, None),
-                &mut pixels,
-            );
-            if !layout.modal.is_empty() {
-                state
-                    .hitmap
-                    .push(layout.modal, HitTarget::OverlayBody(layout.modal));
-            }
-        }
     }
     state.overlay = overlay;
 }
 
-fn register_list_overlay_hits(rect: Rect, top_offset: u16, count: usize, state: &mut TuiState) {
+fn register_list_overlay_hits(
+    rect: Rect,
+    top_offset: u16,
+    footer: u16,
+    selected: usize,
+    count: usize,
+    state: &mut TuiState,
+) {
     if rect.is_empty() {
         return;
     }
     state.hitmap.push(rect, HitTarget::OverlayBody(rect));
     let list_y = rect.y.saturating_add(top_offset);
-    let max_rows = usize::from(rect.bottom().saturating_sub(list_y.saturating_add(1)));
-    for idx in 0..count.min(max_rows) {
+    let visible = usize::from(rect.height.saturating_sub(top_offset + footer + 1));
+    let skip = selection_offset(selected, count, visible, 0);
+    for (row, idx) in (skip..count).take(visible).enumerate() {
         let row_rect = Rect::new(
             rect.x.saturating_add(1),
-            list_y.saturating_add(idx as u16),
+            list_y.saturating_add(row as u16),
             rect.width.saturating_sub(2),
             1,
         );

@@ -31,10 +31,14 @@ pub async fn check_or_apply_update(
     force: bool,
 ) -> Result<UpdateCheckResult> {
     let updater_cfg = updater_config();
-    let tls_cfg = cfg.tls_extra_ca_config();
-    rt::check_or_apply_update_with_tls(
+    let client = cfg
+        .tls_extra_ca_config()
+        .client_builder()?
+        .timeout(std::time::Duration::from_secs(60))
+        .build()?;
+    rt::check_or_apply_update_with_client(
         &updater_cfg,
-        &tls_cfg,
+        &client,
         DEFAULT_UPDATE_REPO,
         check_only,
         force,

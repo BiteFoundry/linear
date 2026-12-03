@@ -533,3 +533,74 @@ fn unchanged_edit_leaves_no_draft_and_changed_edit_and_reply_restore() {
         press(&mut state, KeyCode::Esc);
     }
 }
+
+#[test]
+fn v_opens_the_first_web_image_then_falls_back_to_the_first_web_attachment() {
+    let mut state = state_on("ENG-1");
+    let mut detail = state.selected_issue_detail().unwrap();
+    let attachment = detail.attachments.first().unwrap().url.clone();
+    let image = "https://example.org/first.png";
+    let markdown = format!(
+        "![local](file:///local.png) ![first]({image}) ![next](https://example.org/next.png)"
+    );
+    for (description, expected) in [
+        (markdown.as_str(), image),
+        ("![local](file:///local.png)", attachment.as_str()),
+    ] {
+        detail.issue.description = Some(description.into());
+        state.apply_issue_detail(detail.clone());
+        type_keys(&mut state, "v");
+        assert!(!state.overlay.is_open());
+        assert!(state
+            .take_effects()
+            .iter()
+            .any(|e| matches!(e, UiEffect::OpenUrl(url) if url == expected)));
+    }
+}
+
+#[test]
+fn clicking_rendered_palette_and_scrolled_picker_rows_activates_the_displayed_item() {
+    let mut state = demo_state();
+    let click_text = |state: &mut TuiState, label: &str| {
+        let text = buffer_to_text(&draw(state, 112, 32));
+        let (row, line) = text
+            .lines()
+            .enumerate()
+            .find(|(_, line)| line.contains(label))
+            .expect(label);
+        let col = line[..line.find(label).unwrap()].chars().count();
+        handle_mouse_event(
+            state,
+            MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column: col as u16,
+                row: row as u16,
+                modifiers: KeyModifiers::NONE,
+            },
+        );
+    };
+    ctrl(&mut state, 'k');
+    click_text(&mut state, "Create new issue");
+    assert!(matches!(state.overlay, OverlayState::CreateIssue(_)));
+    press(&mut state, KeyCode::Esc);
+    state.open_property_picker(PickerKind::Priority);
+    let OverlayState::ListPicker {
+        state: list,
+        option_ids,
+        ..
+    } = &mut state.overlay
+    else {
+        panic!("priority picker")
+    };
+    list.items = (0..24)
+        .map(|i| bitefoundry_tui_chrome::ListModalItem::new(format!("Choice {i:02}"), ""))
+        .collect();
+    *option_ids = (0..24).map(|i| (i % 5).to_string()).collect();
+    list.select(23);
+    click_text(&mut state, "[Esc] Close");
+    assert!(matches!(state.overlay, OverlayState::ListPicker { .. }));
+    // With 16 visible rows, the first row is the ninth choice.
+    click_text(&mut state, "Choice 08");
+    assert!(!state.overlay.is_open());
+    assert_eq!(state.selected_issue().unwrap().priority, 3);
+}

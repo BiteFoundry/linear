@@ -343,6 +343,12 @@ fn build_issue_stream(
         .unwrap_or("_No description provided. Press `e` to edit in $EDITOR._");
     let blocks = parse_display_markdown(desc_text);
     render_rich_blocks(&blocks, width, palette, ascii, &mut desc_lines);
+    if first_image_url(desc_text).is_some() {
+        desc_lines.push(Line::from(Span::styled(
+            "v: open first image in browser",
+            palette.muted(),
+        )));
+    }
     builder.push_segment(DetailSegment::Text, Arc::from(desc_lines));
 
     push_extra_segments(&mut builder, detail, width, palette, ascii, documents);
@@ -358,6 +364,17 @@ fn meta_line(label: &str, value: &str, val_style: Style, palette: &LinearPalette
         Span::styled(format!("{label:<10}"), palette.muted()),
         Span::styled(value.to_string(), val_style),
     ])
+}
+
+pub(super) fn first_image_url(description: &str) -> Option<String> {
+    Parser::new(description).find_map(|event| match event {
+        Event::Start(Tag::Image { dest_url, .. })
+            if bitefoundry_runtime::is_http_url(&dest_url) =>
+        {
+            Some(dest_url.into_string())
+        }
+        _ => None,
+    })
 }
 
 pub(super) fn parse_display_markdown(input: &str) -> Vec<RichBlock> {
@@ -475,11 +492,10 @@ pub(super) fn render_rich_blocks(
                 )));
             }
             RichBlock::InlineImageChip { src, .. } => {
-                let sep = if ascii { "-" } else { "—" };
                 out.push(Line::from(Span::styled(
                     format!(
-                        "[Image: {} {sep} press v to preview]",
-                        truncate_width_ascii(src, w.saturating_sub(28), ascii)
+                        "[Image: {}]",
+                        truncate_width_ascii(src, w.saturating_sub(9), ascii)
                     ),
                     palette.brand_pill(),
                 )));

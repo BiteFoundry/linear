@@ -3,7 +3,7 @@
 use std::{sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
-use bitefoundry_runtime::tls::websocket_tls_config;
+use bitefoundry_runtime::tls::websocket_tls_config_with;
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -98,8 +98,11 @@ impl LinearClient {
         let scheme = if url.scheme() == "https" { "wss" } else { "ws" };
         url.set_scheme(scheme)
             .map_err(|()| anyhow::anyhow!("Invalid Linear WebSocket endpoint"))?;
-        let connector =
-            Connector::Rustls(Arc::new(websocket_tls_config(&cfg.tls_extra_ca_config())?));
+        let tls = cfg.tls_extra_ca_config();
+        let connector = Connector::Rustls(Arc::new(websocket_tls_config_with(
+            &tls.sources(),
+            |name| tls.lookup(name),
+        )?));
         let mut delay = Duration::from_secs(1);
         let mut acknowledged_before = false;
         loop {

@@ -447,7 +447,7 @@ fn action_for_key(key: char) -> Option<LinearActionId> {
         'x' => Id::ArchiveIssue,
         'e' => Id::EditExternal,
         'H' => Id::OpenHtmlPreview,
-        'v' => Id::OpenImagePreview,
+        'v' => Id::OpenIssueMedia,
         'r' => Id::SyncWorkspace,
         'z' => Id::ToggleZoom,
         't' => Id::OpenThemePicker,

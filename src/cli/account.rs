@@ -9,7 +9,7 @@ use std::{
 
 use anyhow::{Context, Result};
 use bitefoundry_auth::TokenBackend;
-use bitefoundry_runtime::tls::{client_builder, inspect_extra_cas};
+use bitefoundry_runtime::tls::load_extra_cas_with;
 use serde_json::json;
 
 use super::{
@@ -45,7 +45,9 @@ pub async fn handle_login(
         let client_id = args
             .client_id
             .unwrap_or_else(|| cfg.resolved_oauth_client_id());
-        let http = client_builder(&cfg.tls_extra_ca_config())?
+        let http = cfg
+            .tls_extra_ca_config()
+            .client_builder()?
             .timeout(Duration::from_secs(30))
             .build()
             .context("Failed to construct OAuth HTTP client")?;
@@ -140,7 +142,7 @@ pub async fn handle_logout(
 ) -> Result<()> {
     let auth = LinearAuthManager::new_in_dir(cfg, config_dir);
     auth.clear_credentials()?;
-    daemon::stop_daemon().await?;
+    daemon::stop_daemon_at(&daemon::paths_in(config_dir), &daemon::ipc_config()).await?;
     let mut removed = Vec::new();
     for path in cache_files(data_dir)? {
         match fs::remove_file(&path) {
@@ -219,8 +221,11 @@ pub async fn handle_doctor(
 ) -> Result<()> {
     let auth = LinearAuthManager::new_in_dir(cfg, config_dir);
     let cred = auth.current_credentials().await;
-    let ca_reports = inspect_extra_cas(&cfg.tls_extra_ca_config()).unwrap_or_default();
-    let daemon_status = daemon::query_daemon_status().await.ok();
+    let tls = cfg.tls_extra_ca_config();
+    let ca_reports = load_extra_cas_with(&tls.sources(), |name| tls.lookup(name))?.reports;
+    let daemon_status = daemon::query_daemon_status_at(&daemon::paths_in(config_dir))
+        .await
+        .ok();
     let credentials_path = config::credentials_path_in(config_dir);
     let default_cache = config::db_path_in(data_dir, None);
     let cache_path = if default_cache.is_file() {
@@ -339,14 +344,20 @@ pub async fn handle_doctor(
     Ok(())
 }
 
-pub async fn handle_daemon(cfg: AppConfig, action: DaemonAction, out: OutputOptions) -> Result<()> {
+pub async fn handle_daemon(
+    cfg: AppConfig,
+    action: DaemonAction,
+    config_dir: Option<&Path>,
+    out: OutputOptions,
+) -> Result<()> {
+    let paths = daemon::paths_in(&config::resolve_config_dir(config_dir));
     match action {
         DaemonAction::Start => {
-            let status = daemon::ensure_daemon_started().await?;
+            let status = daemon::start_daemon_in(config_dir).await?;
             print_daemon_status(&status, out)?;
         }
         DaemonAction::Stop => {
-            let stopped = daemon::stop_daemon().await?;
+            let stopped = daemon::stop_daemon_at(&paths, &daemon::ipc_config()).await?;
             if out.json {
                 print_json(&json!({ "ok": true, "stopped": stopped }))?;
             } else if stopped {
@@ -356,11 +367,11 @@ pub async fn handle_daemon(cfg: AppConfig, action: DaemonAction, out: OutputOpti
             }
         }
         DaemonAction::Status => {
-            let status = daemon::query_daemon_status().await?;
+            let status = daemon::query_daemon_status_at(&paths).await?;
             print_daemon_status(&status, out)?;
         }
         DaemonAction::Run => {
-            daemon::run_daemon_foreground(cfg).await?;
+            daemon::run_daemon_in(cfg, config_dir).await?;
         }
     }
     Ok(())

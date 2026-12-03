@@ -205,6 +205,61 @@ fn issues_create_help_shows_required_arguments_and_template_usage() {
 }
 
 #[test]
+fn daemon_and_live_service_share_the_override_cache_with_workspace_credentials() {
+    let tmp = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let mut creds = LinearCredentials::personal_api_key("test-credential");
+    creds.org_name = Some("Example Org".into());
+    creds.viewer_id = Some("viewer-123".into());
+    fs::write(
+        config::credentials_path_in(tmp.path()),
+        serde_json::to_vec(&creds).unwrap(),
+    )
+    .unwrap();
+    let run = |action: &str| {
+        let output = tmp.path().join(format!("{action}.json"));
+        let status = linear_cmd(tmp.path())
+            .env("LINEAR_CONFIG_DIR", other.path())
+            .env("LINEAR_DATA_DIR", other.path())
+            .env("LINEAR_API_URL", "http://127.0.0.1:1/graphql")
+            .args(["daemon", action, "--json"])
+            .stdout(fs::File::create(&output).unwrap())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        (status, fs::read(output).unwrap())
+    };
+    let (started, output) = run("start");
+    let (stopped, stop_output) = run("stop");
+    assert!(started.success(), "{}", String::from_utf8_lossy(&output));
+    assert!(stopped.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&stop_output).unwrap()["stopped"],
+        true
+    );
+    let daemon_status: Value = serde_json::from_slice(&output).unwrap();
+    assert_eq!(daemon_status["scope"], "Example Org");
+    let db = config::live_db_path(Some(tmp.path()));
+    assert!(db.is_file());
+    assert_eq!(fs::read_dir(other.path()).unwrap().count(), 0);
+    Storage::open(db)
+        .unwrap()
+        .set_sync_cursor("shared", "from daemon cache")
+        .unwrap();
+    let service =
+        linear_cli::service::LinearService::live(config::AppConfig::default(), Some(tmp.path()))
+            .unwrap();
+    assert_eq!(
+        service
+            .storage()
+            .get_sync_cursor("shared")
+            .unwrap()
+            .as_deref(),
+        Some("from daemon cache")
+    );
+}
+
+#[test]
 fn doctor_reports_file_credentials_and_cache_path() {
     let tmp = tempfile::tempdir().unwrap();
     let credentials_path = config::credentials_path_in(tmp.path());

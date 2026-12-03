@@ -207,10 +207,9 @@ impl LinearService {
     /// Creates a live service backed by `AppConfig`, OS keyring/env auth, GraphQL, and SQLite.
     pub fn live(cfg: AppConfig, config_dir_override: Option<&Path>) -> Result<Self> {
         let cfg_dir = config::resolve_config_dir(config_dir_override);
-        let data_dir = config::resolve_data_dir(config_dir_override);
         let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
         let client = LinearClient::new(&cfg, auth)?;
-        let storage = Storage::open(config::db_path_in(&data_dir, None))?;
+        let storage = Storage::open(config::live_db_path(config_dir_override))?;
         Ok(Self {
             backend: ServiceBackend::Live {
                 client: Box::new(client),

@@ -400,14 +400,12 @@ impl LinearService {
                 })
             }
             ServiceBackend::Live { client } => {
-                let archived = client.archive_issue(&issue.id).await?;
-                if archived {
-                    let _ = self.storage.set_issue_archived(&issue.id, true);
-                }
+                client.archive_issue(&issue.id).await?;
+                self.storage.set_issue_archived(&issue.id, true)?;
                 Ok(ArchiveOutcome {
                     id: issue.id,
                     identifier: issue.identifier,
-                    archived,
+                    archived: true,
                 })
             }
         }
@@ -419,8 +417,8 @@ impl LinearService {
     pub async fn unarchive_issue(&self, id_or_key: &str) -> Result<ArchiveOutcome> {
         let cached = self.storage.get_issue(id_or_key)?;
         let id = cached.as_ref().map_or(id_or_key, |issue| issue.id.as_str());
-        let (restored, entity) = match &self.backend {
-            ServiceBackend::Demo { .. } => (true, None),
+        let entity = match &self.backend {
+            ServiceBackend::Demo { .. } => None,
             ServiceBackend::Live { client } => client.unarchive_issue_entity(id).await?,
         };
         let issue = if let Some(entity) = entity {
@@ -428,12 +426,10 @@ impl LinearService {
                 .upsert_issues_batch(std::slice::from_ref(&entity))?;
             entity
         } else if let Some(issue) = cached {
-            if restored {
-                self.storage.set_issue_archived(&issue.id, false)?;
-                if self.is_demo() && issue.archived {
-                    self.demo_history
-                        .record(&issue.id, vec!["Restored issue".into()]);
-                }
+            self.storage.set_issue_archived(&issue.id, false)?;
+            if self.is_demo() && issue.archived {
+                self.demo_history
+                    .record(&issue.id, vec!["Restored issue".into()]);
             }
             issue
         } else {
@@ -442,7 +438,7 @@ impl LinearService {
         Ok(ArchiveOutcome {
             id: issue.id,
             identifier: issue.identifier,
-            archived: !restored,
+            archived: false,
         })
     }
 }

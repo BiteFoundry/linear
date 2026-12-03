@@ -1,5 +1,5 @@
 //! Keyboard and paste routing for all active modal overlays (`PaletteState`, `ListModalState`,
-//! `ThemePickerState`, `ConfirmSpec`, `ContextMenuState`, `HtmlPreviewState`, `ImagePreviewState`,
+//! `ThemePickerState`, `ConfirmSpec`, `ContextMenuState`, `HtmlPreviewState`,
 //! `CreateIssue`, `CommentComposer`, `Help`).
 
 use bitefoundry_theme::ThemePickerOutcome;
@@ -7,7 +7,7 @@ use bitefoundry_tui_chrome::{
     normalize_ime_key, printable_text_char, ConfirmOutcome, ContextMenuOutcome, ListModalOutcome,
     PaletteOutcome,
 };
-use bitefoundry_tui_preview::{HtmlPreviewOutcome, ImagePreviewOutcome};
+use bitefoundry_tui_preview::HtmlPreviewOutcome;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::{
@@ -218,14 +218,12 @@ pub fn handle_overlay_key(state: &mut TuiState, key: KeyEvent) -> bool {
             HtmlPreviewOutcome::OpenUrl(url) => {
                 state.push_effect(UiEffect::OpenUrl(url));
             }
+            HtmlPreviewOutcome::CopyRaw => {
+                copy_text_with_toast(state, "Markdown", html.raw_html().to_owned())
+            }
             HtmlPreviewOutcome::Toast(msg) => state.toast_info(msg),
             _ => {}
         },
-        OverlayState::ImagePreview { state: img, .. } => {
-            if img.handle_key(key) == ImagePreviewOutcome::Close {
-                reopen = false;
-            }
-        }
     }
 
     if reopen && !state.overlay.is_open() {
