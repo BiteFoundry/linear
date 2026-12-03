@@ -1,5 +1,7 @@
 //! Thin single-instance background sync daemon wrapper over `bitefoundry-runtime::daemon`.
 
+use std::path::Path;
+
 use anyhow::Result;
 use bitefoundry_runtime::daemon::{
     self as rt, DaemonBackend, DaemonBindOutcome, DaemonHostConfig, DaemonStartConfig,
@@ -13,7 +15,7 @@ use tokio::sync::mpsc;
 
 use crate::{
     auth::LinearAuthManager,
-    config::AppConfig,
+    config::{self, AppConfig},
     linear::LinearClient,
     storage::Storage,
     sync::{self, FocusTarget, SyncCommand, SyncController, SyncEvent},
@@ -26,7 +28,11 @@ pub fn ipc_config() -> IpcTransportConfig {
 
 /// Default state/lock/socket paths under Linear's config directory.
 pub fn current_paths() -> DaemonPaths {
-    DaemonPaths::prefixed(crate::config::config_dir(), "linear")
+    paths_in(&config::config_dir())
+}
+
+pub(crate) fn paths_in(config_dir: &Path) -> DaemonPaths {
+    DaemonPaths::prefixed(config_dir, "linear")
 }
 
 /// Handle returned when a TUI client attaches to a live Linear background sync daemon.
@@ -103,8 +109,23 @@ pub async fn query_daemon_status_at(paths: &DaemonPaths) -> Result<DaemonStatus>
 
 /// Ensures the background daemon process is running, spawning `<current_exe> daemon run` if needed.
 pub async fn ensure_daemon_started() -> Result<DaemonStatus> {
-    let start_cfg = DaemonStartConfig::new().with_expected_version(env!("CARGO_PKG_VERSION"));
-    ensure_daemon_started_at(&current_paths(), &ipc_config(), &start_cfg).await
+    start_daemon_in(None).await
+}
+
+pub(crate) async fn start_daemon_in(config_dir: Option<&Path>) -> Result<DaemonStatus> {
+    let mut start_cfg = DaemonStartConfig::new().with_expected_version(env!("CARGO_PKG_VERSION"));
+    if let Some(dir) = config_dir {
+        let dir = dir
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("daemon start requires a UTF-8 config directory"))?;
+        start_cfg = start_cfg.with_args(["--config-dir", dir, "daemon", "run"]);
+    }
+    ensure_daemon_started_at(
+        &paths_in(&config::resolve_config_dir(config_dir)),
+        &ipc_config(),
+        &start_cfg,
+    )
+    .await
 }
 
 /// Gracefully stops the running background daemon over IPC, if running.
@@ -140,16 +161,24 @@ pub async fn connect_tui_at(
 
 /// Runs the background Linear sync daemon in the foreground until a `Shutdown` RPC or signal.
 pub async fn run_daemon_foreground(cfg: AppConfig) -> Result<()> {
-    let auth = LinearAuthManager::new(&cfg);
+    run_daemon_in(cfg, None).await
+}
+
+pub(crate) async fn run_daemon_in(
+    cfg: AppConfig,
+    config_dir_override: Option<&Path>,
+) -> Result<()> {
+    let cfg_dir = config::resolve_config_dir(config_dir_override);
+    let auth = LinearAuthManager::new_in_dir(&cfg, &cfg_dir);
     let resolved = auth.resolve_credentials().await?;
     let scope = resolved
         .credentials
         .org_name
         .clone()
         .or(resolved.credentials.viewer_id.clone());
-    let storage = Storage::open(crate::config::db_path(scope.as_deref()))?;
+    let storage = Storage::open(config::live_db_path(config_dir_override))?;
     let client = LinearClient::new(&cfg, auth)?;
-    run_daemon_at(cfg, current_paths(), client, storage, scope, true, true).await
+    run_daemon_at(cfg, paths_in(&cfg_dir), client, storage, scope, true, true).await
 }
 
 /// Runs a daemon host at explicit `paths` (shared between production foreground execution and

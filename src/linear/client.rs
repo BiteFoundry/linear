@@ -9,7 +9,7 @@ use std::{
 use anyhow::{Context, Result};
 use bitefoundry_runtime::{
     sync::{parse_retry_after_secs, ErrorBackoffState},
-    tls::{annotate_tls_error, client_builder},
+    tls::annotate_tls_error,
 };
 use reqwest::header::HeaderMap;
 use serde::de::DeserializeOwned;
@@ -68,7 +68,9 @@ impl LinearClient {
         auth: LinearAuthManager,
         endpoint: impl Into<String>,
     ) -> Result<Self> {
-        let http = client_builder(&cfg.tls_extra_ca_config())?
+        let http = cfg
+            .tls_extra_ca_config()
+            .client_builder()?
             .timeout(DEFAULT_REQUEST_TIMEOUT)
             .build()
             .context("Failed to construct Linear HTTP client")?;
@@ -324,18 +326,21 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
         let data: IssueArchiveData = self
             .execute_graphql(MUTATION_ISSUE_ARCHIVE, Some(json!({ "id": id.trim() })))
             .await?;
-        Ok(data.issue_archive.success)
+        if !data.issue_archive.success {
+            return Err(
+                CodedError::api_error("Linear issueArchive returned success=false", None).into(),
+            );
+        }
+        Ok(true)
     }
 
     /// Restores an archived issue via `issueUnarchive`.
     pub async fn unarchive_issue(&self, id: &str) -> Result<bool> {
-        Ok(self.unarchive_issue_entity(id).await?.0)
+        self.unarchive_issue_entity(id).await?;
+        Ok(true)
     }
 
-    pub(crate) async fn unarchive_issue_entity(
-        &self,
-        id: &str,
-    ) -> Result<(bool, Option<LinearIssue>)> {
+    pub(crate) async fn unarchive_issue_entity(&self, id: &str) -> Result<Option<LinearIssue>> {
         if id.trim().is_empty() {
             return Err(CodedError::invalid_argument("issue id is required").into());
         }
@@ -345,10 +350,14 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
                 Some(json!({ "id": id.trim() })),
             )
             .await?;
-        Ok((
-            data.issue_unarchive.success,
-            data.issue_unarchive.entity.map(Into::into),
-        ))
+        if !data.issue_unarchive.success {
+            return Err(CodedError::api_error(
+                "Linear issueUnarchive returned success=false",
+                None,
+            )
+            .into());
+        }
+        Ok(data.issue_unarchive.entity.map(Into::into))
     }
 
     pub(super) async fn execute_graphql<T: DeserializeOwned>(

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use bitefoundry_runtime::tls::ExtraCaConfig;
+use bitefoundry_runtime::tls::{self, ExtraCaConfig};
 use bitefoundry_runtime::write_atomic_config;
 use serde::{Deserialize, Serialize};
 
@@ -136,10 +136,47 @@ impl AppConfig {
             .to_string()
     }
 
-    /// Builds the `bitefoundry-runtime::tls::ExtraCaConfig` for Linear HTTP clients.
-    pub fn tls_extra_ca_config(&self) -> ExtraCaConfig {
-        ExtraCaConfig::new(EXTRA_CA_ENV_VAR)
-            .with_user_agent(format!("bitefoundry-linear/{}", env!("CARGO_PKG_VERSION")))
+    /// TLS sources for Linear clients and doctor, including the configured PEM file or bundle.
+    pub fn tls_extra_ca_config(&self) -> LinearTlsConfig {
+        LinearTlsConfig {
+            environment: ExtraCaConfig::new(EXTRA_CA_ENV_VAR)
+                .with_user_agent(format!("bitefoundry-linear/{}", env!("CARGO_PKG_VERSION"))),
+            pem: self.extra_ca_pem.clone(),
+        }
+    }
+}
+
+const CONFIG_CA_SOURCE: &str = "config.toml extra_ca_pem";
+
+#[derive(Clone)]
+pub struct LinearTlsConfig {
+    environment: ExtraCaConfig,
+    pem: Option<String>,
+}
+
+impl LinearTlsConfig {
+    pub(crate) fn sources(&self) -> ExtraCaConfig {
+        let mut sources = self.environment.clone();
+        sources.app_env_vars.push(CONFIG_CA_SOURCE.into());
+        sources
+    }
+
+    pub(crate) fn lookup(&self, name: &str) -> Option<String> {
+        if name == CONFIG_CA_SOURCE {
+            self.pem.clone()
+        } else {
+            std::env::var(name).ok()
+        }
+    }
+
+    pub fn client_builder(&self) -> Result<reqwest::ClientBuilder> {
+        let builder = tls::client_builder(&self.environment)?;
+        let Some(pem) = &self.pem else {
+            return Ok(builder);
+        };
+        let configured =
+            ExtraCaConfig::new(CONFIG_CA_SOURCE).with_shared_env_vars(std::iter::empty::<String>());
+        tls::load_extra_cas_with(&configured, |_| Some(pem.clone()))?.apply_to_builder(builder)
     }
 }
 
@@ -215,6 +252,11 @@ pub fn db_path_in(base_data_dir: &Path, workspace: Option<&str>) -> PathBuf {
     base_data_dir.join(format!("linear-{sanitized}.db"))
 }
 
+/// Shared live cache used by foreground clients and the sync daemon.
+pub fn live_db_path(config_dir_override: Option<&Path>) -> PathBuf {
+    db_path_in(&resolve_data_dir(config_dir_override), None)
+}
+
 /// Path to the local SQLite WAL cache file for a workspace slug (or `"default"`).
 pub fn db_path(workspace: Option<&str>) -> PathBuf {
     db_path_in(&data_dir(), workspace)
@@ -255,6 +297,12 @@ mod tests {
         cfg.save_to(&path).expect("save config");
         let loaded = AppConfig::load_from(&path).expect("load config");
         assert_eq!(loaded, cfg);
+        let tls = loaded.tls_extra_ca_config();
+        assert!(tls
+            .sources()
+            .app_env_vars
+            .iter()
+            .any(|source| tls.lookup(source) == cfg.extra_ca_pem));
     }
 
     #[cfg(any(unix, windows))]

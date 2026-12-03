@@ -141,8 +141,8 @@ impl TuiState {
     fn open_favorite_issue(&mut self, issue: LinearIssue) {
         let id = issue.id.clone();
         self.upsert_issue_in_memory(issue);
-        self.view_mode = ViewMode::List;
         self.jump_to_nav(|item| matches!(item, NavItem::AllIssues));
+        self.view_mode = ViewMode::List;
         self.revealed_issue = Some(id.clone());
         self.select_issue(&id);
         self.open_selected_issue();

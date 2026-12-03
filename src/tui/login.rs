@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bitefoundry_auth::open_browser_if_allowed;
-use bitefoundry_runtime::tls::client_builder;
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::effects::AsyncResult;
@@ -58,7 +57,7 @@ pub(super) fn spawn_browser_login(
     let tx = tx.clone();
     tokio::spawn(async move {
         let res = async {
-            let http = client_builder(&cfg.tls_extra_ca_config())?
+            let http = cfg.tls_extra_ca_config().client_builder()?
                 .timeout(Duration::from_secs(30))
                 .build()?;
             let pending = start_pkce_oauth_login(&cfg.resolved_oauth_client_id(), None).await?;

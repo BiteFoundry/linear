@@ -171,3 +171,36 @@ async fn service_validates_due_dates_creates_sub_issues_and_unarchives() {
     assert!(!outcome.archived);
     assert!(is_listed(&service, &child.id).await);
 }
+
+#[tokio::test]
+async fn rejected_archive_and_unarchive_are_api_errors() {
+    let server = MockGraphQlServer::start(Arc::new(|req| {
+        let query = req.body["query"].as_str().unwrap();
+        let field = if query.contains("issueUnarchive") {
+            "issueUnarchive"
+        } else {
+            "issueArchive"
+        };
+        MockResponse::ok(json!({"data": {field: {"success": false}}}))
+    }))
+    .await;
+    let client = client_with_credentials(
+        &server.endpoint,
+        LinearCredentials::personal_api_key("test"),
+    );
+    for (field, error) in [
+        (
+            "issueArchive",
+            client.archive_issue("iss-7").await.unwrap_err(),
+        ),
+        (
+            "issueUnarchive",
+            client.unarchive_issue("iss-7").await.unwrap_err(),
+        ),
+    ] {
+        let error = error.downcast_ref::<CodedError>().expect("coded API error");
+        assert!(error
+            .to_string()
+            .contains(&format!("{field} returned success=false")));
+    }
+}

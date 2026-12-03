@@ -65,9 +65,9 @@ impl TuiState {
         self.close_search();
         self.search_query.clear();
         self.zoomed_pane = None;
-        self.view_mode = ViewMode::List;
         self.upsert_issue_in_memory(issue);
         self.jump_to_nav(|n| matches!(n, NavItem::AllIssues));
+        self.view_mode = ViewMode::List;
         if !self.visible_issues().iter().any(|issue| issue.id == id) {
             self.revealed_issue = Some(id.clone());
         }

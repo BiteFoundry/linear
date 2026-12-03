@@ -92,6 +92,28 @@ mod tests {
     use crate::ui::state::PickerKind;
 
     #[test]
+    fn triage_search_and_favorites_open_the_target_with_a_saved_board_layout() {
+        let mut state = TuiState::new_demo("linear-dark", true, true);
+        state.view_pref_storage = Some(Storage::open_in_memory().unwrap());
+        state.set_view_layout(ViewMode::Board);
+        for favorite in [false, true] {
+            state.jump_to_nav(|nav| matches!(nav, NavItem::Triage));
+            let target = state.selected_issue().unwrap();
+            let id = target.id.clone();
+            if favorite {
+                state.apply_view_change(crate::ui::state_favorites::ViewChange::OpenIssue(
+                    Box::new(target),
+                ));
+            } else {
+                state.open_found_issue(target);
+            }
+            assert_eq!(state.view_mode, ViewMode::List);
+            assert_eq!(state.selected_issue().unwrap().id, id);
+            assert_eq!(state.focus, FocusPane::Detail);
+        }
+    }
+
+    #[test]
     fn restores_each_view_on_switch_and_restart_and_deletes_on_reset() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("linear.db");

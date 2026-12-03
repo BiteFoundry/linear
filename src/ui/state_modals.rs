@@ -1,10 +1,10 @@
 //! Modal & picker builders on [`TuiState`] (`Ctrl+K` Command Palette, property pickers,
 //! Create Issue, Comment composer, destructive `Shift+Y` archive confirm, Theme Picker,
-//! HTML/Image preview modals, and clean quit confirmation).
+//! Markdown reader, and clean quit confirmation).
 
 use bitefoundry_theme::ThemePickerState;
 use bitefoundry_tui_chrome::{ConfirmSpec, ListModalItem, ListModalState, PaletteState};
-use bitefoundry_tui_preview::{HtmlPreviewState, ImagePreviewState};
+use bitefoundry_tui_preview::HtmlPreviewState;
 
 use crate::{
     models::{priority_label, LinearIssue, WorkflowState},
@@ -12,7 +12,7 @@ use crate::{
         registry::build_palette_entries,
         state::{
             CommentModal, CommentTarget, CreateField, CreateIssueModal, NavItem, OverlayState,
-            PickerKind, TuiState,
+            PickerKind, TuiState, UiEffect,
         },
         state_inbox::snooze_picker_options,
     },
@@ -328,16 +328,29 @@ impl TuiState {
         });
     }
 
-    /// Opens the `v` Image attachment preview modal via `bitefoundry-tui-preview`.
-    pub fn open_image_preview(&mut self) {
-        let Some(issue) = self.selected_issue() else {
+    /// Opens the first HTTP(S) image in the issue description, or its first web attachment.
+    pub fn open_issue_media(&mut self) {
+        let Some(detail) = self.selected_issue_detail() else {
             self.toast_warn("No issue selected");
             return;
         };
-        let name = format!("{}-attachment.png", issue.identifier.to_lowercase());
-        let state = ImagePreviewState::new(name.clone(), 0, 1);
-        let cache_key = format!("linear:{}:{name}", issue.id);
-        self.open_overlay(OverlayState::ImagePreview { state, cache_key });
+        let image = detail
+            .issue
+            .description
+            .as_deref()
+            .and_then(super::detail_view::first_image_url);
+        let url = image.or_else(|| {
+            detail
+                .attachments
+                .into_iter()
+                .map(|att| att.url)
+                .find(|url| bitefoundry_runtime::is_http_url(url))
+        });
+        if let Some(url) = url {
+            self.push_effect(UiEffect::OpenUrl(url));
+        } else {
+            self.toast_info("No web image or attachment on this issue");
+        }
     }
 
     /// Confirms draft discard before draining writes. A second quit skips the drain.

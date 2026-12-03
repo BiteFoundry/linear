@@ -4,7 +4,7 @@ use bitefoundry_theme::{ThemePickerLayout, ThemePickerState};
 use bitefoundry_tui_chrome::{
     ConfirmModalLayout, ConfirmSpec, ContextMenuState, ListModalState, PaletteState,
 };
-use bitefoundry_tui_preview::{HtmlPreviewState, ImagePreviewState};
+use bitefoundry_tui_preview::HtmlPreviewState;
 
 use crate::{
     models::{
@@ -299,10 +299,6 @@ pub enum OverlayState {
     HtmlPreview {
         state: Box<HtmlPreviewState>,
         title: String,
-    },
-    ImagePreview {
-        state: ImagePreviewState,
-        cache_key: String,
     },
 }
 
