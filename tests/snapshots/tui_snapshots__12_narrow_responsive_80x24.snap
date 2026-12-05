@@ -2,27 +2,27 @@
 source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││▸ All Issues (20)  [1:List 2…│ ● ENG-1  [ENG]            ││
-│ ▤ Inbox         3││▸▲ ● ENG-1  Enforce raw Auth…│ Enforce raw Authorization ││
-│ ◎ My Issues     5││ ▲ ◐ ENG-2  Implement Relay …│ header for lin_api_       ││
-│ ◈ Triage        1││ ▂ ◐ ENG-3  Add trigram FTS5…│ personal keys             ││
-│ ⟳ Active Cycle 15││ ▂ ● ENG-4  Parse X-RateLimi…│ ──────────────────────────││
-│┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponent…│ Status    Done            ││
-│─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-inst…│ Priority  ▲ Urgent        ││
-│ ★ Bugs           ││ ▂ ○ ENG-7  Implement 20 std…│ Assignee  Alex Kim        ││
-│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTT…│ Cycle     Cycle 14 - Offli││
-│─ SAVED VIEWS ────││ ▪ ● ENG-9  Support corporat…│ Project   Offline SQLite S││
-│ ◇ Bugs          2││ ▲ ◈ ENG-10 Investigate occa…│ Labels    #security  #bug  │
-│ ◇ My issues     5││ ▪ ● ENG-11 Add OAuth 2.0 PK…│ Estimate  2 pts            │
-│ ◇ Urgent        4││ ▪ ● ENG-12 Case-insensitive…│ Reactions :tada: 1         │
-│─ WORKSPACE ──────││ ▫ ◌ ENG-13 Benchmark 10k-is…│ ────────────────────────── │
-│ ▣ Projects      3││ ▫ ◌ ENG-14 Add GitHub Relea…│ Problem                    │
-│ ▣ Documents     3││ ▂ ◐ DES-1  Design 3-pane Li…│                            │
-│ ▣ Initiatives   2││ ▲ ○ DES-2  Optimistic drag-…│ Linear rejects Bearer      │
-│─ TEAMS ──────────││ ▪ ◐ DES-3  Create `linear-d…│ lin_api_... with HTTP 401. │
-│ ■ ENG · Backe… 14 │ ▂ ○ DES-4  Wire Ctrl+K comm…│                            │
-│ ■ DES · Design… 6 │ ▂ ◈ DES-5  Zero-CPU idle lo…│ Fix                        │
-│─ PROJECTS ─────── │ ▪ ◌ DES-6  Capture 12 deter…│                            │
-│ API 2500/250… c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                    c New   ^K Cmd   ? Help
+─ VIEWS ──────────│ ▸ All Issues (20)  [1:List 2:B…  ● ENG-1  [ENG]            │
+ ▤ Inbox         3│ ▸▲ ● ENG-1  Enforce raw Author…  Enforce raw Authorization │
+ ◎ My Issues     5│  ▲ ◐ ENG-2  Implement Relay cu…  header for lin_api_       │
+ ◈ Triage        1│  ▂ ◐ ENG-3  Add trigram FTS5 i…  personal keys             │
+ ⟳ Active Cycle 15│  ▂ ● ENG-4  Parse X-RateLimit-…  ──────────────────────────│
+┃☰  All Issues  20│  ▂ ◐ ENG-5  Add 429 exponentia…  Status    Done            │
+─ FAVORITES ──────│  ▂ ◐ ENG-6  Wire single-instan…  Priority  ▲ Urgent        │
+ ★ Bugs           │  ▂ ○ ENG-7  Implement 20 stdio…  Assignee  Alex Kim        │
+ ★ Kanban Polish  │  ▂ ○ ENG-8  Expose local HTTP …  Cycle     Cycle 14 - Offli│
+─ SAVED VIEWS ────│  ▪ ● ENG-9  Support corporate …  Project   Offline SQLite S│
+ ◇ Bugs          2│  ▲ ◈ ENG-10 Investigate occasi…  Labels    #security  #bug │
+ ◇ My issues     5│  ▪ ● ENG-11 Add OAuth 2.0 PKCE…  Estimate  2 pts
+ ◇ Urgent        4│  ▪ ● ENG-12 Case-insensitive i…  Reactions :tada: 1
+─ WORKSPACE ──────│  ▫ ◌ ENG-13 Benchmark 10k-issu…  ──────────────────────────
+ ▣ Projects      3│  ▫ ◌ ENG-14 Add GitHub Release…  Problem
+ ▣ Documents     3│  ▂ ◐ DES-1  Design 3-pane Line…
+ ▣ Initiatives   2│  ▲ ○ DES-2  Optimistic drag-an…  Linear rejects Bearer
+─ TEAMS ──────────│  ▪ ◐ DES-3  Create `linear-dar…  lin_api_... with HTTP 401.
+ ■ ENG · Backe… 14│  ▂ ○ DES-4  Wire Ctrl+K comman…
+ ■ DES · Design… 6│  ▂ ◈ DES-5  Zero-CPU idle loop…  Fix
+─ PROJECTS ───────   ▪ ◌ DES-6  Capture 12 determi…
+ ◆ Offline SQL… 10                                   Send raw key for lin_api_
+ API 2500/2500 … c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

@@ -2,33 +2,33 @@
 source: tests/tui_views/filters.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│▸ All Issues (20)  [1:List 2:Board]          │ ◈ ENG-10  [ENG]                │
-│ ▤ Inbox          3│ Sort: Priority · Group: Status  [F: reset]  │ Investigate occasional timeout │
-│ ◎ My Issues      5│━ Triage (2) ───────────────────────────────││ when paginating >500 archived  │
-│ ◈ Triage         1│▸▲ ◈ ENG-10 Investigate occasional timeout …││ issues                         │
-│ ⟳ Active Cycle  15│ ▂ ◈ DES-5  Zero-CPU idle loop verification…││ ────────────────────────────── │
-│┃☰  All Issues   20│━ Backlog (3) ──────────────────────────────││ Status    Triage               │
-│─ FAVORITES ───────│ ▪ ◌ DES-6  Capture 12 deterministic ins… ST││ Priority  ▲ Urgent             │
-│ ★ Bugs            │ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST││ Assignee  Unassigned           │
-│ ★ Kanban Polish   │ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel…││ Project   Offline SQLite Sync  │
-│─ SAVED VIEWS ─────│━ Todo (4) ─────────────────────────────────││ Labels    #bug  #perf          │
-│ ◇ Bugs           2│ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP││ ────────────────────────────── │
-│ ◇ My issues      5│ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Triage report: initial sync on │
-│ ◇ Urgent         4│ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ large workspaces hits 30s      │
-│─ WORKSPACE ───────│ ▂ ○ DES-4  Wire Ctrl+K command pale… C14 ST││ timeout if first: 250 includes │
-│ ▣ Projects       3│━ In Progress (3) ──────────────────────────││ deeply nested comments.        │
-│ ▣ Documents      3│ ▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││                                │
-│ ▣ Initiatives    2│ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Comments (0)  [m: add · M: more│
-│─ TEAMS ───────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP││   No comments yet.             │
-│ ■ ENG · Backen… 14│━ In Review (3) ────────────────────────────││                                │
-│ ■ DES · Design … 6│ ▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││                                │
-│─ PROJECTS ────────│ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││                                │
-│ ◆ Offline SQLi… 10│ ▪ ◐ DES-3  Create `linear-dark` and… C14 ST││                                │
-│ ◆ Kanban Board … 6│━ Done (5) ─────────────────────────────────││                                │
-│ ◆ AI Agent MCP … 4│ ▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││                                │
-│                   │ ▂ ● ENG-4  Parse X-RateLimit-Reques… C14 JL││                                │
-│                   │ ▪ ● ENG-9  Support corporate proxy … C14 ST││                                │
-│                   │ ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… C14 AK │                                │
-│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                        c New   ^K Cmd   ? Help
+─ VIEWS ─────────── ▸ All Issues (20)  [1:List 2:Board]             ◈ ENG-10  [ENG]
+ ▤ Inbox          3  Sort: Priority · Group: Status  [F: reset]     Investigate occasional timeout
+ ◎ My Issues      5 ━ Triage (2) ─────────────────────────────────  when paginating >500 archived
+ ◈ Triage         1 ▸▲ ◈ ENG-10 Investigate occasional timeout wh…  issues
+ ⟳ Active Cycle  15  ▂ ◈ DES-5  Zero-CPU idle loop verification w…  ───────────────────────────────
+┃☰  All Issues   20 ━ Backlog (3) ────────────────────────────────  Status    Triage
+─ FAVORITES ───────  ▪ ◌ DES-6  Capture 12 deterministic insta… ST  Priority  ▲ Urgent
+ ★ Bugs              ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL… ST  Assignee  Unassigned
+ ★ Kanban Polish     ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-…  Project   Offline SQLite Sync
+─ SAVED VIEWS ───── ━ Todo (4) ───────────────────────────────────  Labels    #bug  #perf
+ ◇ Bugs           2  ▲ ○ DES-2  Optimistic drag-and-drop K… C14 MP  ───────────────────────────────
+ ◇ My issues      5  ▂ ○ ENG-7  Implement 20 stdio MCP too… C14 JL  Triage report: initial sync on
+ ◇ Urgent         4  ▂ ○ ENG-8  Expose local HTTP REST API… C14 AK  large workspaces hits 30s
+─ WORKSPACE ───────  ▂ ○ DES-4  Wire Ctrl+K command palett… C14 ST  timeout if first: 250 includes
+ ▣ Projects       3 ━ In Progress (3) ────────────────────────────  deeply nested comments.
+ ▣ Documents      3  ▲ ◐ ENG-2  Implement Relay cursor inc… C14 AK
+ ▣ Initiatives    2  ▂ ◐ ENG-5  Add 429 exponential backof… C14 JL  Comments (0)  [m: add · M: more]
+─ TEAMS ───────────  ▂ ◐ DES-1  Design 3-pane Linear TUI l… C14 MP    No comments yet.
+ ■ ENG · Backen… 14 ━ In Review (3) ──────────────────────────────
+ ■ DES · Design … 6  ▂ ◐ ENG-3  Add trigram FTS5 index wit… C14 MP
+─ PROJECTS ────────  ▂ ◐ ENG-6  Wire single-instance local… C14 AK
+ ◆ Offline SQLi… 10  ▪ ◐ DES-3  Create `linear-dark` and `… C14 ST
+ ◆ Kanban Board … 6 ━ Done (5) ───────────────────────────────────
+ ◆ AI Agent MCP … 4  ▲ ● ENG-1  Enforce raw Authorization … C14 AK
+                     ▂ ● ENG-4  Parse X-RateLimit-Requests… C14 JL
+                     ▪ ● ENG-9  Support corporate proxy ex… C14 ST
+                     ▪ ● ENG-11 Add OAuth 2.0 PKCE loopbac… C14 AK
+                     ▪ ● ENG-12 Case-insensitive issue ide… C14 MP
+ API 2500/2500 · Idle                c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

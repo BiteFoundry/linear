@@ -2,39 +2,39 @@
 source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ All Issues · Kanban (18)  [Left/Right cols · j/k cards · drag card -> column…│ ○ ENG-7  [ENG]                   │
-│ ▤ Inbox              3│ ◌ Backlog (3)     │ ○ Todo (4)        │ ◐ In Progr ↳ Drop │ ◐ In Review (3)   │ Implement 20 stdio MCP tools     │
-│ ◎ My Issues          5│───────────────────│───────────────────│───────────────────│───────────────────│ with confirm:true guard for      │
-│ ◈ Triage             1││ ▫ ENG-13       ST│┃ ▂ ENG-7        JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP│ archive_issue                    │
-│ ⟳ Active Cycle      15││ Benchmark        │┃ Implement 20     ││ Implement Relay  ││ Add trigram FTS5 │ ──────────────────────────────── │
-│┃☰  All Issues       20││ 10k-issue SQLite │┃ stdio MCP tools  ││ cursor           ││ index with Korean│ Status    Todo                   │
-│─ FAVORITES ───────────│  #perf            │  #feature         │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High                 │
-│ ★ Bugs                ││ ▫ ENG-14         ││ ▂ ENG-8        AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK│ Assignee  Jordan Lee             │
-│ ★ Kanban Polish       ││ Add GitHub       ││ Expose local HTTP││ Add 429          ││ Wire             │ Cycle     Cycle 14 - Offline Engi│
-│─ SAVED VIEWS ─────────││ Releases SHA-256 ││ REST API on :8794││ exponential      ││ single-instance  │ Project   AI Agent MCP Suite     │
-│ ◇ Bugs               2│  #infra           │  #security        │  #infra           │  #infra           │ Labels    #feature  #security    │
-│ ◇ My issues          5││ ▪ DES-6        ST││ ▲ DES-2        MP││ ▂ DES-1        MP││ ▪ DES-3        ST│ Estimate  5 pts                  │
-│ ◇ Urgent             4││ Capture 12       ││ Optimistic       ││ Design 3-pane    ││ Create           │ ──────────────────────────────── │
-│─ WORKSPACE ───────────││ deterministic    ││ drag-and-drop    ││ Linear TUI layout││ `linear-dark` and│ 12 read-only tools + 8 write     │
-│ ▣ Projects           3│  #design          │  #design          │  #design          │  #design          │ tools over bitefoundry-mcp with  │
-│ ▣ Documents          3│                   ││ ▂ DES-4        ST│                   │                   │ 8 MiB frame cap and --read-only  │
-│ ▣ Initiatives        2│                   ││ Wire Ctrl+K      │                   │                   │ CLI flag.                        │
-│─ TEAMS ───────────────│                   ││ command palette  │                   │                   │                                  │
-│ ■ ENG · Backend & … 14│                   │  #design          │                   │                   │ Sub-issues (1)                   │
-│ ■ DES · Design Syst… 6│                   │                   │                   │                   │  ○ ENG-8 Expose local HTTP…      │
-│─ PROJECTS ────────────│                   │                   │                   │                   │                                  │
-│ ◆ Offline SQLite S… 10│                   │                   │                   │                   │ Comments (0)  [m: add · M: more] │
-│ ◆ Kanban Board & Dr… 6│                   │                   │                   │                   │   No comments yet.               │
-│ ◆ AI Agent MCP Suite 4│                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│                       │                   │                   │                   │                   │                                  │
-│ API 2500/2500 · Idle                                                      c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                                                c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ All Issues · Kanban (18)  [Left/Right cols · j/k cards · drag card -> column/s…  ○ ENG-7  [ENG]
+ ▤ Inbox              3  ◌ Backlog (3)      │ ○ Todo (4)         │ ◐ In Progr ↳ Drop │ ◐ In Review (3)     Implement 20 stdio MCP tools
+ ◎ My Issues          5 ────────────────────│────────────────────│───────────────────│───────────────────  with confirm:true guard for
+ ◈ Triage             1 │ ▫ ENG-13        ST│┃ ▂ ENG-7         JL││ ▲ ENG-2        AK││ ▂ ENG-3        MP  archive_issue
+ ⟳ Active Cycle      15 │ Benchmark         │┃ Implement 20 stdio││ Implement Relay  ││ Add trigram FTS5   ────────────────────────────────
+┃☰  All Issues       20 │ 10k-issue SQLite  │┃ MCP tools with    ││ cursor           ││ index with Korean  Status    Todo
+─ FAVORITES ───────────   #perf             │  #feature          │  #fea ⠿ ENG-7 Implement 20 st… → In Progress ity  ▂ High
+ ★ Bugs                 │ ▫ ENG-14          ││ ▂ ENG-8         AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK  Assignee  Jordan Lee
+ ★ Kanban Polish        │ Add GitHub        ││ Expose local HTTP ││ Add 429          ││ Wire               Cycle     Cycle 14 - Offline Engi
+─ SAVED VIEWS ───────── │ Releases SHA-256  ││ REST API on :8794 ││ exponential      ││ single-instance    Project   AI Agent MCP Suite
+ ◇ Bugs               2   #infra            │  #security         │  #infra           │  #infra             Labels    #feature  #security
+ ◇ My issues          5 │ ▪ DES-6         ST││ ▲ DES-2         MP││ ▂ DES-1        MP││ ▪ DES-3        ST  Estimate  5 pts
+ ◇ Urgent             4 │ Capture 12        ││ Optimistic        ││ Design 3-pane    ││ Create             ────────────────────────────────
+─ WORKSPACE ─────────── │ deterministic     ││ drag-and-drop     ││ Linear TUI layout││ `linear-dark` and  12 read-only tools + 8 write
+ ▣ Projects           3   #design           │  #design           │  #design          │  #design            tools over bitefoundry-mcp with
+ ▣ Documents          3                     ││ ▂ DES-4         ST│                   │                     8 MiB frame cap and --read-only
+ ▣ Initiatives        2                     ││ Wire Ctrl+K       │                   │                     CLI flag.
+─ TEAMS ───────────────                     ││ command palette   │                   │
+ ■ ENG · Backend & … 14                     │  #design           │                   │                     Sub-issues (1)
+ ■ DES · Design Syst… 6                     │                    │                   │                      ○ ENG-8 Expose local HTTP…
+─ PROJECTS ────────────                     │                    │                   │
+ ◆ Offline SQLite S… 10                     │                    │                   │                     Comments (0)  [m: add · M: more]
+ ◆ Kanban Board & Dr… 6                     │                    │                   │                       No comments yet.
+ ◆ AI Agent MCP Suite 4                     │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+                                            │                    │                   │
+ API 2500/2500 · Idle                                                        c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

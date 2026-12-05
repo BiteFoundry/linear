@@ -312,10 +312,10 @@ fn signed_out_chrome_shows_only_available_actions() {
     let mut state = unauth_state();
     let screen = buffer_to_text(&draw_to_buffer(&mut state, 120, 36));
     let header = screen.lines().next().unwrap();
-    let status = screen.lines().nth(34).unwrap();
-    assert!(header.contains("[? Help]"));
-    assert!(!header.contains("[c New]"));
-    assert!(!header.contains("[^K Cmd]"));
+    let status = screen.lines().nth(35).unwrap();
+    assert!(header.contains("? Help"));
+    assert!(!header.contains("c New"));
+    assert!(!header.contains("^K Cmd"));
     assert!(status.contains("Enter Sign in · ^O API key · Esc Quit"));
     assert!(!status.contains("s Status"));
     assert!(screen.contains(
@@ -337,7 +337,7 @@ fn signed_out_quitting_status_takes_priority_over_toast_and_hints() {
     state.quitting = true;
     state.pending_writes = 1;
     let screen = buffer_to_text(&draw_to_buffer(&mut state, 120, 36));
-    let status = screen.lines().nth(34).unwrap();
+    let status = screen.lines().nth(35).unwrap();
     assert!(status.contains("Saving 1 change(s)"));
     assert!(!status.contains("Last notification"));
     assert!(!status.contains("Enter Sign in"));
@@ -347,7 +347,7 @@ fn signed_out_quitting_status_takes_priority_over_toast_and_hints() {
 fn onboarding_footer_hints_and_theme_key_are_clickable() {
     let mut state = unauth_state();
     let buf = draw_to_buffer(&mut state, 120, 36);
-    let status_y = 34;
+    let status_y = 35;
     let footer: Vec<_> = (0..120)
         .filter_map(|x| state.hitmap.hit(x, status_y))
         .collect();

@@ -2,17 +2,10 @@
 //! the one-line property prompt.
 
 use bitefoundry_tui_chrome::{
-    centered_modal_rect, clear_box_area, truncate_width, truncate_width_ascii, wrap_plain_text,
-    ASCII_BORDER_SET,
+    apply_backdrop_scrim, centered_modal_rect, draw_elevated_card, truncate_width,
+    truncate_width_ascii, wrap_plain_text,
 };
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    style::Style,
-    symbols::border,
-    text::Span,
-    widgets::{Block, BorderType, Borders, Widget},
-};
+use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
@@ -91,7 +84,6 @@ pub fn render_create_issue_modal(
     if rect.width < 20 || rect.height < 10 {
         return;
     }
-    clear_box_area(buf, rect);
     state.hitmap.push(rect, HitTarget::OverlayBody(rect));
 
     let p = &state.palette;
@@ -104,19 +96,12 @@ pub fn render_create_issue_modal(
         "  [←/→ switch]"
     };
     let sep = if ascii { "-" } else { "—" };
-    let surface = p.modal_surface();
-    let block = Block::default()
-        .title(Span::styled(" New Linear Issue (c) ", p.primary_bold()))
-        .borders(Borders::ALL)
-        .border_set(if ascii {
-            ASCII_BORDER_SET
-        } else {
-            border::ROUNDED
-        })
-        .border_style(p.rule_focused())
-        .style(surface);
-    let inner = block.inner(rect);
-    block.render(rect, buf);
+    let mut fs = p.frame_styles();
+    fs.ascii = ascii;
+    if !ascii {
+        apply_backdrop_scrim(buf, area, p.styles.tokens());
+    }
+    let inner = draw_elevated_card(buf, rect, "New Linear Issue (c)", None, &fs);
     if inner.width < 10 || inner.height < 7 {
         return;
     }
@@ -327,11 +312,9 @@ pub fn render_comment_modal(
     if rect.width < 20 || rect.height < 7 {
         return;
     }
-    clear_box_area(buf, rect);
     state.hitmap.push(rect, HitTarget::OverlayBody(rect));
 
     let p = &state.palette;
-    let surface = p.modal_surface();
     let (title, submit) = match modal.target {
         CommentTarget::New => ("Comment", "Post Comment"),
         CommentTarget::Reply(_) => ("Reply", "Post Reply"),
@@ -339,15 +322,13 @@ pub fn render_comment_modal(
         CommentTarget::EditProjectUpdate { .. } => ("Edit update", "Save"),
         CommentTarget::ProjectUpdate(_) => ("Update", "Post Update"),
     };
-    let title = format!(" {title} on {} ", modal.identifier);
-    let block = Block::default()
-        .title(Span::styled(title, p.primary_bold()))
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(p.rule_focused())
-        .style(surface);
-    let inner = block.inner(rect);
-    block.render(rect, buf);
+    let title = format!("{title} on {}", modal.identifier);
+    let mut fs = p.frame_styles();
+    fs.ascii = state.icons.is_ascii();
+    if !fs.ascii {
+        apply_backdrop_scrim(buf, area, p.styles.tokens());
+    }
+    let inner = draw_elevated_card(buf, rect, &title, None, &fs);
     if inner.width < 8 || inner.height < 4 {
         return;
     }
@@ -441,7 +422,6 @@ pub fn render_prompt_modal(
     if rect.width < 20 || rect.height < 7 {
         return;
     }
-    clear_box_area(buf, rect);
     state.hitmap.push(rect, HitTarget::OverlayBody(rect));
 
     let (title, hint) = match modal.kind {
@@ -465,21 +445,17 @@ pub fn render_prompt_modal(
         PromptKind::Relate(kind) => (kind.label().to_string(), "Issue identifier, e.g. ENG-12"),
     };
     let p = &state.palette;
-    let block = Block::default()
-        .title(Span::styled(
-            if modal.identifier.is_empty() {
-                format!(" {title} ")
-            } else {
-                format!(" {title} · {} ", modal.identifier)
-            },
-            p.primary_bold(),
-        ))
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(p.rule_focused())
-        .style(p.modal_surface());
-    let inner = block.inner(rect);
-    block.render(rect, buf);
+    let card_title = if modal.identifier.is_empty() {
+        title
+    } else {
+        format!("{title} · {}", modal.identifier)
+    };
+    let mut fs = p.frame_styles();
+    fs.ascii = state.icons.is_ascii();
+    if !fs.ascii {
+        apply_backdrop_scrim(buf, area, p.styles.tokens());
+    }
+    let inner = draw_elevated_card(buf, rect, &card_title, None, &fs);
 
     let x = inner.x.saturating_add(1);
     let w = usize::from(inner.width.saturating_sub(2));

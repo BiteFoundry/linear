@@ -198,7 +198,7 @@ fn narrow_detail_esc_unzooms_then_returns_to_the_list() {
     assert_eq!(state.focus, FocusPane::Detail);
     let screen = buffer_to_text(&draw_to_buffer(&mut state, 60, 20));
     assert!(!screen.contains("All Issues ("));
-    assert!(screen.lines().nth(18).unwrap().contains("Esc Back"));
+    assert!(screen.lines().nth(19).unwrap().contains("Esc Back"));
 
     press_key(&mut state, KeyCode::Char('z'), KeyModifiers::NONE);
     assert_eq!(state.zoomed_pane, Some(FocusPane::Detail));
@@ -209,7 +209,7 @@ fn narrow_detail_esc_unzooms_then_returns_to_the_list() {
     assert_eq!(state.focus, FocusPane::Main);
     let screen = buffer_to_text(&draw_to_buffer(&mut state, 60, 20));
     assert!(screen.contains("All Issues ("));
-    assert!(!screen.lines().nth(18).unwrap().contains("Esc Back"));
+    assert!(!screen.lines().nth(19).unwrap().contains("Esc Back"));
 
     let _ = draw_to_buffer(&mut state, 120, 36);
     press_key(&mut state, KeyCode::Enter, KeyModifiers::NONE);

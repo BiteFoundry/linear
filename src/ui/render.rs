@@ -5,9 +5,9 @@
 use std::time::Instant;
 
 use bitefoundry_tui_chrome::{
-    draw_rounded_frame, paint_vertical_divider, render_responsive_keycap_hints_clickable,
-    render_which_key_for_leader, truncate_width_ascii, FrameHeader, FrameHint, FrameStyles,
-    FrameTab, WHICH_KEY_TIMEOUT,
+    draw_surface_frame, fill_surface, paint_vertical_divider,
+    render_responsive_keycap_hints_clickable, render_which_key_for_leader, truncate_width_ascii,
+    FrameHeader, FrameHint, FrameStyles, FrameTab, WHICH_KEY_TIMEOUT,
 };
 use bitefoundry_tui_mouse::{divider_hit_rect, render_drag_drop_overlay};
 use ratatui::{
@@ -121,7 +121,7 @@ pub fn render(frame: &mut Frame, state: &mut TuiState) {
         ascii: state.icons.is_ascii(),
         ..state.palette.frame_styles()
     };
-    let inner = draw_rounded_frame(
+    let inner = draw_surface_frame(
         frame.buffer_mut(),
         area,
         &header,
@@ -185,25 +185,29 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
     let layout = compute_pane_layout(body, state);
     let buf = frame.buffer_mut();
 
-    if let Some(nav) = layout.nav {
-        state.last_nav_width = nav.width;
-        state.pane_rects.push(nav);
-        render_nav_pane(buf, nav, state);
-    }
     let frame_styles = FrameStyles {
         ascii: state.icons.is_ascii(),
         ..state.palette.frame_styles()
     };
+    let show_hairlines = !frame_styles.use_tonal_chrome();
+    if let Some(nav) = layout.nav {
+        fill_surface(buf, nav, frame_styles.sidebar);
+        state.last_nav_width = nav.width;
+        state.pane_rects.push(nav);
+        render_nav_pane(buf, nav, state);
+    }
     if let Some(div_x) = layout.nav_divider_x {
         let dragging = state.divider_drag.active_id() == Some(DividerId::NavRail);
-        paint_vertical_divider(
-            buf,
-            div_x,
-            body.y,
-            body.height,
-            dragging || state.focus == FocusPane::Nav,
-            &frame_styles,
-        );
+        let active = dragging || state.focus == FocusPane::Nav;
+        if active || show_hairlines {
+            paint_vertical_divider(buf, div_x, body.y, body.height, active, &frame_styles);
+        } else {
+            fill_surface(
+                buf,
+                Rect::new(div_x, body.y, 1, body.height),
+                frame_styles.rule,
+            );
+        }
         let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
         state
             .hitmap
@@ -248,14 +252,16 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
 
     if let Some(div_x) = layout.detail_divider_x {
         let dragging = state.divider_drag.active_id() == Some(DividerId::DetailPane);
-        paint_vertical_divider(
-            buf,
-            div_x,
-            body.y,
-            body.height,
-            dragging || state.focus == FocusPane::Detail,
-            &frame_styles,
-        );
+        let active = dragging || state.focus == FocusPane::Detail;
+        if active || show_hairlines {
+            paint_vertical_divider(buf, div_x, body.y, body.height, active, &frame_styles);
+        } else {
+            fill_surface(
+                buf,
+                Rect::new(div_x, body.y, 1, body.height),
+                frame_styles.rule,
+            );
+        }
         let hit_r = divider_hit_rect(div_x, body.y, body.height, 1);
         state
             .hitmap
@@ -263,6 +269,7 @@ fn render_workspace_body(frame: &mut Frame, body: Rect, state: &mut TuiState) {
     }
 
     if let Some(detail) = layout.detail {
+        fill_surface(buf, detail, frame_styles.sidebar);
         state.last_detail_width = detail.width;
         state.pane_rects.push(detail);
         render_detail_view(buf, detail, state);
@@ -406,6 +413,12 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         return;
     }
     let buf = frame.buffer_mut();
+    let bar_style = state.palette.styles.tokens().surface_bar_style();
+    fill_surface(buf, rect, bar_style);
+    let with_bar_bg = |st: Style| match bar_style.bg {
+        Some(bg) => st.bg(bg),
+        None => st,
+    };
     let now = Instant::now();
     state.toasts.tick(now);
     let ascii = state.icons.is_ascii();
@@ -496,19 +509,19 @@ fn render_status_bar(frame: &mut Frame, rect: Rect, state: &mut TuiState) {
         rect.y,
         hint_budget,
         &tier_slices,
-        state.palette.styles.keycap_style(),
-        state.palette.muted(),
-        state.palette.rule(),
+        with_bar_bg(state.palette.styles.keycap_style()),
+        with_bar_bg(state.palette.muted()),
+        with_bar_bg(state.palette.rule()),
         ascii,
         &mut state.hitmap,
         HitTarget::Button,
     );
     let left_budget = usize::from(hints_left_x.saturating_sub(rect.x).saturating_sub(1));
-    let left_style = if has_toast {
+    let left_style = with_bar_bg(if has_toast {
         state.palette.accent()
     } else {
         state.palette.muted()
-    };
+    });
     buf.set_stringn(
         rect.x,
         rect.y,

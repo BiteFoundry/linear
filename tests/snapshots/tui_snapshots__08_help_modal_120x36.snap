@@ -2,39 +2,39 @@
 source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ All Issues (20)  [1:List 2:Board]                   │ ● ENG-1  [ENG]                       ││
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
-│ ╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──────────────────────────────────────────────────────────────╮││
-│┃│ View                                                     Inbox                                                   │││
-│─│ [        Prev tab (My Issues) / cycle                    r        Mark read / unread                             │││
-│ │ ]        Next tab (My Issues) / cycle                    h        Snooze notification                            │││
-│ │ 1        Switch to Issue List view                       e        Archive notification                           │││
-│─│ 2        Switch to Kanban Board view                                                                             │││
-│ │ z        Toggle pane zoom (Esc unzoom)                   Projects                                                │││
-│ │ t        Open Theme Picker (16+ presets)                 u        Post project status update                     │││
-│ │ 0        Reset pane divider widths                                                                               │││
-│─│ f        Filter issues                                   Go (g)                                                  │││
-│ │ o        Sort issues                                     g i      Go to Inbox                                    │││
-│ │ Shift+O  Group issue list                                g .      Go to current branch issue                     │││
-│ │ Shift+F  Reset filters, sort, grouping                   g m      Go to My Issues                                │││
-│─│ *        Toggle favorite                                 g u      Members workload                               │││
-│ │ Shift+V  Save view                                       g t      Go to Triage                                   │││
-│ │                                                          g c      Go to Active Cycle                             │││
-│─│ Issues                                                   g a      Go to All Issues                               │││
-│ │ c        Create new issue                                g p      Go to Projects                                 │││
-│ │ s        Change issue status                             g d      Go to Documents                                │││
-│ │ p        Set issue priority (0..4)                       g n      Go to Initiatives                              │││
-│ │ a        Assign issue                                    g v      Switch cycle                                   │││
-│ │ l        Toggle issue labels                             g b      Switch to Kanban Board                         │││
-│ │ Shift+C  Move issue to Cycle                             g l      Switch to Issue List                           │││
-│ │ Shift+P  Move issue to Project                           g g      Jump to top                                    │││
-│ │ [j/k] Scroll   [Esc] Close                                                                                       │││
-│ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
-│                       │                                                      │ Comments (1)  [m: add · M: more]      │
-│                       │                                                      │  Alex Kim · 2026-11-28                │
-│                       │                                                      │ Confirmed against live Linear API:    │
-│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ All Issues (20)  [1:List 2:Board]                      ● ENG-1  [ENG]                        │
+ ▤ Inbox              3 ▸▲ ● ENG-1  Enforce raw Authorizatio… [security] C14 AK  Enforce raw Authorization header for  │
+ ◎ My Issues          5  ▲ ◐ ENG-2  Implement Relay cursor in… [feature] C14 AK  lin_api_ personal keys                │
+ ◈ Triage             1  ▂ ◐ ENG-3  Add trigram FTS5 index wi… [feature] C14 MP  ──────────────────────────────────────│
+ ⟳▎ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop                                                            Esc   │
+┃   View                                                     Inbox                                                     │
+─   [        Prev tab (My Issues) / cycle                    r        Mark read / unread                               │
+ ★  ]        Next tab (My Issues) / cycle                    h        Snooze notification                              │
+ ★  1        Switch to Issue List view                       e        Archive notification                             │
+─   2        Switch to Kanban Board view                                                                               │
+ ◇  z        Toggle pane zoom (Esc unzoom)                   Projects                                                  │
+ ◇  t        Open Theme Picker (16+ presets)                 u        Post project status update                       │
+ ◇  0        Reset pane divider widths                                                                                ─│
+─   f        Filter issues                                   Go (g)                                                    │
+ ▣  o        Sort issues                                     g i      Go to Inbox                                      │
+ ▣  Shift+O  Group issue list                                g .      Go to current branch issue                      h│
+ ▣  Shift+F  Reset filters, sort, grouping                   g m      Go to My Issues                                  │
+─   *        Toggle favorite                                 g u      Members workload                                 │
+ ■  Shift+V  Save view                                       g t      Go to Triage                                     │
+ ■                                                           g c      Go to Active Cycle                               │
+─   Issues                                                   g a      Go to All Issues                                 │
+ ◆  c        Create new issue                                g p      Go to Projects                                   │
+ ◆  s        Change issue status                             g d      Go to Documents                                  │
+ ◆  p        Set issue priority (0..4)                       g n      Go to Initiatives                                │
+    a        Assign issue                                    g v      Switch cycle                                    …│
+    l        Toggle issue labels                             g b      Switch to Kanban Board                           │
+    Shift+C  Move issue to Cycle                             g l      Switch to Issue List                             │
+    Shift+P  Move issue to Project                           g g      Jump to top                                     …│
+    j/k Scroll · Esc Close                                                                                             │
+                                                                                                                       │
+                                                                                 Comments (1)  [m: add · M: more]      │
+                                                                                  Alex Kim · 2026-11-28
+                                                                                 Confirmed against live Linear API:
+                                                                                 raw lin_api_... returns 200 while
+ API 2500/2500 · Idle                                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

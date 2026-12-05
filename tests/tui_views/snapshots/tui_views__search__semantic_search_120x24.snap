@@ -2,27 +2,27 @@
 source: tests/tui_views/search.rs
 expression: "buffer_to_text(&draw(&mut state, 120, 24))"
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────────││ / [Semantic] rollout▏  [Tab switch]                  │ ● ENG-1  [ENG]                       ││
-│ ▤ Inbox             3││  Document     Rollout plan                           │ Enforce raw Authorization header for ││
-│ ◎ My Issues         5││  Issue        ENG-90 [archived]  Archived rollout    │ lin_api_ personal keys               ││
-│ ◈ Triage            1││  Initiative   Rollout initiative                     │ ─────────────────────────────────────││
-│ ⟳ Active Cycle     15││  Project      Rollout project                        │ Status    Done                       ││
-│┃☰  All Issues      20││                                                      │ Priority  ▲ Urgent                   ││
-│─ FAVORITES ──────────││                                                      │ Assignee  Alex Kim                   ││
-│ ★ Bugs               ││                                                      │ Cycle     Cycle 14 - Offline Engine  ││
-│ ★ Kanban Polish      ││                                                      │ Project   Offline SQLite Sync        ││
-│─ SAVED VIEWS ────────││                                                      │ Labels    #security  #bug            ││
-│ ◇ Bugs              2││                                                      │ Estimate  2 pts                      ││
-│ ◇ My issues         5││                                                      │ Reactions :tada: 1                    │
-│ ◇ Urgent            4││                                                      │ ───────────────────────────────────── │
-│─ WORKSPACE ──────────││                                                      │ Problem                               │
-│ ▣ Projects          3││                                                      │                                       │
-│ ▣ Documents         3││                                                      │ Linear rejects Bearer lin_api_...     │
-│ ▣ Initiatives       2││                                                      │ with HTTP 401.                        │
-│─ TEAMS ──────────────││                                                      │                                       │
-│ ■ ENG · Backend &… 14 │                                                      │ Fix                                   │
-│ ■ DES · Design Sys… 6 │                                                      │                                       │
-│─ PROJECTS ─────────── │                                                      │ Send raw key for lin_api_ and Bearer  │
-│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ──────────────│  / [Semantic] rollout▏  [Tab switch]                     ● ENG-1  [ENG]                        │
+ ▤ Inbox             3│   Document     Rollout plan                              Enforce raw Authorization header for  │
+ ◎ My Issues         5│   Issue        ENG-90 [archived]  Archived rollout       lin_api_ personal keys                │
+ ◈ Triage            1│   Initiative   Rollout initiative                        ──────────────────────────────────────│
+ ⟳ Active Cycle     15│   Project      Rollout project                           Status    Done                        │
+┃☰  All Issues      20│                                                          Priority  ▲ Urgent                    │
+─ FAVORITES ──────────│                                                          Assignee  Alex Kim                    │
+ ★ Bugs               │                                                          Cycle     Cycle 14 - Offline Engine   │
+ ★ Kanban Polish      │                                                          Project   Offline SQLite Sync         │
+─ SAVED VIEWS ────────│                                                          Labels    #security  #bug             │
+ ◇ Bugs              2│                                                          Estimate  2 pts                       │
+ ◇ My issues         5│                                                          Reactions :tada: 1                    │
+ ◇ Urgent            4│                                                          ──────────────────────────────────────│
+─ WORKSPACE ──────────│                                                          Problem
+ ▣ Projects          3│
+ ▣ Documents         3│                                                          Linear rejects Bearer lin_api_... with
+ ▣ Initiatives       2│                                                          HTTP 401.
+─ TEAMS ──────────────│
+ ■ ENG · Backend &… 14│                                                          Fix
+ ■ DES · Design Sys… 6│
+─ PROJECTS ───────────                                                           Send raw key for lin_api_ and Bearer
+ ◆ Offline SQLite … 10                                                           <token> for OAuth 2.0.
+ API 2500/2500 · Idle                                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

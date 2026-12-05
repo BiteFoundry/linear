@@ -2,39 +2,39 @@
 source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ All Issues (20)  [1:List 2:Board]                   │ ● ENG-1  [ENG]                       ││
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
-│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
-│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Assignee  Alex Kim                   ││
-│ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Cycle     Cycle 14 - Offline Engine  ││
-│ ★ Kanban Polish       │ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Project   Offline SQLite Sync        ││
-│─ SAVED VIEWS ─────────│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Labels    #security  #bug            ││
-│ ◇ Bugs               2│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Estimate  2 pts                      ││
-│ ◇ My issues        ╭─ Status · ENG-1 ───────────────────────────────────────────────────────────╮                   ││
-│ ◇ Urgent           │ 1. Triage                                                           triage │───────────────────││
-│─ WORKSPACE ────────│ 2. Backlog                                                         backlog │                   ││
-│ ▣ Projects         │ 3. Todo                                                          unstarted │                   ││
-│ ▣ Documents        │ 4. In Progress                                                     started │rer lin_api_...    ││
-│ ▣ Initiatives      │ 5. In Review                                                       started │                   ││
-│─ TEAMS ────────────│ 6. Done                                                          completed │                   ││
-│ ■ ENG · Backend & …│ 7. Canceled                                                       canceled │                   ││
-│ ■ DES · Design Syst│                                                                            │                   ││
-│─ PROJECTS ─────────│ [1-9/Enter] Select   [Esc] Close                                           │in_api_ and Bearer ││
-│ ◆ Offline SQLite S…╰────────────────────────────────────────────────────────────────────────────╯2.0.               ││
-│ ◆ Kanban Board & Dr… 6│                                                      │                                      ││
-│ ◆ AI Agent MCP Suite 4│                                                      │ Relations (1)                        ││
-│                       │                                                      │  Blocks ENG-2 Implement Relay cursor…││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Attachments (2)  [A: open]           ││
-│                       │                                                      │  ↗ [github] #42 Send raw lin_api_ ke…││
-│                       │                                                      │  ↗ Linear API authentication         ││
-│                       │                                                      │                                       │
-│                       │                                                      │ Comments (1)  [m: add · M: more]      │
-│                       │                                                      │  Alex Kim · 2026-11-28                │
-│                       │                                                      │ Confirmed against live Linear API:    │
-│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ All Issues (20)  [1:List 2:Board]                      ● ENG-1  [ENG]                        │
+ ▤ Inbox              3 ▸▲ ● ENG-1  Enforce raw Authorizatio… [security] C14 AK  Enforce raw Authorization header for  │
+ ◎ My Issues          5  ▲ ◐ ENG-2  Implement Relay cursor in… [feature] C14 AK  lin_api_ personal keys                │
+ ◈ Triage             1  ▂ ◐ ENG-3  Add trigram FTS5 index wi… [feature] C14 MP  ──────────────────────────────────────│
+ ⟳ Active Cycle      15  ▂ ● ENG-4  Parse X-RateLimit-Requests … [infra] C14 JL  Status    Done                        │
+┃☰  All Issues       20  ▂ ◐ ENG-5  Add 429 exponential backoff… [infra] C14 JL  Priority  ▲ Urgent                    │
+─ FAVORITES ───────────  ▂ ◐ ENG-6  Wire single-instance local … [infra] C14 AK  Assignee  Alex Kim                    │
+ ★ Bugs                  ▂ ○ ENG-7  Implement 20 stdio MCP to… [feature] C14 JL  Cycle     Cycle 14 - Offline Engine   │
+ ★ Kanban Polish         ▂ ○ ENG-8  Expose local HTTP REST A… [security] C14 AK  Project   Offline SQLite Sync         │
+─ SAVED VIEWS ─────────  ▪ ● ENG-9  Support corporate proxy … [security] C14 ST  Labels    #security  #bug             │
+ ◇ Bugs               2  ▲ ◈ ENG-10 Investigate occasional timeout when … [bug]  Estimate  2 pts                       │
+ ◇ My issues         ▎ Status · ENG-1                                                         Esc                      │
+ ◇ Urgent               1. Triage                                                          triage  ────────────────────│
+─ WORKSPACE ─────────   2. Backlog                                                        backlog                      │
+ ▣ Projects             3. Todo                                                         unstarted                      │
+ ▣ Documents            4. In Progress                                                    started  rer lin_api_... with│
+ ▣ Initiatives          5. In Review                                                      started                      │
+─ TEAMS ───────────── ▎ 6. Done                                                         completed                      │
+ ■ ENG · Backend & …    7. Canceled                                                      canceled                      │
+ ■ DES · Design Syst…                                                                                                  │
+─ PROJECTS ──────────  [1-9/Enter] Select   [Esc] Close                                            in_api_ and Bearer  │
+ ◆ Offline SQLite S…                                                                               2.0.                │
+ ◆ Kanban Board & Dr… 6                                                                                                │
+ ◆ AI Agent MCP Suite 4                                                          Relations (1)                         │
+                                                                                  Blocks ENG-2 Implement Relay cursor …│
+                                                                                                                       │
+                                                                                 Attachments (2)  [A: open]            │
+                                                                                  ↗ [github] #42 Send raw lin_api_ key…│
+                                                                                  ↗ Linear API authentication          │
+                                                                                                                       │
+                                                                                 Comments (1)  [m: add · M: more]      │
+                                                                                  Alex Kim · 2026-11-28
+                                                                                 Confirmed against live Linear API:
+                                                                                 raw lin_api_... returns 200 while
+ API 2500/2500 · Idle                                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit
