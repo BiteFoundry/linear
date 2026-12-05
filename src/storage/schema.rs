@@ -20,6 +20,7 @@ pub(super) const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (10, migrate_v10),
     (11, migrate_v11),
     (12, super::schema_v12::migrate_v12),
+    (13, super::schema_v13::migrate_v13),
 ];
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.

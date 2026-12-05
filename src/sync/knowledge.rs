@@ -26,12 +26,15 @@ pub async fn sync_knowledge(
     client: &LinearClient,
     storage: &Storage,
 ) -> Result<KnowledgeSyncReport> {
-    sync_documents(client, storage).await?;
-    let initiatives = client.list_initiatives().await?;
+    let ((), initiatives, views, favorites) = tokio::try_join!(
+        sync_documents(client, storage),
+        client.list_initiatives(),
+        client.list_custom_views(),
+        client.list_favorites(),
+    )?;
     storage.replace_initiatives(&initiatives)?;
-    let views = client.list_custom_views().await?;
     storage.replace_custom_views(&views)?;
-    storage.replace_favorites(&client.list_favorites().await?)?;
+    storage.replace_favorites(&favorites)?;
     storage.set_sync_cursor(KNOWLEDGE_SYNCED_AT_CURSOR_KEY, &now_rfc3339())?;
     Ok(KnowledgeSyncReport {
         documents: storage.list_documents(None)?.len(),
