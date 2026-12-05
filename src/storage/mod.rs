@@ -15,7 +15,7 @@ pub(crate) mod view_prefs;
 pub mod views;
 pub mod workspace;
 
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 use anyhow::Result;
 use bitefoundry_sqlite::{FtsTokenizer, SqlitePool};
@@ -67,4 +67,19 @@ impl Storage {
     pub fn shrink_memory(&self) -> Result<()> {
         self.pool.shrink_memory()
     }
+}
+
+/// Runs `sql` over a whole table and groups the mapped rows by `key`, keeping their order.
+fn group_rows<T>(
+    conn: &rusqlite::Connection,
+    sql: &str,
+    map: fn(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+    key: fn(&T) -> &str,
+) -> Result<HashMap<String, Vec<T>>> {
+    let mut groups: HashMap<String, Vec<T>> = HashMap::new();
+    for row in conn.prepare(sql)?.query_map([], map)? {
+        let row = row?;
+        groups.entry(key(&row).to_owned()).or_default().push(row);
+    }
+    Ok(groups)
 }

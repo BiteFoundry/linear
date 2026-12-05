@@ -37,12 +37,7 @@ impl DocumentRequest {
 /// Reads every cached document with its content, most recently updated first.
 #[must_use]
 pub fn load_documents(storage: &Storage) -> Vec<LinearDocument> {
-    let listed = storage.list_documents(None).unwrap_or_default();
-    let with_content = |doc: LinearDocument| {
-        let full = storage.get_document(&doc.id).ok().flatten();
-        full.unwrap_or(doc)
-    };
-    listed.into_iter().map(with_content).collect()
+    storage.list_documents_with_content().unwrap_or_default()
 }
 
 impl TuiState {

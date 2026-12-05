@@ -6,10 +6,7 @@ use rusqlite::{
     TransactionBehavior,
 };
 
-use super::{
-    issue_extras::{list_extras_conn, IssueExtras},
-    Storage,
-};
+use super::{issue_extras::list_extras_conn, Storage};
 use crate::models::{IssueDetail, IssueFilter, LinearComment, LinearIssue, WorkflowStateType};
 
 pub(super) const COMMENT_SELECT_COLS: &str =
@@ -267,16 +264,6 @@ impl Storage {
             attachments,
             reactions,
         }))
-    }
-
-    /// Loads an issue's cached comments and its relations, attachments, and reactions.
-    pub(crate) fn get_issue_comments_and_extras(
-        &self,
-        issue_id: &str,
-    ) -> Result<(Vec<LinearComment>, IssueExtras)> {
-        let conn = self.pool.read_conn()?;
-        let comments = list_comments_conn(&conn, issue_id)?;
-        Ok((comments, list_extras_conn(&conn, issue_id)?))
     }
 
     /// Queries cached issues using optional team, state, assignee, cycle, project, and label filters.
