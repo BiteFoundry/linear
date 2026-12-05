@@ -2,23 +2,23 @@
 source: tests/tui_views/selection.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││▸ All Issues (20) · 3 selected  [Esc: clear] │ ● ENG-4  [ENG]                ││
-│ ▤ Inbox         3││✓▲ ● ENG-1  Enforce raw Authorizatio… C14 AK││ Parse X-RateLimit-Requests and││
-│ ◎ My Issues     5││✓▲ ◐ ENG-2  Implement Relay cursor i… C14 AK││ Complexity headers on every   ││
-│ ◈ Triage        1││✓▂ ◐ ENG-3  Add trigram FTS5 index w… C14 MP││ response                      ││
-│ ⟳ Active Cycle 15││▸▂ ● ENG-4  Parse X-RateLimit-Reques… C14 JL││ ──────────────────────────────││
-│┃☰  All Issues  20││ ▂ ◐ ENG-5  Add 429 exponential back… C14 JL││ Status    Done                ││
-│─ FAVORITES ──────││ ▂ ◐ ENG-6  Wire single-instance loc… C14 AK││ Priority  ▂ High              ││
-│ ★ Bugs           ││ ▂ ○ ENG-7  Implement 20 stdio MCP t… C14 JL││ Assignee  Jordan Lee          ││
-│ ★ Kanban Polish  ││ ▂ ○ ENG-8  Expose local HTTP REST A… C14 AK││ Cycle     Cycle 14 - Offline E││
-│─ SAVED VIEWS ────││ ▪ ● ENG-9  Support corporate proxy … C14 ST││ Project   Offline SQLite Sync ││
-│ ◇ Bugs          2││ ▲ ◈ ENG-10 Investigate occasional timeout …││ Labels    #infra              ││
-│ ◇ My issues     5││ ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… C14 AK││ Estimate  2 pts               ││
-│ ◇ Urgent        4 │ ▪ ● ENG-12 Case-insensitive issue i… C14 MP││ Parent    ENG-2               ││
-│─ WORKSPACE ────── │ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite W… ST │ ────────────────────────────── │
-│ ▣ Projects      3 │ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 sel… │ Expose live remaining requests │
-│ ▣ Documents     3 │ ▂ ◐ DES-1  Design 3-pane Linear TUI… C14 MP │ and complexity budget in       │
-│ ▣ Initiatives   2 │ ▲ ○ DES-2  Optimistic drag-and-drop… C14 MP │ linear doctor, status bar, and │
-│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                        c New   ^K Cmd   ? Help
+─ VIEWS ──────────│ ▸ All Issues (20) · 3 selected  [Esc: clear]    ● ENG-4  [ENG]                 │
+ ▤ Inbox         3│ ✓▲ ● ENG-1  Enforce raw Authorization… C14 AK│  Parse X-RateLimit-Requests and │
+ ◎ My Issues     5│ ✓▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│  Complexity headers on every    │
+ ◈ Triage        1│ ✓▂ ◐ ENG-3  Add trigram FTS5 index wi… C14 MP│  response                       │
+ ⟳ Active Cycle 15│ ▸▂ ● ENG-4  Parse X-RateLimit-Request… C14 JL│  ───────────────────────────────│
+┃☰  All Issues  20│  ▂ ◐ ENG-5  Add 429 exponential backo… C14 JL│  Status    Done                 │
+─ FAVORITES ──────│  ▂ ◐ ENG-6  Wire single-instance loca… C14 AK│  Priority  ▂ High               │
+ ★ Bugs           │  ▂ ○ ENG-7  Implement 20 stdio MCP to… C14 JL│  Assignee  Jordan Lee           │
+ ★ Kanban Polish  │  ▂ ○ ENG-8  Expose local HTTP REST AP… C14 AK│  Cycle     Cycle 14 - Offline En│
+─ SAVED VIEWS ────│  ▪ ● ENG-9  Support corporate proxy e… C14 ST│  Project   Offline SQLite Sync  │
+ ◇ Bugs          2│  ▲ ◈ ENG-10 Investigate occasional timeout w…│  Labels    #infra               │
+ ◇ My issues     5│  ▪ ● ENG-11 Add OAuth 2.0 PKCE loopba… C14 AK│  Estimate  2 pts                │
+ ◇ Urgent        4│  ▪ ● ENG-12 Case-insensitive issue id… C14 MP│  Parent    ENG-2                │
+─ WORKSPACE ──────   ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WA… ST│  ───────────────────────────────│
+ ▣ Projects      3   ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self…│  Expose live remaining requests │
+ ▣ Documents     3   ▂ ◐ DES-1  Design 3-pane Linear TUI … C14 MP   and complexity budget in linear
+ ▣ Initiatives   2   ▲ ○ DES-2  Optimistic drag-and-drop … C14 MP   doctor, status bar, and
+─ TEAMS ──────────   ▪ ◐ DES-3  Create `linear-dark` and … C14 ST   get_rate_limit_status MCP tool.
+ API 2500/2500 · Idle                c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

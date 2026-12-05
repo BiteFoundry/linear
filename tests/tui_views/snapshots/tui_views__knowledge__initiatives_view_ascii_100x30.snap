@@ -2,33 +2,33 @@
 source: tests/tui_views/knowledge.rs
 expression: buffer_to_text(&buf)
 ---
-+- Linear Demo | 1 List | 2 Board ------------------------------------- [c New] [^K Cmd] [? Help] -+
-|- VIEWS -----------| Initiatives (2)                             | Agent-ready workspace          |
-| I Inbox          3|>- Agent-ready workspace 1 project   Planned | ------------------------------ |
-| @ My Issues      5| + Offline-first termin… 2 projects  Active  | Status    Planned              |
-| ! Triage         1|                                             | Health    Not reported         |
-| * Active Cycle  15|                                             | Owner     Jordan Lee           |
-| # All Issues    20|                                             | Target    2027-03-31           |
-|- FAVORITES -------|                                             | ------------------------------ |
-| * Bugs            |                                             | Let coding agents read and     |
-| * Kanban Polish   |                                             | update issues safely.          |
-|- SAVED VIEWS -----|                                             |                                |
-| V Bugs           2|                                             | Projects (1)                   |
-| V My issues      5|                                             |  + AI Agent MCP… ###-----  35% |
-| V Urgent         4|                                             |                                |
-|- WORKSPACE -------|                                             |                                |
-| W Projects       3|                                             |                                |
-| W Documents      3|                                             |                                |
-|>W Initiatives    2|                                             |                                |
-|- TEAMS -----------|                                             |                                |
-| T ENG | Back... 14|                                             |                                |
-| T DES | Desig... 6|                                             |                                |
-|- PROJECTS --------|                                             |                                |
-| P Offline SQ... 10|                                             |                                |
-| P Kanban Boar... 6|                                             |                                |
-| P AI Agent MC... 4|                                             |                                |
-|                   |                                             |                                |
-|                   |                                             |                                |
-|                   |                                             |                                |
-| API 2500/2500 | Idle              c New | s Status | p Priority | Ctrl+K Cmd | / Search | q Quit |
-+--------------------------------------------------------------------------------------------------+
+  Linear   Demo  | 1 List | 2 Board                                       [c New] [^K Cmd] [? Help]
+- VIEWS -----------| Initiatives (2)                              | Agent-ready workspace
+ I Inbox          3|>- Agent-ready workspace  1 project   Planned | -------------------------------
+ @ My Issues      5| + Offline-first terminal 2 projects  Active  | Status    Planned
+ ! Triage         1|                                              | Health    Not reported
+ * Active Cycle  15|                                              | Owner     Jordan Lee
+ # All Issues    20|                                              | Target    2027-03-31
+- FAVORITES -------|                                              | -------------------------------
+ * Bugs            |                                              | Let coding agents read and
+ * Kanban Polish   |                                              | update issues safely.
+- SAVED VIEWS -----|                                              |
+ V Bugs           2|                                              | Projects (1)
+ V My issues      5|                                              |  + AI Agent MCP … ###-----  35%
+ V Urgent         4|                                              |
+- WORKSPACE -------|                                              |
+ W Projects       3|                                              |
+ W Documents      3|                                              |
+>W Initiatives    2|                                              |
+- TEAMS -----------|                                              |
+ T ENG | Back... 14|                                              |
+ T DES | Desig... 6|                                              |
+- PROJECTS --------|                                              |
+ P Offline SQ... 10|                                              |
+ P Kanban Boar... 6|                                              |
+ P AI Agent MC... 4|                                              |
+                   |                                              |
+                   |                                              |
+                   |                                              |
+                   |                                              |
+ API 2500/2500 | Idle                c New | s Status | p Priority | Ctrl+K Cmd | / Search | q Quit

@@ -2,23 +2,23 @@
 source: tests/tui_snapshots.rs
 expression: screen
 ---
-╭─ Linear Demo · 1 List · 2 Board ───── [^K Cmd] [? Help] ─╮
-│▸╭─ Linear TUI Help — Keyboard, Mouse & Drag-and-Drop ──╮ │
-│▸│ View                                                 │││
-│ │ [        Prev tab (My Issues) / cycle                │││
-│ │ ]        Next tab (My Issues) / cycle                │││
-│ │ 1        Switch to Issue List view                   │││
-│ │ 2        Switch to Kanban Board view                 │││
-│ │ z        Toggle pane zoom (Esc unzoom)               │││
-│ │ t        Open Theme Picker (16+ presets)             │││
-│ │ 0        Reset pane divider widths                   │││
-│ │ f        Filter issues                               │││
-│ │ o        Sort issues                                 │││
-│ │ Shift+O  Group issue list                            │││
-│ │ Shift+F  Reset filters, sort, grouping               │││
-│ │ *        Toggle favorite                             │ │
-│ │ Shift+V  Save view                                   │ │
-│ │                                                      │ │
-│ │ [j/k] Scroll   [Esc] Close                           │ │
-│ ╰──────────────────────────────────────────────────────╯ │
-╰──────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board        ^K Cmd   ? Help
+▸ ▎ Linear TUI Help — Keyboard, Mouse & Drag-and-Dr… Esc
+▸▲  View                                                  K│
+ ▲  [        Prev tab (My Issues) / cycle                 K│
+ ▂  ]        Next tab (My Issues) / cycle                 P│
+ ▂  1        Switch to Issue List view                    L│
+ ▂  2        Switch to Kanban Board view                  L│
+ ▂  z        Toggle pane zoom (Esc unzoom)                K│
+ ▂  t        Open Theme Picker (16+ presets)              L│
+ ▂  0        Reset pane divider widths                    K│
+ ▪  f        Filter issues                                T│
+ ▲  o        Sort issues                                  ]│
+ ▪  Shift+O  Group issue list                             K│
+ ▪  Shift+F  Reset filters, sort, grouping                P│
+ ▫  *        Toggle favorite                              T│
+ ▫  Shift+V  Save view                                    ]│
+ ▂                                                        P
+ ▲  j/k Scroll · Esc Close                                P
+ ▪                                                        T
+ API 2500/2500 · Id… c New · s Status · p Priority · q Quit

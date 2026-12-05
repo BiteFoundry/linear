@@ -2,39 +2,39 @@
 source: tests/tui_views/triage.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ Triage (1)  [a:Accept d:Decline u:Duplicate h:Snooz…│ ◈ ENG-10  [ENG]                       │
-│ ▤ Inbox              3│▸▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ Investigate occasional timeout when   │
-│ ◎ My Issues          5│                                                      │ paginating >500 archived issues       │
-│┃◈ Triage             1│                                                      │ ───────────────────────────────────── │
-│ ⟳ Active Cycle      15│                                                      │ Status    Triage                      │
-│ ☰  All Issues       20│                                                      │ Priority  ▲ Urgent                    │
-│─ FAVORITES ───────────│                                                      │ Assignee  Unassigned                  │
-│ ★ Bugs                │                                                      │ Project   Offline SQLite Sync         │
-│ ★ Kanban Polish       │                                                      │ Labels    #bug  #perf                 │
-│─ SAVED VIEWS ─────────│                                                      │ ───────────────────────────────────── │
-│ ◇ Bugs               2│                                                      │ Triage report: initial sync on large  │
-│ ◇ My issues          5│                                                      │ workspaces hits 30s timeout if first: │
-│ ◇ Urgent             4│                                                      │ 250 includes deeply nested comments.  │
-│─ WORKSPACE ────────╭─ Snooze triage issue ──────────────────────────────────────────────────────╮                    │
-│ ▣ Projects         │ 1. 1 hour                                                                  │add · M: more]      │
-│ ▣ Documents        │ 2. 4 hours                                                                 │                    │
-│ ▣ Initiatives      │ 3. Tomorrow 09:00                                                          │                    │
-│─ TEAMS ────────────│ 4. Next Monday 09:00                                                       │                    │
-│ ■ ENG · Backend & …│                                                                            │                    │
-│ ■ DES · Design Syst│ [1-9/Enter] Select   [Esc] Close                                           │                    │
-│─ PROJECTS ─────────╰────────────────────────────────────────────────────────────────────────────╯                    │
-│ ◆ Offline SQLite S… 10│                                                      │                                       │
-│ ◆ Kanban Board & Dr… 6│                                                      │                                       │
-│ ◆ AI Agent MCP Suite 4│                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│                       │                                                      │                                       │
-│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ Triage (1)  [a:Accept d:Decline u:Duplicate h:Snooze]  ◈ ENG-10  [ENG]
+ ▤ Inbox              3 ▸▲ ◈ ENG-10 Investigate occasional timeout when … [bug]  Investigate occasional timeout when
+ ◎ My Issues          5                                                          paginating >500 archived issues
+┃◈ Triage             1                                                          ──────────────────────────────────────
+ ⟳ Active Cycle      15                                                          Status    Triage
+ ☰  All Issues       20                                                          Priority  ▲ Urgent
+─ FAVORITES ───────────                                                          Assignee  Unassigned
+ ★ Bugs                                                                          Project   Offline SQLite Sync
+ ★ Kanban Polish                                                                 Labels    #bug  #perf
+─ SAVED VIEWS ─────────                                                          ──────────────────────────────────────
+ ◇ Bugs               2                                                          Triage report: initial sync on large
+ ◇ My issues          5                                                          workspaces hits 30s timeout if first:
+ ◇ Urgent             4                                                          250 includes deeply nested comments.
+─ WORKSPACE ─────────▎ Snooze triage issue                                                    Esc
+ ▣ Projects           ▎ 1. 1 hour                                                                  add · M: more]
+ ▣ Documents            2. 4 hours
+ ▣ Initiatives          3. Tomorrow 09:00
+─ TEAMS ─────────────   4. Next Monday 09:00
+ ■ ENG · Backend & …
+ ■ DES · Design Syst…  [1-9/Enter] Select   [Esc] Close
+─ PROJECTS ──────────
+ ◆ Offline SQLite S… 10
+ ◆ Kanban Board & Dr… 6
+ ◆ AI Agent MCP Suite 4
+
+
+
+
+
+
+
+
+
+
+ API 2500/2500 · Idle                                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

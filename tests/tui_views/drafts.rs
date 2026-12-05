@@ -112,7 +112,8 @@ fn focused_title_prompt_and_wrapped_description_show_the_cursor_tail() {
     let screen = buffer_to_text(&draw(&mut state, 60, 20));
     assert!(screen.contains("ENDMARK"));
     assert!(screen.contains(" Some text"));
-    assert!(screen.contains("│  ▏"));
+    assert!(screen.contains("  ▏"));
+    assert!(!screen.contains("ENDMARK▏"));
     close_modal(&mut state, "Esc");
 
     type_keys(&mut state, "S");

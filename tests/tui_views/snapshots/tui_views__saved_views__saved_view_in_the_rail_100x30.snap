@@ -2,33 +2,33 @@
 source: tests/tui_views/saved_views.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────│▸ Urgent (4)  [1:List 2:Board]               │ ● ENG-1  [ENG]                ││
-│ ▤ Inbox          3│▸▲ ● ENG-1  Enforce raw Authorization… C14 AK│ Enforce raw Authorization     ││
-│ ◎ My Issues      5│ ▲ ◐ ENG-2  Implement Relay cursor in… C14 AK│ header for lin_api_ personal  ││
-│ ◈ Triage         1│ ▲ ◈ ENG-10 Investigate occasional timeout w…│ keys                          ││
-│ ⟳ Active Cycle  15│ ▲ ○ DES-2  Optimistic drag-and-drop … C14 MP│ ──────────────────────────────││
-│ ☰  All Issues   20│                                             │ Status    Done                ││
-│─ FAVORITES ───────│                                             │ Priority  ▲ Urgent            ││
-│ ★ Bugs            │                                             │ Assignee  Alex Kim            ││
-│ ★ Kanban Polish   │                                             │ Cycle     Cycle 14 - Offline E││
-│─ SAVED VIEWS ─────│                                             │ Project   Offline SQLite Sync ││
-│ ◇ Bugs           2│                                             │ Labels    #security  #bug     ││
-│ ◇ My issues      5│                                             │ Estimate  2 pts               ││
-│┃◇ Urgent         4│                                             │ Reactions :tada: 1            ││
-│─ WORKSPACE ───────│                                             │ ──────────────────────────────││
-│ ▣ Projects       3│                                             │ Problem                       ││
-│ ▣ Documents      3│                                             │                               ││
-│ ▣ Initiatives    2│                                             │ Linear rejects Bearer         ││
-│─ TEAMS ───────────│                                             │ lin_api_... with HTTP 401.    ││
-│ ■ ENG · Backen… 14│                                             │                                │
-│ ■ DES · Design … 6│                                             │ Fix                            │
-│─ PROJECTS ────────│                                             │                                │
-│ ◆ Offline SQLi… 10│                                             │ Send raw key for lin_api_ and  │
-│ ◆ Kanban Board … 6│                                             │ Bearer <token> for OAuth 2.0.  │
-│ ◆ AI Agent MCP … 4│                                             │                                │
-│                   │                                             │ Relations (1)                  │
-│                   │                                             │  Blocks ENG-2 Implement Relay… │
-│                   │                                             │                                │
-│ API 2500/2500 · Idle              c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                        c New   ^K Cmd   ? Help
+─ VIEWS ─────────── ▸ Urgent (4)  [1:List 2:Board]                  ● ENG-1  [ENG]                 │
+ ▤ Inbox          3 ▸▲ ● ENG-1  Enforce raw Authorization … C14 AK  Enforce raw Authorization      │
+ ◎ My Issues      5  ▲ ◐ ENG-2  Implement Relay cursor inc… C14 AK  header for lin_api_ personal   │
+ ◈ Triage         1  ▲ ◈ ENG-10 Investigate occasional timeout wh…  keys                           │
+ ⟳ Active Cycle  15  ▲ ○ DES-2  Optimistic drag-and-drop K… C14 MP  ───────────────────────────────│
+ ☰  All Issues   20                                                 Status    Done                 │
+─ FAVORITES ───────                                                 Priority  ▲ Urgent             │
+ ★ Bugs                                                             Assignee  Alex Kim             │
+ ★ Kanban Polish                                                    Cycle     Cycle 14 - Offline En│
+─ SAVED VIEWS ─────                                                 Project   Offline SQLite Sync  │
+ ◇ Bugs           2                                                 Labels    #security  #bug      │
+ ◇ My issues      5                                                 Estimate  2 pts                │
+┃◇ Urgent         4                                                 Reactions :tada: 1             │
+─ WORKSPACE ───────                                                 ───────────────────────────────│
+ ▣ Projects       3                                                 Problem                        │
+ ▣ Documents      3                                                                                │
+ ▣ Initiatives    2                                                 Linear rejects Bearer          │
+─ TEAMS ───────────                                                 lin_api_... with HTTP 401.     │
+ ■ ENG · Backen… 14                                                                                │
+ ■ DES · Design … 6                                                 Fix                            │
+─ PROJECTS ────────
+ ◆ Offline SQLi… 10                                                 Send raw key for lin_api_ and
+ ◆ Kanban Board … 6                                                 Bearer <token> for OAuth 2.0.
+ ◆ AI Agent MCP … 4
+                                                                    Relations (1)
+                                                                     Blocks ENG-2 Implement Relay …
+
+                                                                    Attachments (2)  [A: open]
+ API 2500/2500 · Idle                c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

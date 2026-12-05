@@ -2,47 +2,47 @@
 source: tests/tui_views/issue_stage3.rs
 expression: text
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│ All Issues (20)  [1:List 2:Board]                    │ lin_api_ personal keys                │
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ ───────────────────────────────────── │
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ Status    Done                       ││
-│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ Priority  ▲ Urgent                   ││
-│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Assignee  Alex Kim                   ││
-│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Cycle     Cycle 14 - Offline Engine  ││
-│─ FAVORITES ───────────│ ▂ ◐ ENG-6  Wire single-instance local… [infra] C14 AK│ Project   Offline SQLite Sync        ││
-│ ★ Bugs                │ ▂ ○ ENG-7  Implement 20 stdio MCP t… [feature] C14 JL│ Labels    #security  #bug            ││
-│ ★ Kanban Polish       │ ▂ ○ ENG-8  Expose local HTTP REST … [security] C14 AK│ Estimate  2 pts                      ││
-│─ SAVED VIEWS ─────────│ ▪ ● ENG-9  Support corporate proxy… [security] C14 ST│ Reactions :tada: 1                   ││
-│ ◇ Bugs               2│ ▲ ◈ ENG-10 Investigate occasional timeout when… [bug]│ ─────────────────────────────────────││
-│ ◇ My issues          5│ ▪ ● ENG-11 Add OAuth 2.0 PKCE loop… [security] C14 AK│ Problem                              ││
-│ ◇ Urgent             4│ ▪ ● ENG-12 Case-insensitive issue i… [feature] C14 MP│                                      ││
-│─ WORKSPACE ───────────│ ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL … [perf] ST│ Linear rejects Bearer lin_api_...    ││
-│ ▣ Projects           3│ ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-… [infra]│ with HTTP 401.                       ││
-│ ▣ Documents          3│ ▂ ◐ DES-1  Design 3-pane Linear TUI … [design] C14 MP│                                      ││
-│ ▣ Initiatives        2│ ▲ ○ DES-2  Optimistic drag-and-drop … [design] C14 MP│ Fix                                  ││
-│─ TEAMS ───────────────│ ▪ ◐ DES-3  Create `linear-dark` and … [design] C14 ST│                                      ││
-│ ■ ENG · Backend & … 14│ ▂ ○ DES-4  Wire Ctrl+K command palet… [design] C14 ST│ Send raw key for lin_api_ and Bearer ││
-│ ■ DES · Design Syst… 6│ ▂ ◈ DES-5  Zero-CPU idle loop verification wh… [perf]│ <token> for OAuth 2.0.               ││
-│─ PROJECTS ────────────│ ▪ ◌ DES-6  Capture 12 deterministic inst… [design] ST│                                      ││
-│ ◆ Offline SQLite S… 10│                                                      │ Relations (1)                        ││
-│ ◆ Kanban Board & Dr… 6│                                                      │  Blocks ENG-2 Implement Relay cursor…││
-│ ◆ AI Agent MCP Suite 4│                                                      │                                      ││
-│                       │                                                      │ Attachments (2)  [A: open]           ││
-│                       │                                                      │  ↗ [github] #42 Send raw lin_api_ ke…││
-│                       │                                                      │  ↗ Linear API authentication         ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Comments (1)  [m: add · M: more]     ││
-│                       │                                                      │  Alex Kim · 2026-11-28 [Resolved]    ││
-│                       │                                                      │ Confirmed against live Linear API:   ││
-│                       │                                                      │ raw lin_api_... returns 200 while    ││
-│                       │                                                      │ Bearer lin_api_... fails with 401.   ││
-│                       │                                                      │ :+1: 2                               ││
-│                       │                                                      │                                      ││
-│                       │                                                      │                                      ││
-│                       │                                                      │ Activity  [I: hide]                  ││
-│                       │                                                      │   Alex Kim · Changed priority: Urgent││
-│                       │                                                      │   → Low · 2026-12-01 09:00 UTC       ││
-│                       │                                                      │   Alex Kim · Created issue ·         ││
-│                       │                                                      │   2026-11-24 09:00 UTC               ││
-│ API 2500/2500 · Idle                       Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ───────────────  All Issues (20)  [1:List 2:Board]                     │ Enforce raw Authorization header for
+ ▤ Inbox              3 ▸▲ ● ENG-1  Enforce raw Authorizatio… [security] C14 AK│ lin_api_ personal keys                │
+ ◎ My Issues          5  ▲ ◐ ENG-2  Implement Relay cursor in… [feature] C14 AK│ ──────────────────────────────────────│
+ ◈ Triage             1  ▂ ◐ ENG-3  Add trigram FTS5 index wi… [feature] C14 MP│ Status    Done                        │
+ ⟳ Active Cycle      15  ▂ ● ENG-4  Parse X-RateLimit-Requests … [infra] C14 JL│ Priority  ▲ Urgent                    │
+┃☰  All Issues       20  ▂ ◐ ENG-5  Add 429 exponential backoff… [infra] C14 JL│ Assignee  Alex Kim                    │
+─ FAVORITES ───────────  ▂ ◐ ENG-6  Wire single-instance local … [infra] C14 AK│ Cycle     Cycle 14 - Offline Engine   │
+ ★ Bugs                  ▂ ○ ENG-7  Implement 20 stdio MCP to… [feature] C14 JL│ Project   Offline SQLite Sync         │
+ ★ Kanban Polish         ▂ ○ ENG-8  Expose local HTTP REST A… [security] C14 AK│ Labels    #security  #bug             │
+─ SAVED VIEWS ─────────  ▪ ● ENG-9  Support corporate proxy … [security] C14 ST│ Estimate  2 pts                       │
+ ◇ Bugs               2  ▲ ◈ ENG-10 Investigate occasional timeout when … [bug]│ Reactions :tada: 1                    │
+ ◇ My issues          5  ▪ ● ENG-11 Add OAuth 2.0 PKCE loopb… [security] C14 AK│ ──────────────────────────────────────│
+ ◇ Urgent             4  ▪ ● ENG-12 Case-insensitive issue id… [feature] C14 MP│ Problem                               │
+─ WORKSPACE ───────────  ▫ ◌ ENG-13 Benchmark 10k-issue SQLite WAL r… [perf] ST│                                       │
+ ▣ Projects           3  ▫ ◌ ENG-14 Add GitHub Releases SHA-256 self-u… [infra]│ Linear rejects Bearer lin_api_... with│
+ ▣ Documents          3  ▂ ◐ DES-1  Design 3-pane Linear TUI l… [design] C14 MP│ HTTP 401.                             │
+ ▣ Initiatives        2  ▲ ○ DES-2  Optimistic drag-and-drop K… [design] C14 MP│                                       │
+─ TEAMS ───────────────  ▪ ◐ DES-3  Create `linear-dark` and `… [design] C14 ST│ Fix                                   │
+ ■ ENG · Backend & … 14  ▂ ○ DES-4  Wire Ctrl+K command palett… [design] C14 ST│                                       │
+ ■ DES · Design Syst… 6  ▂ ◈ DES-5  Zero-CPU idle loop verification whe… [perf]│ Send raw key for lin_api_ and Bearer  │
+─ PROJECTS ────────────  ▪ ◌ DES-6  Capture 12 deterministic insta… [design] ST│ <token> for OAuth 2.0.                │
+ ◆ Offline SQLite S… 10                                                        │                                       │
+ ◆ Kanban Board & Dr… 6                                                        │ Relations (1)                         │
+ ◆ AI Agent MCP Suite 4                                                        │  Blocks ENG-2 Implement Relay cursor …│
+                                                                               │                                       │
+                                                                               │ Attachments (2)  [A: open]            │
+                                                                               │  ↗ [github] #42 Send raw lin_api_ key…│
+                                                                               │  ↗ Linear API authentication          │
+                                                                               │                                       │
+                                                                               │ Comments (1)  [m: add · M: more]      │
+                                                                               │  Alex Kim · 2026-11-28 [Resolved]     │
+                                                                               │ Confirmed against live Linear API:    │
+                                                                               │ raw lin_api_... returns 200 while     │
+                                                                               │ Bearer lin_api_... fails with 401.    │
+                                                                               │ :+1: 2                                │
+                                                                               │                                       │
+                                                                               │                                       │
+                                                                               │ Activity  [I: hide]                   │
+                                                                               │   Alex Kim · Changed priority: Urgent │
+                                                                               │   → Low · 2026-12-01 09:00 UTC        │
+                                                                               │   Alex Kim · Created issue ·          │
+                                                                               │   2026-11-24 09:00 UTC                │
+ API 2500/2500 · Idle                         Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

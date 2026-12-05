@@ -2,39 +2,39 @@
 source: tests/tui_snapshots.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ All Issues (20)  [1:List 2:Board]                   │ ● ENG-1  [ENG]                       ││
-│ ▤ Inbox              3│▸▲ ● ENG-1  Enforce raw Authorizati… [security] C14 AK│ Enforce raw Authorization header for ││
-│ ◎ My Issues          5│ ▲ ◐ ENG-2  Implement Relay cursor i… [feature] C14 AK│ lin_api_ personal keys               ││
-│ ◈ Triage             1│ ▂ ◐ ENG-3  Add trigram FTS5 index w… [feature] C14 MP│ ─────────────────────────────────────││
-│ ⟳ Active Cycle      15│ ▂ ● ENG-4  Parse X-RateLimit-Requests… [infra] C14 JL│ Status    Done                       ││
-│┃☰  All Issues       20│ ▂ ◐ ENG-5  Add 429 exponential backof… [infra] C14 JL│ Priority  ▲ Urgent                   ││
-│─ FAVORITES ───────────│ ▂╭ Theme Picker (16) ─────────────────────────────────────────────╮ex Kim                   ││
-│ ★ Bugs                │ ▂│ / Type / to filter themes...                                   │cle 14 - Offline Engine  ││
-│ ★ Kanban Polish       │ ▂│▶ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                │fline SQLite Sync        ││
-│─ SAVED VIEWS ─────────│ ▪│  Midnight Dark            ██ ██ ██ ██ ██ [Dark]                │ecurity  #bug            ││
-│ ◇ Bugs               2│ ▲│  Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                │pts                      ││
-│ ◇ My issues          5│ ▪│  Daylight Light           ██ ██ ██ ██ ██ [Light]               │ada: 1                   ││
-│ ◇ Urgent             4│ ▪│  Warm Paper               ██ ██ ██ ██ ██ [Light]               │─────────────────────────││
-│─ WORKSPACE ───────────│ ▫│  Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ▣ Projects           3│ ▫│  Catppuccin Latte         ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ▣ Documents          3│ ▂│  Tokyo Night              ██ ██ ██ ██ ██ [Dark]                │ts Bearer lin_api_...    ││
-│ ▣ Initiatives        2│ ▲│  Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                │1.                       ││
-│─ TEAMS ───────────────│ ▪│  Gruvbox Light            ██ ██ ██ ██ ██ [Light]               │                         ││
-│ ■ ENG · Backend & … 14│ ▂│  Nord                     ██ ██ ██ ██ ██ [Dark]                │                         ││
-│ ■ DES · Design Syst… 6│ ▂│  Dracula                  ██ ██ ██ ██ ██ [Dark]                │                         ││
-│─ PROJECTS ────────────│ ▪│  Everforest Dark          ██ ██ ██ ██ ██ [Dark]                │ for lin_api_ and Bearer ││
-│ ◆ Offline SQLite S… 10│  │  Rosé Pine                ██ ██ ██ ██ ██ [Dark]                │OAuth 2.0.               ││
-│ ◆ Kanban Board & Dr… 6│  │  Editorial Dark           ░░ ██ ██ ██ ██ [Dark]                │                         ││
-│ ◆ AI Agent MCP Suite 4│  │  Editorial Light          ░░ ██ ██ ██ ██ [Light]               │)                        ││
-│                       │  │                                                                │2 Implement Relay cursor…││
-│                       │  │                                                                │                         ││
-│                       │  │ ↑/↓ Live Preview · Enter Save · / Filter · Esc Revert          │(2)  [A: open]           ││
-│                       │  ╰────────────────────────────────────────────────────────────────╯#42 Send raw lin_api_ ke…││
-│                       │                                                      │  ↗ Linear API authentication         ││
-│                       │                                                      │                                       │
-│                       │                                                      │ Comments (1)  [m: add · M: more]      │
-│                       │                                                      │  Alex Kim · 2026-11-28                │
-│                       │                                                      │ Confirmed against live Linear API:    │
-│ API 2500/2500 · Idle                                  c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                            c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ All Issues (20)  [1:List 2:Board]                      ● ENG-1  [ENG]                        │
+ ▤ Inbox              3 ▸▲ ● ENG-1  Enforce raw Authorizatio… [security] C14 AK  Enforce raw Authorization header for  │
+ ◎ My Issues          5  ▲ ◐ ENG-2  Implement Relay cursor in… [feature] C14 AK  lin_api_ personal keys                │
+ ◈ Triage             1  ▂ ◐ ENG-3  Add trigram FTS5 index wi… [feature] C14 MP  ──────────────────────────────────────│
+ ⟳ Active Cycle      15  ▂ ● ENG-4  Parse X-RateLimit-Requests … [infra] C14 JL  Status    Done                        │
+┃☰  All Issues       20  ▂ ◐ ENG-5  Add 429 exponential backoff… [infra] C14 JL  Priority  ▲ Urgent                    │
+─ FAVORITES ───────────  ▂ ▎ Theme Picker (16)                                          Esc  ex Kim                    │
+ ★ Bugs                  ▂   / Type / to filter themes...                                    cle 14 - Offline Engine   │
+ ★ Kanban Polish         ▂  ▎ Default (Terminal)       ░░ ██ ██ ██ ░░ [Term]                 fline SQLite Sync         │
+─ SAVED VIEWS ─────────  ▪    Midnight Dark            ██ ██ ██ ██ ██ [Dark]                 ecurity  #bug             │
+ ◇ Bugs               2  ▲    Obsidian Dark            ██ ██ ██ ██ ██ [Dark]                 pts                       │
+ ◇ My issues          5  ▪    Daylight Light           ██ ██ ██ ██ ██ [Light]                ada: 1                    │
+ ◇ Urgent             4  ▪    Warm Paper               ██ ██ ██ ██ ██ [Light]                ──────────────────────────│
+─ WORKSPACE ───────────  ▫    Catppuccin Mocha         ██ ██ ██ ██ ██ [Dark]                                           │
+ ▣ Projects           3  ▫    Catppuccin Latte         ██ ██ ██ ██ ██ [Light]                                          │
+ ▣ Documents          3  ▂    Tokyo Night              ██ ██ ██ ██ ██ [Dark]                 ts Bearer lin_api_... with│
+ ▣ Initiatives        2  ▲    Gruvbox Dark             ██ ██ ██ ██ ██ [Dark]                                           │
+─ TEAMS ───────────────  ▪    Gruvbox Light            ██ ██ ██ ██ ██ [Light]                                          │
+ ■ ENG · Backend & … 14  ▂    Nord                     ██ ██ ██ ██ ██ [Dark]                                           │
+ ■ DES · Design Syst… 6  ▂    Dracula                  ██ ██ ██ ██ ██ [Dark]                                           │
+─ PROJECTS ────────────  ▪    Everforest Dark          ██ ██ ██ ██ ██ [Dark]                  for lin_api_ and Bearer  │
+ ◆ Offline SQLite S… 10       Rosé Pine                ██ ██ ██ ██ ██ [Dark]                 OAuth 2.0.                │
+ ◆ Kanban Board & Dr… 6       Editorial Dark           ░░ ██ ██ ██ ██ [Dark]                                           │
+ ◆ AI Agent MCP Suite 4       Editorial Light          ░░ ██ ██ ██ ██ [Light]                )                         │
+                                                                                             2 Implement Relay cursor …│
+                                                                                                                       │
+                             ↑/↓ Live Preview · Enter Save · / Filter · Esc Revert           (2)  [A: open]            │
+                                                                                             #42 Send raw lin_api_ key…│
+                                                                                  ↗ Linear API authentication          │
+                                                                                                                       │
+                                                                                 Comments (1)  [m: add · M: more]      │
+                                                                                  Alex Kim · 2026-11-28
+                                                                                 Confirmed against live Linear API:
+                                                                                 raw lin_api_... returns 200 while
+ API 2500/2500 · Idle                                    c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

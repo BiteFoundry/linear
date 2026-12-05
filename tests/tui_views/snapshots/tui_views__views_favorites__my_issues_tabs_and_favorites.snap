@@ -2,33 +2,33 @@
 source: tests/tui_views/views_favorites.rs
 expression: text
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────────────────────────────────────────────────────────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ───────────────│▸ My Issues (6)  [1:List 2:Board]                                 │ ◐ ENG-3  [ENG]                                │
-│ ▤ Inbox              3│ Assigned (5) | Created (13) | Subscribed (6)  [ ] switch         │ Add trigram FTS5 index with Korean CJK LIKE   │
-│┃◎ My Issues          6│▸▂ ◐ ENG-3  Add trigram FTS5 index with Korean C… [feature] C14 MP│ fallback                                      │
-│ ◈ Triage             1│ ▂ ◐ ENG-6  Wire single-instance local IPC daemon … [infra] C14 AK│ ───────────────────────────────────────────── │
-│ ⟳ Active Cycle      15│ ▪ ● ENG-9  Support corporate proxy extra CA ce… [security] C14 ST│ Status    In Review                           │
-│ ☰  All Issues       20│ ▪ ● ENG-12 Case-insensitive issue identifier re… [feature] C14 MP│ Priority  ▂ High                              │
-│─ FAVORITES ───────────│ ▂ ◐ DES-1  Design 3-pane Linear TUI layout (Rail… [design] C14 MP│ Assignee  Minji Park                          │
-│ ★ Bugs                │ ▂ ○ DES-4  Wire Ctrl+K command palette with fuzz… [design] C14 ST│ Cycle     Cycle 14 - Offline Engine           │
-│ ★ Kanban Polish       │                                                                  │ Project   Offline SQLite Sync                 │
-│─ SAVED VIEWS ─────────│                                                                  │ Labels    #feature  #perf                     │
-│ ◇ Bugs               2│                                                                  │ Estimate  3 pts                               │
-│ ◇ My issues          5│                                                                  │ Subscribers: Alex Kim                         │
-│ ◇ Urgent             4│                                                                  │ Parent    ENG-2                               │
-│─ WORKSPACE ───────────│                                                                  │ ───────────────────────────────────────────── │
-│ ▣ Projects           3│                                                                  │ 한 국 어  결 제  오 류  및  짧 은  2글 자  토 큰  검 색 도  오  │
-│ ▣ Documents          3│                                                                  │ 프 라 인  SQLite에 서  1ms 내 에  반 환 되 도 록  LIKE 폴  │
-│ ▣ Initiatives        2│                                                                  │ 백 을  결 합 합 니 다 .                              │
-│─ TEAMS ───────────────│                                                                  │                                               │
-│ ■ ENG · Backend & … 14│                                                                  │ Relations (1)                                 │
-│ ■ DES · Design Syst… 6│                                                                  │  Related to ENG-2 Implement Relay cursor inc… │
-│─ PROJECTS ────────────│                                                                  │                                               │
-│ ◆ Offline SQLite S… 10│                                                                  │ Comments (1)  [m: add · M: more]              │
-│ ◆ Kanban Board & Dr… 6│                                                                  │  Minji Park · 2026-11-30                      │
-│ ◆ AI Agent MCP Suite 4│                                                                  │ 한 국 어  복 합 어  테 스 트  케 이 스  (결 제  오 류 , 오     │
-│                       │                                                                  │ 프 라 인  동 기 화 ) 통 과  확 인  완 료 !                │
-│                       │                                                                  │                                               │
-│                       │                                                                  │                                               │
-│ API 2500/2500 · Idle                                                      c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                                                                                c New   ^K Cmd   ? Help
+─ VIEWS ─────────────── ▸ My Issues (6)  [1:List 2:Board]                                    ◐ ENG-3  [ENG]
+ ▤ Inbox              3  Assigned (5) | Created (13) | Subscribed (6)  [ ] switch            Add trigram FTS5 index with Korean CJK LIKE
+┃◎ My Issues          6 ▸▂ ◐ ENG-3  Add trigram FTS5 index with Korean CJ… [feature] C14 MP  fallback
+ ◈ Triage             1  ▂ ◐ ENG-6  Wire single-instance local IPC daemon o… [infra] C14 AK  ──────────────────────────────────────────────
+ ⟳ Active Cycle      15  ▪ ● ENG-9  Support corporate proxy extra CA cer… [security] C14 ST  Status    In Review
+ ☰  All Issues       20  ▪ ● ENG-12 Case-insensitive issue identifier res… [feature] C14 MP  Priority  ▂ High
+─ FAVORITES ───────────  ▂ ◐ DES-1  Design 3-pane Linear TUI layout (Rail,… [design] C14 MP  Assignee  Minji Park
+ ★ Bugs                  ▂ ○ DES-4  Wire Ctrl+K command palette with fuzzy… [design] C14 ST  Cycle     Cycle 14 - Offline Engine
+ ★ Kanban Polish                                                                             Project   Offline SQLite Sync
+─ SAVED VIEWS ─────────                                                                      Labels    #feature  #perf
+ ◇ Bugs               2                                                                      Estimate  3 pts
+ ◇ My issues          5                                                                      Subscribers: Alex Kim
+ ◇ Urgent             4                                                                      Parent    ENG-2
+─ WORKSPACE ───────────                                                                      ──────────────────────────────────────────────
+ ▣ Projects           3                                                                      한 국 어  결 제  오 류  및  짧 은  2글 자  토 큰  검 색 도  오
+ ▣ Documents          3                                                                      프 라 인  SQLite에 서  1ms 내 에  반 환 되 도 록  LIKE 폴
+ ▣ Initiatives        2                                                                      백 을  결 합 합 니 다 .
+─ TEAMS ───────────────
+ ■ ENG · Backend & … 14                                                                      Relations (1)
+ ■ DES · Design Syst… 6                                                                       Related to ENG-2 Implement Relay cursor incr…
+─ PROJECTS ────────────
+ ◆ Offline SQLite S… 10                                                                      Comments (1)  [m: add · M: more]
+ ◆ Kanban Board & Dr… 6                                                                       Minji Park · 2026-11-30
+ ◆ AI Agent MCP Suite 4                                                                      한 국 어  복 합 어  테 스 트  케 이 스  (결 제  오 류 , 오 프
+                                                                                             라 인  동 기 화 ) 통 과  확 인  완 료 !
+
+
+
+ API 2500/2500 · Idle                                                        c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit

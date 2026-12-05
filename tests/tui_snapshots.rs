@@ -472,7 +472,7 @@ fn esc_a_new_click_or_switching_issue_drops_a_held_selection() {
 #[test]
 fn dragging_past_the_detail_edge_scrolls_and_copies_offscreen_lines() {
     let mut state = demo_state();
-    let first = draw_to_buffer(&mut state, 120, 36);
+    let first = draw_to_buffer(&mut state, 120, 35);
     let detail = state.detail_rect.expect("detail rect");
     assert!(
         state.detail_max_scroll >= 3,
@@ -487,11 +487,11 @@ fn dragging_past_the_detail_edge_scrolls_and_copies_offscreen_lines() {
         &mut state,
         ev(MouseEventKind::Down(MouseButton::Left), detail.y),
     );
-    let _ = draw_to_buffer(&mut state, 120, 36);
+    let _ = draw_to_buffer(&mut state, 120, 35);
     for _ in 0..3 {
         let below = ev(MouseEventKind::Drag(MouseButton::Left), detail.bottom());
         let _ = handle_mouse_event(&mut state, below);
-        let _ = draw_to_buffer(&mut state, 120, 36);
+        let _ = draw_to_buffer(&mut state, 120, 35);
     }
     assert_eq!(
         state.detail_scroll, 3,
@@ -499,7 +499,7 @@ fn dragging_past_the_detail_edge_scrolls_and_copies_offscreen_lines() {
     );
     let up = ev(MouseEventKind::Up(MouseButton::Left), detail.bottom());
     let _ = handle_mouse_event(&mut state, up);
-    let _ = draw_to_buffer(&mut state, 120, 36);
+    let _ = draw_to_buffer(&mut state, 120, 35);
     assert!(state.drag_selection.has_selection());
 
     press_key(&mut state, KeyCode::Char('y'), KeyModifiers::NONE);
@@ -515,7 +515,7 @@ fn dragging_past_the_detail_edge_scrolls_and_copies_offscreen_lines() {
 fn status_bar_keycap_hints_are_clickable() {
     let mut state = demo_state();
     let _ = draw_to_buffer(&mut state, 120, 36);
-    let status_y = 34;
+    let status_y = 35;
     let hint_at = |state: &TuiState, button: ButtonId| {
         (0..120)
             .find(|&x| state.hitmap.hit(x, status_y) == Some(HitTarget::Button(button)))

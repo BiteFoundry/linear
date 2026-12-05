@@ -2,27 +2,27 @@
 source: tests/tui_views/inbox.rs
 expression: buffer_to_text(&buf)
 ---
-╭─ Linear Demo · 1 List · 2 Board ───────────────── [c New] [^K Cmd] [? Help] ─╮
-│─ VIEWS ──────────││ Inbox (8)  3 unread  [R:Rea…│ Support offline sync       │
-│┃▤ Inbox         3││ ● [Issue] ENG-1 Enforce raw…│ Pull request mention ·     │
-│ ◎ My Issues     5││ ● [Issue] ENG-2 Implement R…│ 2026-11-27                 │
-│ ◈ Triage        1││ ● [Issue] DES-4 Wire Ctrl+K…│                            │
-│ ⟳ Active Cycle 15││   [Issue] ENG-3 Add trigram…│                            │
-│ ☰  All Issues  20││   [Project] Offline SQLite …│                            │
-│─ FAVORITES ──────││   [Doc] Delta sync design   │                            │
-│ ★ Bugs           ││   [Init] Offline-first term…│                            │
-│ ★ Kanban Polish  ││▸  [PR] Support offline sync │                            │
-│─ SAVED VIEWS ────││                             │                            │
-│ ◇ Bugs          2││                             │                            │
-│ ◇ My issues     5││                             │                            │
-│ ◇ Urgent        4││                             │                            │
-│─ WORKSPACE ──────││                             │                            │
-│ ▣ Projects      3││                             │                            │
-│ ▣ Documents     3││                             │                            │
-│ ▣ Initiatives   2││                             │                            │
-│─ TEAMS ──────────││                             │                            │
-│ ■ ENG · Backe… 14 │                             │                            │
-│ ■ DES · Design… 6 │                             │                            │
-│─ PROJECTS ─────── │                             │                            │
-│ A… Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit │
-╰──────────────────────────────────────────────────────────────────────────────╯
+  Linear   Demo  · 1 List · 2 Board                    c New   ^K Cmd   ? Help
+─ VIEWS ──────────│  Inbox (8)  3 unread  [R:Read …│ Support offline sync
+┃▤ Inbox         3│  ● [Issue] ENG-1 Enforce raw A…│ Pull request mention ·
+ ◎ My Issues     5│  ● [Issue] ENG-2 Implement Rel…│ 2026-11-27
+ ◈ Triage        1│  ● [Issue] DES-4 Wire Ctrl+K c…│
+ ⟳ Active Cycle 15│    [Issue] ENG-3 Add trigram F…│
+ ☰  All Issues  20│    [Project] Offline SQLite Sy…│
+─ FAVORITES ──────│    [Doc] Delta sync design     │
+ ★ Bugs           │    [Init] Offline-first termin…│
+ ★ Kanban Polish  │ ▸  [PR] Support offline sync   │
+─ SAVED VIEWS ────│                                │
+ ◇ Bugs          2│                                │
+ ◇ My issues     5│                                │
+ ◇ Urgent        4│                                │
+─ WORKSPACE ──────│                                │
+ ▣ Projects      3│                                │
+ ▣ Documents     3│                                │
+ ▣ Initiatives   2│                                │
+─ TEAMS ──────────│                                │
+ ■ ENG · Backe… 14│                                │
+ ■ DES · Design… 6│                                │
+─ PROJECTS ───────                                 │
+ ◆ Offline SQL… 10                                 │
+ API… Esc Back · c New · s Status · p Priority · Ctrl+K Cmd · / Search · q Quit
