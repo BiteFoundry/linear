@@ -5,9 +5,10 @@ use std::collections::HashSet;
 
 use anyhow::Result;
 use bitefoundry_sqlite::{
-    build_contextual_snippet, build_fts5_query, contains_cjk, escape_like, should_use_like_fallback,
+    build_contextual_snippet, build_fts5_query, contains_cjk, escape_like,
+    should_use_like_fallback, FtsTokenizer,
 };
-use rusqlite::{params_from_iter, types::Value as SqlValue, Connection};
+use rusqlite::{params_from_iter, types::Value as SqlValue, Connection, Row};
 
 use super::{
     issues::{map_issue_row, ISSUE_SELECT_COLS},
@@ -22,8 +23,8 @@ impl Storage {
     /// 1. Direct case-insensitive identifier match (e.g. `eng-12` -> `ENG-12`),
     /// 2. FTS5 (`trigram` / `unicode61`) full-text search across identifier, title, description,
     ///    comments, and labels,
-    /// 3. Automatic `LIKE` fallback for short tokens (< 3 chars under trigram) and CJK/Korean
-    ///    compound queries.
+    /// 3. Automatic `LIKE` fallback for short tokens (< 3 chars under trigram) and, under
+    ///    `unicode61`, CJK/Korean compound queries.
     pub fn search_issues(
         &self,
         raw_query: &str,
@@ -51,8 +52,10 @@ impl Storage {
         let mut seen: HashSet<String> = HashSet::new();
 
         // 1. Exact identifier match (case-insensitive) always ranks first.
-        if let Some(exact) = find_exact_identifier(&conn, query, team_key, include_archived)? {
-            let snippet = build_issue_snippet(&conn, &exact, query);
+        if let Some((exact, comments)) =
+            find_exact_identifier(&conn, query, team_key, include_archived)?
+        {
+            let snippet = build_issue_snippet(&exact, &comments, query);
             seen.insert(exact.id.clone());
             hits.push(IssueSearchHit {
                 issue: exact,
@@ -81,8 +84,10 @@ impl Storage {
             }
         }
 
-        // 3. LIKE fallback for short queries, CJK compound queries, or when FTS5 had 0 matches.
-        if use_like || hits.is_empty() || contains_cjk(query) {
+        // 3. LIKE fallback for short queries, when FTS5 had 0 matches, or for CJK compound
+        //    queries that `unicode61` cannot split into words.
+        let cjk_unsplit = contains_cjk(query) && self.fts_tokenizer == FtsTokenizer::Unicode61;
+        if use_like || hits.is_empty() || cjk_unsplit {
             let like_hits = search_via_like(&conn, query, team_key, cap, include_archived)?;
             for hit in like_hits {
                 if seen.insert(hit.issue.id.clone()) {
@@ -103,22 +108,24 @@ fn find_exact_identifier(
     query: &str,
     team_key: Option<&str>,
     include_archived: bool,
-) -> Result<Option<LinearIssue>> {
+) -> Result<Option<(LinearIssue, String)>> {
     let mut sql = format!(
-        "SELECT {ISSUE_SELECT_COLS} FROM issues
-         WHERE identifier_lower = ?1 AND (archived = 0 OR ?2)"
+        "SELECT {cols}, COALESCE(f.comments_text, '') AS comments_text
+         FROM issues i LEFT JOIN issues_fts f ON f.rowid = i.rowid
+         WHERE i.identifier_lower = ?1 AND (i.archived = 0 OR ?2)",
+        cols = prefixed_issue_cols("i")
     );
     let mut vals = vec![
         SqlValue::Text(query.to_ascii_lowercase()),
         SqlValue::from(include_archived),
     ];
     if let Some(team) = team_key.map(str::trim).filter(|s| !s.is_empty()) {
-        sql.push_str(" AND lower(team_key) = lower(?3)");
+        sql.push_str(" AND lower(i.team_key) = lower(?3)");
         vals.push(SqlValue::Text(team.to_string()));
     }
     sql.push_str(" LIMIT 1");
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query_map(params_from_iter(vals), map_issue_row)?;
+    let mut rows = stmt.query_map(params_from_iter(vals), map_issue_with_comments)?;
     match rows.next() {
         Some(Ok(issue)) => Ok(Some(issue)),
         Some(Err(err)) => Err(err.into()),
@@ -135,7 +142,7 @@ fn search_via_fts5(
     include_archived: bool,
 ) -> Result<Vec<IssueSearchHit>> {
     let mut sql = format!(
-        "SELECT {cols}, bm25(issues_fts) AS rank
+        "SELECT {cols}, bm25(issues_fts) AS rank, issues_fts.comments_text AS comments_text
          FROM issues_fts
          JOIN issues i ON i.id = issues_fts.issue_id
          WHERE issues_fts MATCH ? AND (i.archived = 0 OR ?)",
@@ -157,11 +164,11 @@ fn search_via_fts5(
     let rows = stmt.query_map(params_from_iter(vals), |row| {
         let issue = map_issue_row(row)?;
         let rank: f64 = row.get(25).unwrap_or(0.0);
-        Ok((issue, rank))
+        Ok((issue, rank, row.get::<_, String>("comments_text")?))
     })?;
     for row in rows {
-        let (issue, rank) = row?;
-        let snippet = build_issue_snippet(conn, &issue, raw_query);
+        let (issue, rank, comments) = row?;
+        let snippet = build_issue_snippet(&issue, &comments, raw_query);
         hits.push(IssueSearchHit {
             issue,
             snippet,
@@ -214,7 +221,8 @@ fn search_via_like(
 
     vals.push(SqlValue::Integer(limit as i64));
     let sql = format!(
-        "SELECT {cols} FROM issues i
+        "SELECT {cols}, COALESCE(f.comments_text, '') AS comments_text
+         FROM issues i LEFT JOIN issues_fts f ON f.rowid = i.rowid
          WHERE {where_clause}
          ORDER BY i.updated_at DESC, i.identifier ASC
          LIMIT ?",
@@ -224,13 +232,13 @@ fn search_via_like(
 
     let mut stmt = conn.prepare(&sql)?;
     let issues = stmt
-        .query_map(params_from_iter(vals), map_issue_row)?
+        .query_map(params_from_iter(vals), map_issue_with_comments)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
     Ok(issues
         .into_iter()
-        .map(|issue| {
-            let snippet = build_issue_snippet(conn, &issue, raw_query);
+        .map(|(issue, comments)| {
+            let snippet = build_issue_snippet(&issue, &comments, raw_query);
             IssueSearchHit {
                 issue,
                 snippet,
@@ -240,7 +248,13 @@ fn search_via_like(
         .collect())
 }
 
-fn build_issue_snippet(conn: &Connection, issue: &LinearIssue, query: &str) -> String {
+/// Maps the issue columns of `i` followed by its indexed `comments_text`.
+fn map_issue_with_comments(row: &Row<'_>) -> rusqlite::Result<(LinearIssue, String)> {
+    Ok((map_issue_row(row)?, row.get("comments_text")?))
+}
+
+/// Snippet over the title, description, labels, and `comments` (the issue's `comments_text`).
+fn build_issue_snippet(issue: &LinearIssue, comments: &str, query: &str) -> String {
     let mut parts: Vec<String> = vec![issue.title.clone()];
     if let Some(ref desc) = issue.description {
         if !desc.trim().is_empty() {
@@ -250,14 +264,8 @@ fn build_issue_snippet(conn: &Connection, issue: &LinearIssue, query: &str) -> S
     if !issue.label_names.is_empty() {
         parts.push(issue.label_names.join(" "));
     }
-    if let Ok(comments) = conn.query_row::<String, _, _>(
-        "SELECT COALESCE(group_concat(body, ' '), '') FROM issue_comments WHERE issue_id = ?1",
-        [&issue.id],
-        |r| r.get(0),
-    ) {
-        if !comments.trim().is_empty() {
-            parts.push(comments);
-        }
+    if !comments.trim().is_empty() {
+        parts.push(comments.to_string());
     }
     let haystack = parts.join(" — ");
     build_contextual_snippet(&haystack, query, SNIPPET_MAX_CHARS)

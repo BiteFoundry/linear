@@ -510,21 +510,24 @@ pub(super) fn map_comment_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Linea
     })
 }
 
+/// Replaces the issue's `issues_fts` row, which shares the issue's `rowid`.
 pub(super) fn refresh_issue_fts(conn: &Connection, issue: &LinearIssue) -> Result<()> {
-    let comments_text: String = conn
-        .query_row(
-            "SELECT COALESCE(group_concat(body, ' '), '') FROM issue_comments WHERE issue_id = ?1",
-            [&issue.id],
-            |r| r.get(0),
-        )
-        .unwrap_or_default();
+    let (rowid, comments_text): (i64, String) = conn.query_row(
+        "SELECT rowid, (SELECT COALESCE(group_concat(body, ' '), '') FROM issue_comments
+                        WHERE issue_id = ?1)
+         FROM issues WHERE id = ?1",
+        [&issue.id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
     let labels_text = issue.label_names.join(" ");
 
-    conn.execute("DELETE FROM issues_fts WHERE issue_id = ?1", [&issue.id])?;
+    conn.execute("DELETE FROM issues_fts WHERE rowid = ?1", [rowid])?;
     conn.execute(
-        "INSERT INTO issues_fts (issue_id, identifier, title, description, comments_text, labels_text)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO issues_fts
+             (rowid, issue_id, identifier, title, description, comments_text, labels_text)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
+            rowid,
             issue.id,
             issue.identifier,
             issue.title,
