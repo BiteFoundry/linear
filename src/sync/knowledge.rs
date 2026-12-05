@@ -37,7 +37,7 @@ pub async fn sync_knowledge(
     storage.replace_favorites(&favorites)?;
     storage.set_sync_cursor(KNOWLEDGE_SYNCED_AT_CURSOR_KEY, &now_rfc3339())?;
     Ok(KnowledgeSyncReport {
-        documents: storage.list_documents(None)?.len(),
+        documents: storage.count_documents()?,
         initiatives: initiatives.len(),
         custom_views: views.len(),
     })

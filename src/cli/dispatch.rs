@@ -86,6 +86,8 @@ async fn run_command(
                 allow_keyless: args.allow_keyless,
                 allow_origins: args.allow_origin,
                 allowed_hosts: args.allowed_host,
+                mcp_allow_write: args.mcp_allow_write,
+                mcp_max_output_chars: args.mcp_max_output_chars,
             };
             serve::run_http_server(service, run_args).await
         }

@@ -1,6 +1,7 @@
 //! CLI handlers for `linear projects`.
 
 use anyhow::Result;
+use bitefoundry_runtime::cli::{read_required_text_input, read_text_input};
 use serde_json::json;
 
 use super::{
@@ -117,8 +118,12 @@ pub async fn handle_projects_action(
         ProjectsAction::PostUpdate {
             project,
             body,
+            body_file,
             health,
-        } => cmd_post_update(service, &project, &body, health.as_deref(), out).await,
+        } => {
+            let body = read_required_text_input(body.as_deref(), body_file.as_deref(), "body")?;
+            cmd_post_update(service, &project, &body, health.as_deref(), out).await
+        }
     }
 }
 
@@ -159,7 +164,10 @@ async fn cmd_create(
 ) -> Result<()> {
     let req = CreateProjectRequest {
         name: args.name,
-        description: args.description,
+        description: read_text_input(
+            args.description.as_deref(),
+            args.description_file.as_deref(),
+        )?,
         teams: args.team,
         lead: args.lead,
         status: args.status,
@@ -182,11 +190,15 @@ async fn cmd_update(
 ) -> Result<()> {
     let req = UpdateProjectRequest {
         name: args.name,
-        description: args.description,
+        description: read_text_input(
+            args.description.as_deref(),
+            args.description_file.as_deref(),
+        )?,
         lead: args.lead,
         status: args.status,
         target_date: args.target_date,
         start_date: args.start_date,
+        expected_updated_at: args.expected_updated_at,
     };
     let project = service.update_project(&args.project, &req).await?;
     if out.json {
@@ -264,6 +276,7 @@ async fn cmd_milestones(
             name,
             target_date,
             description,
+            description_file,
         } => (
             "Created",
             service
@@ -272,7 +285,10 @@ async fn cmd_milestones(
                     MilestoneInput {
                         name: Some(name),
                         target_date,
-                        description,
+                        description: read_text_input(
+                            description.as_deref(),
+                            description_file.as_deref(),
+                        )?,
                     },
                 )
                 .await?,
@@ -320,8 +336,10 @@ async fn cmd_updates(
         ProjectStatusAction::Edit {
             update_id,
             body,
+            body_file,
             health,
         } => {
+            let body = read_required_text_input(body.as_deref(), body_file.as_deref(), "body")?;
             let update = service
                 .edit_project_update(&update_id, &body, parse_health(health.as_deref())?)
                 .await?;

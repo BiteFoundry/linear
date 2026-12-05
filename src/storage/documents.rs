@@ -85,18 +85,35 @@ impl Storage {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Lists cached documents without their content, most recently updated first.
-    pub fn list_documents(&self, project_id: Option<&str>) -> Result<Vec<LinearDocument>> {
+    /// Lists cached documents without their content, most recently updated first, optionally
+    /// only those of one project and/or one issue.
+    pub fn list_documents(
+        &self,
+        project_id: Option<&str>,
+        issue_id: Option<&str>,
+    ) -> Result<Vec<LinearDocument>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(&format!(
             "SELECT {DOCUMENT_COLS}, NULL FROM documents
              WHERE archived = 0 AND (?1 IS NULL OR project_id = ?1)
+                 AND (?2 IS NULL OR issue_id = ?2)
              ORDER BY updated_at DESC, title ASC"
         ))?;
         let rows = stmt
-            .query_map([project_id], map_document_row)?
+            .query_map([project_id, issue_id], map_document_row)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows)
+    }
+
+    /// Counts the cached documents that are not archived.
+    pub fn count_documents(&self) -> Result<usize> {
+        let conn = self.pool.read_conn()?;
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM documents WHERE archived = 0",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(usize::try_from(count).unwrap_or(0))
     }
 
     /// Lists cached documents with their content, most recently updated first.

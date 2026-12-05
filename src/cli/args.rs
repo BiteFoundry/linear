@@ -169,9 +169,9 @@ pub enum Command {
     Doctor,
     /// Start the hardened local HTTP JSON API server (default 127.0.0.1:8794).
     Serve(ServeCmdArgs),
-    /// Start the stdio JSON-RPC 2.0 MCP server (59 tools).
+    /// Start the stdio JSON-RPC 2.0 MCP server (61 tools).
     Mcp {
-        /// Restrict MCP server to the 31 read-only tools (hides and blocks all 28 write tools).
+        /// Restrict MCP server to the 31 read-only tools (hides and blocks all 30 write tools).
         #[arg(long)]
         read_only: bool,
         /// Maximum character budget for MCP tool responses before UTF-8 safe truncation.
@@ -256,7 +256,11 @@ pub enum IssuesAction {
         /// Issue identifier (e.g. ENG-12) or UUID.
         id_or_key: String,
         /// Markdown comment body.
-        body: String,
+        #[arg(required_unless_present = "body_file")]
+        body: Option<String>,
+        /// Read the body from a file (`-` reads stdin).
+        #[arg(long, value_name = "PATH")]
+        body_file: Option<PathBuf>,
     },
     /// Archive an issue (requires `--confirm` safety flag).
     Archive {
@@ -408,6 +412,9 @@ pub struct IssueCreateArgs {
     /// Optional Markdown description.
     #[arg(long)]
     pub description: Option<String>,
+    /// Read the description from a file (`-` reads stdin).
+    #[arg(long, value_name = "PATH")]
+    pub description_file: Option<PathBuf>,
     /// Optional Linear priority (0..=4).
     #[arg(long)]
     pub priority: Option<i32>,
@@ -476,6 +483,13 @@ pub struct IssueUpdateArgs {
     pub title: Option<String>,
     #[arg(long)]
     pub description: Option<String>,
+    /// Read the description from a file (`-` reads stdin).
+    #[arg(long, value_name = "PATH")]
+    pub description_file: Option<PathBuf>,
+    /// Write only if the issue's `updatedAt` in Linear is still this value; otherwise fail
+    /// with a conflict.
+    #[arg(long, value_name = "TIMESTAMP")]
+    pub expected_updated_at: Option<String>,
     #[arg(long)]
     pub state: Option<String>,
     #[arg(long)]
@@ -557,6 +571,12 @@ pub struct ServeCmdArgs {
     /// Extra `Host` header name allowed besides loopback (repeatable).
     #[arg(long = "allowed-host")]
     pub allowed_host: Vec<String>,
+    /// Also list and run MCP write tools on `POST /mcp` (read-only tools only by default).
+    #[arg(long)]
+    pub mcp_allow_write: bool,
+    /// Maximum character budget for `POST /mcp` tool responses.
+    #[arg(long, default_value_t = DEFAULT_MAX_OUTPUT_CHARS)]
+    pub mcp_max_output_chars: usize,
 }
 
 /// Background daemon actions under `linear daemon`.

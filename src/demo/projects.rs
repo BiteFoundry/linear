@@ -177,5 +177,6 @@ fn project(seed: &ProjectSeed) -> LinearProject {
         health: Some(seed.health),
         start_date: Some(seed.start_date.into()),
         url: None,
+        updated_at: None,
     }
 }

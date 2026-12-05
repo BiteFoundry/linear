@@ -27,12 +27,27 @@ pub struct UpdateDocumentRequest {
     pub title: Option<String>,
     /// Markdown body, replacing the current one.
     pub content: Option<String>,
+    /// `updatedAt` the caller read; a different current value fails with `conflict`.
+    pub expected_updated_at: Option<String>,
 }
 
 impl LinearService {
     /// Lists cached documents without their content, most recently updated first,
     /// optionally only those of one project.
     pub async fn list_documents(&self, project: Option<&str>) -> Result<Vec<LinearDocument>> {
+        self.list_documents_for(project, None).await
+    }
+
+    pub async fn list_documents_by_issue(&self, issue: &str) -> Result<Vec<LinearDocument>> {
+        self.list_documents_for(None, Some(issue)).await
+    }
+
+    /// Lists cached documents, optionally only those of one project and/or one issue.
+    pub async fn list_documents_for(
+        &self,
+        project: Option<&str>,
+        issue: Option<&str>,
+    ) -> Result<Vec<LinearDocument>> {
         self.ensure_knowledge_ready().await?;
         let project_id = match project {
             Some(spec) => {
@@ -41,24 +56,12 @@ impl LinearService {
             }
             None => None,
         };
-        self.storage.list_documents(project_id.as_deref())
-    }
-
-    pub async fn list_documents_by_issue(&self, issue: &str) -> Result<Vec<LinearDocument>> {
-        self.list_documents_for(None, Some(issue)).await
-    }
-
-    pub async fn list_documents_for(
-        &self,
-        project: Option<&str>,
-        issue: Option<&str>,
-    ) -> Result<Vec<LinearDocument>> {
-        let mut documents = self.list_documents(project).await?;
-        if let Some(issue) = issue {
-            let id = self.get_issue(issue).await?.issue.id;
-            documents.retain(|doc| doc.issue_id.as_deref() == Some(id.as_str()));
-        }
-        Ok(documents)
+        let issue_id = match issue {
+            Some(spec) => Some(self.get_issue(spec).await?.issue.id),
+            None => None,
+        };
+        self.storage
+            .list_documents(project_id.as_deref(), issue_id.as_deref())
     }
 
     /// Returns a cached document with its content.
@@ -203,6 +206,10 @@ impl LinearService {
             return Err(CodedError::invalid_argument("document title must not be empty").into());
         }
         let mut document = self.get_document(spec).await?;
+        let expected = req.expected_updated_at.as_deref();
+        let stored = Some(document.updated_at.as_str());
+        self.check_updated_at(expected, "document", &document.id, stored)
+            .await?;
         match &self.backend {
             ServiceBackend::Demo { .. } => {
                 if let Some(title) = title {

@@ -199,6 +199,8 @@ pub(crate) struct WireProject {
     pub lead: Option<WireProjectLead>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub updated_at: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -234,6 +236,7 @@ impl From<WireProject> for LinearProject {
             health: p.health.as_deref().and_then(ProjectHealth::parse),
             start_date: p.start_date,
             url: p.url,
+            updated_at: p.updated_at,
         }
     }
 }

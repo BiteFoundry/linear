@@ -176,7 +176,11 @@ pub enum ProjectsAction {
         /// Project name or ID.
         project: String,
         /// Markdown body of the update.
-        body: String,
+        #[arg(required_unless_present = "body_file")]
+        body: Option<String>,
+        /// Read the body from a file (`-` reads stdin).
+        #[arg(long, value_name = "PATH")]
+        body_file: Option<PathBuf>,
         /// Health to report: on-track, at-risk, or off-track.
         #[arg(long)]
         health: Option<String>,
@@ -224,6 +228,9 @@ pub enum MilestonesAction {
         target_date: Option<String>,
         #[arg(long)]
         description: Option<String>,
+        /// Read the description from a file (`-` reads stdin).
+        #[arg(long, value_name = "PATH")]
+        description_file: Option<PathBuf>,
     },
     Update {
         milestone_id: String,
@@ -243,8 +250,11 @@ pub enum MilestonesAction {
 pub enum ProjectStatusAction {
     Edit {
         update_id: String,
-        #[arg(long)]
-        body: String,
+        #[arg(long, required_unless_present = "body_file")]
+        body: Option<String>,
+        /// Read the body from a file (`-` reads stdin).
+        #[arg(long, value_name = "PATH")]
+        body_file: Option<PathBuf>,
         #[arg(long)]
         health: Option<String>,
     },
@@ -265,6 +275,9 @@ pub struct ProjectCreateArgs {
     pub team: Vec<String>,
     #[arg(long)]
     pub description: Option<String>,
+    /// Read the description from a file (`-` reads stdin).
+    #[arg(long, value_name = "PATH")]
+    pub description_file: Option<PathBuf>,
     /// Lead's name, email, or user ID.
     #[arg(long)]
     pub lead: Option<String>,
@@ -287,6 +300,13 @@ pub struct ProjectUpdateArgs {
     pub name: Option<String>,
     #[arg(long)]
     pub description: Option<String>,
+    /// Read the description from a file (`-` reads stdin).
+    #[arg(long, value_name = "PATH")]
+    pub description_file: Option<PathBuf>,
+    /// Write only if the project's `updatedAt` in Linear is still this value; otherwise fail
+    /// with a conflict.
+    #[arg(long, value_name = "TIMESTAMP")]
+    pub expected_updated_at: Option<String>,
     /// Lead's name, email, or user ID; `none` removes the lead.
     #[arg(long)]
     pub lead: Option<String>,
@@ -365,6 +385,10 @@ pub enum DocumentsAction {
         title: Option<String>,
         #[command(flatten)]
         body: DocumentBodyArgs,
+        /// Write only if the document's `updatedAt` in Linear is still this value; otherwise
+        /// fail with a conflict.
+        #[arg(long, value_name = "TIMESTAMP")]
+        expected_updated_at: Option<String>,
     },
 }
 

@@ -7,7 +7,7 @@ use super::{
 };
 
 #[tokio::test]
-async fn read_only_lists_31_tools_and_rejects_all_28_writes() {
+async fn read_only_lists_31_tools_and_rejects_all_30_writes() {
     let cfg = server_config(McpRunOptions {
         read_only: true,
         ..Default::default()
@@ -26,7 +26,7 @@ async fn read_only_lists_31_tools_and_rejects_all_28_writes() {
     }
 
     let defs = catalog::tool_defs();
-    assert_eq!(defs.len(), 59);
+    assert_eq!(defs.len(), 61);
     for def in defs.iter().filter(|def| !def.is_read_only()) {
         assert!(tools.iter().all(|tool| tool["name"] != def.name));
         let message = err(&handler, &cfg, &def.name, json!({})).await;

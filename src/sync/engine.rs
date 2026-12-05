@@ -18,7 +18,7 @@ use tracing::{debug, warn};
 use crate::{
     config::AppConfig,
     linear::LinearClient,
-    models::{is_unauthenticated_error, RateLimitSnapshot, WorkspaceMetadata},
+    models::{is_unauthenticated_error, IssueDetail, RateLimitSnapshot, WorkspaceMetadata},
     storage::Storage,
 };
 
@@ -397,12 +397,7 @@ async fn run_issue_detail_step(
     match client.get_issue_detail(id_or_identifier).await {
         Ok(detail) => {
             breaker.record_success(&SyncLane::IssueDetail);
-            let _ = storage.store_issue_detail(&detail);
-            let _ = event_tx.send(SyncEvent::IssueDetailRefreshed {
-                issue_id: detail.issue.id,
-                identifier: detail.issue.identifier,
-                comments: detail.comments.len(),
-            });
+            let _ = event_tx.send(save_issue_detail(storage, detail));
         }
         Err(err) => {
             let mut tmp_backoff = ErrorBackoffState::new(5_000);
@@ -414,6 +409,23 @@ async fn run_issue_detail_step(
                 breaker,
                 event_tx,
             );
+        }
+    }
+}
+
+/// Caches a refreshed issue detail; `IssueDetailRefreshed` is only reported once it is saved.
+fn save_issue_detail(storage: &Storage, detail: IssueDetail) -> SyncEvent {
+    match storage.store_issue_detail(&detail) {
+        Ok(()) => SyncEvent::IssueDetailRefreshed {
+            issue_id: detail.issue.id,
+            identifier: detail.issue.identifier,
+            comments: detail.comments.len(),
+        },
+        Err(err) => {
+            warn!(error = %err, "Failed to save refreshed issue detail");
+            SyncEvent::SyncError {
+                message: format!("Failed to save {}: {err:#}", detail.issue.identifier),
+            }
         }
     }
 }
@@ -451,4 +463,30 @@ fn handle_sync_failure(
             "Retrying soon".to_string()
         },
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::demo::seed_demo_storage;
+
+    #[test]
+    fn issue_detail_is_reported_refreshed_only_once_it_is_saved() {
+        let storage = Storage::open_in_memory().unwrap();
+        seed_demo_storage(&storage).unwrap();
+        let detail = storage.get_issue_detail("ENG-1").unwrap().unwrap();
+        let saved = save_issue_detail(&storage, detail.clone());
+        assert!(
+            matches!(saved, SyncEvent::IssueDetailRefreshed { .. }),
+            "{saved:?}"
+        );
+
+        storage
+            .pool
+            .write_conn()
+            .execute_batch("DROP TABLE issue_comments")
+            .unwrap();
+        let failed = save_issue_detail(&storage, detail);
+        assert!(matches!(failed, SyncEvent::SyncError { .. }), "{failed:?}");
+    }
 }

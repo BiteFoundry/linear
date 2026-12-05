@@ -1,5 +1,6 @@
-//! Dispatchers for the 10 write MCP tools added in v0.2.0. `unlink_issues` and
-//! `archive_notification` remove something and only run with a literal `confirm: true`.
+//! Dispatchers for the 10 write MCP tools added in v0.2.0, plus `update_project` and
+//! `edit_comment`. `unlink_issues` and `archive_notification` remove something and only run with
+//! a literal `confirm: true`.
 
 use bitefoundry_mcp::{Args, McpError};
 use serde_json::{json, Value};
@@ -12,6 +13,7 @@ use crate::{
     models::{IssueRelationKind, ProjectHealth},
     service::{
         documents::DocumentTarget, LinearService, UpdateDocumentRequest, UpdateIssueRequest,
+        UpdateProjectRequest,
     },
 };
 
@@ -32,6 +34,8 @@ pub async fn dispatch_extra_write_tool(
         "post_project_update" => Some(tool_post_project_update(service, args).await),
         "create_document" => Some(tool_create_document(service, args).await),
         "update_document" => Some(tool_update_document(service, args).await),
+        "update_project" => Some(tool_update_project(service, args).await),
+        "edit_comment" => Some(tool_edit_comment(service, args).await),
         _ => None,
     }
 }
@@ -180,11 +184,12 @@ async fn tool_create_document(service: &LinearService, args: &Args<'_>) -> Resul
 }
 
 async fn tool_update_document(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
-    args.reject_unknown(&["document", "title", "content"])?;
+    args.reject_unknown(&["document", "title", "content", "expected_updated_at"])?;
     let spec = args.required_str("document")?;
     let req = UpdateDocumentRequest {
         title: args.optional_str("title")?,
         content: args.optional_text("content")?,
+        expected_updated_at: args.optional_str("expected_updated_at")?,
     };
     if req.title.is_none() && req.content.is_none() {
         return Err(McpError::invalid_params(
@@ -196,4 +201,43 @@ async fn tool_update_document(service: &LinearService, args: &Args<'_>) -> Resul
         .await
         .map_err(tool_err)?;
     Ok(json!({ "ok": true, "document": document }))
+}
+
+async fn tool_update_project(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
+    args.reject_unknown(&[
+        "project",
+        "name",
+        "description",
+        "lead",
+        "status",
+        "target_date",
+        "start_date",
+        "expected_updated_at",
+    ])?;
+    let spec = args.required_str("project")?;
+    let req = UpdateProjectRequest {
+        name: args.optional_str("name")?,
+        description: args.optional_text("description")?,
+        lead: args.optional_str("lead")?,
+        status: args.optional_str("status")?,
+        target_date: args.optional_str("target_date")?,
+        start_date: args.optional_str("start_date")?,
+        expected_updated_at: args.optional_str("expected_updated_at")?,
+    };
+    let project = service
+        .update_project(&spec, &req)
+        .await
+        .map_err(tool_err)?;
+    Ok(json!({ "ok": true, "project": project }))
+}
+
+async fn tool_edit_comment(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {
+    args.reject_unknown(&["comment", "body"])?;
+    let comment_id = args.required_str("comment")?;
+    let body = args.required_text("body")?;
+    let comment = service
+        .edit_comment(&comment_id, &body)
+        .await
+        .map_err(tool_err)?;
+    Ok(json!({ "ok": true, "comment": comment }))
 }

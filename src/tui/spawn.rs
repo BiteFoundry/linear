@@ -152,8 +152,8 @@ pub(super) fn spawn_document_request(
             DocumentRequest::Restore => svc.unarchive_document(&document_id).await,
             DocumentRequest::SetContent(content) => {
                 let req = UpdateDocumentRequest {
-                    title: None,
                     content: Some(content),
+                    ..Default::default()
                 };
                 svc.update_document(&document_id, &req).await
             }

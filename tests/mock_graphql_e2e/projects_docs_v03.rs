@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use linear_cli::{
     auth::LinearCredentials,
-    models::{MilestoneInput, ProjectHealth},
-    service::{CreateDocumentRequest, LinearService},
+    models::{CodedError, MilestoneInput, ProjectHealth},
+    service::{CreateDocumentRequest, LinearService, UpdateDocumentRequest, UpdateProjectRequest},
     storage::Storage,
 };
 use serde_json::{json, Value};
@@ -78,6 +78,15 @@ async fn server() -> MockGraphQlServer {
         ].into_iter().find(|(field, _)| query.contains(&format!("{field}("))) {
             assert_eq!(vars["id"], id);
             json!({(field):{"success":true}})
+        } else if query.contains("query RemoteUpdatedAt") {
+            let entity = if query.contains("project(") { "project" } else { "document" };
+            json!({(entity):{"updatedAt":"2026-12-01T00:00:00.000Z"}})
+        } else if query.contains("projectUpdate(") {
+            json!({"projectUpdate":{"success":true,"project":{
+                "id":"proj-1", "name":input["name"], "updatedAt":"2026-12-02T00:00:00.000Z"
+            }}})
+        } else if query.contains("documentUpdate(") {
+            json!({"documentUpdate":{"success":true,"document":document}})
         } else {
             empty_sync_data()
         };
@@ -248,4 +257,72 @@ async fn demo_restores_objects_in_the_same_workspace_and_preserves_content() {
             .unwrap(),
         before
     );
+}
+
+#[tokio::test]
+async fn expected_updated_at_is_compared_with_linear_before_writing() {
+    let server = server().await;
+    let client = client_with_credentials(
+        &server.endpoint,
+        LinearCredentials::personal_api_key("mock"),
+    );
+    let service = LinearService::live_with(client, Storage::open_in_memory().unwrap());
+    service.sync_now().await.unwrap();
+    let writes = || {
+        server
+            .recorded
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|req| {
+                let query = req.body["query"].as_str().unwrap_or_default();
+                query.contains("projectUpdate(") || query.contains("documentUpdate(")
+            })
+            .count()
+    };
+    let code = |err: anyhow::Error| err.downcast_ref::<CodedError>().unwrap().code();
+
+    let stale = UpdateProjectRequest {
+        name: Some("Renamed".into()),
+        expected_updated_at: Some("2026-11-30T00:00:00Z".into()),
+        ..Default::default()
+    };
+    let err = service.update_project("Roadmap", &stale).await.unwrap_err();
+    assert_eq!((code(err), writes()), ("conflict", 0));
+    // The same instant written with another offset matches.
+    let fresh = UpdateProjectRequest {
+        expected_updated_at: Some("2026-12-01T09:00:00+09:00".into()),
+        ..stale
+    };
+    let project = service.update_project("Roadmap", &fresh).await.unwrap();
+    assert_eq!(
+        project.updated_at.as_deref(),
+        Some("2026-12-02T00:00:00.000Z")
+    );
+    assert_eq!(writes(), 1);
+
+    // Documents are compared with Linear's value, not the cached copy's.
+    service
+        .create_document(&CreateDocumentRequest {
+            title: "Plan".into(),
+            project: "proj-1".into(),
+            content: Some("Plan body".into()),
+        })
+        .await
+        .unwrap();
+    let edit = |expected: &str| UpdateDocumentRequest {
+        content: Some("New body".into()),
+        expected_updated_at: Some(expected.into()),
+        ..Default::default()
+    };
+    let err = service
+        .update_document("doc-1", &edit("2026-11-30T00:00:00Z"))
+        .await
+        .unwrap_err();
+    assert_eq!((code(err), writes()), ("conflict", 1));
+    service
+        .update_document("doc-1", &edit("2026-12-01T00:00:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(writes(), 2);
 }

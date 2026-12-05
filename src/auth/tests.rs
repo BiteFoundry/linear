@@ -8,7 +8,10 @@ use super::{
     guard_interactive_login, oauth::build_authorize_url, CredentialSource, LinearAuthKind,
     LinearAuthManager, LinearCredentials,
 };
-use crate::models::{is_unauthenticated_error, CodedError};
+use crate::{
+    config::AppConfig,
+    models::{is_unauthenticated_error, CodedError},
+};
 
 #[test]
 fn personal_api_key_header_never_prepends_bearer() {
@@ -108,6 +111,31 @@ async fn credential_precedence_override_beats_token_file_beats_store() {
     assert_eq!(
         r3.credentials.authorization_header(),
         "lin_api_override_top"
+    );
+}
+
+#[tokio::test]
+async fn login_candidate_resolves_to_itself_with_its_own_header_format() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let token_file = dir.path().join("token.txt");
+    std::fs::write(&token_file, "oauth_from_file_123").expect("write token file");
+    let cfg = AppConfig {
+        token_file: Some(token_file),
+        ..AppConfig::default()
+    };
+
+    let candidate = LinearCredentials::oauth_bearer("oauth_candidate", None, None);
+    let resolved = LinearAuthManager::candidate(&cfg, candidate)
+        .resolve_credentials()
+        .await
+        .expect("candidate creds");
+    assert_eq!(
+        resolved.source,
+        CredentialSource::TokenStore { backend: None }
+    );
+    assert_eq!(
+        resolved.credentials.authorization_header(),
+        "Bearer oauth_candidate"
     );
 }
 

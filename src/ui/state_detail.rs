@@ -614,7 +614,7 @@ mod tests {
         assert_eq!(details.projects, projects);
 
         let documents: Vec<LinearDocument> = storage
-            .list_documents(None)
+            .list_documents(None, None)
             .unwrap()
             .iter()
             .map(|d| storage.get_document(&d.id).unwrap().unwrap())

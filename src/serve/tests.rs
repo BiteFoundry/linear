@@ -182,6 +182,7 @@ async fn dns_rebinding_host_and_csrf_cross_site_requests_are_rejected() {
             allowed_hosts: vec!["linear.internal".into()],
             allow_origins: vec!["https://app.example.com".into()],
             enforce_host: true,
+            ..ServePolicy::default()
         },
     )
     .await;
@@ -344,4 +345,120 @@ async fn demo_api_metadata_and_full_issues_crud_round_trip() {
     assert_eq!(sync_resp.status(), StatusCode::OK);
     let sync_body: Value = sync_resp.json().await.unwrap();
     assert_eq!(sync_body["sync"]["demo"], json!(true));
+}
+
+async fn post_mcp(srv: &TestServer, token: Option<&str>, body: Value) -> (StatusCode, Value) {
+    let mut req = srv.client.post(format!("{}/mcp", srv.base_url)).json(&body);
+    if let Some(token) = token {
+        req = req.bearer_auth(token);
+    }
+    let resp = req.send().await.unwrap();
+    let status = resp.status();
+    (status, resp.json().await.unwrap_or(Value::Null))
+}
+
+fn tool_call(name: &str, arguments: Value) -> Value {
+    json!({
+        "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+        "params": { "name": name, "arguments": arguments }
+    })
+}
+
+#[tokio::test]
+async fn mcp_endpoint_serves_read_only_tools_until_writes_are_allowed() {
+    let token = Some("mcp-token");
+    let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+    let names = |reply: &Value| -> Vec<String> {
+        reply["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| tool["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let rename = json!({ "project": "Offline SQLite Sync", "name": "Renamed" });
+
+    let srv = spawn_demo_server(token, ServePolicy::default()).await;
+    let (status, _) = post_mcp(&srv, None, list.clone()).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let init = json!({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": { "name": "test", "version": "0" }
+        }
+    });
+    let (status, init) = post_mcp(&srv, token, init).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        init["result"]["serverInfo"]["name"],
+        json!("@bitefoundry/linear")
+    );
+    let (_, tools) = post_mcp(&srv, token, list.clone()).await;
+    assert_eq!(names(&tools).len(), 31);
+    let (_, teams) = post_mcp(&srv, token, tool_call("list_teams", json!({}))).await;
+    assert_eq!(teams["result"]["isError"], json!(false));
+    let (_, blocked) = post_mcp(&srv, token, tool_call("update_project", rename.clone())).await;
+    assert_eq!(blocked["result"]["isError"], json!(true));
+
+    let policy = ServePolicy {
+        mcp_allow_write: true,
+        ..ServePolicy::default()
+    };
+    let srv = spawn_demo_server(token, policy).await;
+    let (_, tools) = post_mcp(&srv, token, list).await;
+    let names = names(&tools);
+    assert_eq!(names.len(), 61);
+    assert!(names.iter().any(|n| n == "edit_comment"), "{names:?}");
+    let (_, renamed) = post_mcp(&srv, token, tool_call("update_project", rename)).await;
+    assert_eq!(
+        renamed["result"]["structuredContent"]["project"]["name"],
+        json!("Renamed")
+    );
+    let comment = json!({ "issue": "ENG-1", "body": "First" });
+    let (_, added) = post_mcp(&srv, token, tool_call("add_comment", comment)).await;
+    let id = added["result"]["structuredContent"]["comment"]["id"].clone();
+    let edit = json!({ "comment": id, "body": "Second" });
+    let (_, edited) = post_mcp(&srv, token, tool_call("edit_comment", edit)).await;
+    assert_eq!(
+        edited["result"]["structuredContent"]["comment"]["body"],
+        json!("Second")
+    );
+    let stale = json!({ "issue": "ENG-1", "title": "Stale", "expected_updated_at": "2000-01-01T00:00:00Z" });
+    let (_, conflict) = post_mcp(&srv, token, tool_call("update_issue", stale)).await;
+    assert_eq!(
+        conflict["result"]["structuredContent"]["error"]["code"],
+        json!("conflict")
+    );
+}
+
+#[tokio::test]
+async fn stale_expected_updated_at_is_a_409_conflict_and_writes_nothing() {
+    let srv = spawn_demo_server(Some("tok"), ServePolicy::default()).await;
+    let url = format!("{}/api/v1/issues/ENG-1", srv.base_url);
+    let read = || async {
+        let resp = srv
+            .client
+            .get(&url)
+            .bearer_auth("tok")
+            .send()
+            .await
+            .unwrap();
+        resp.json::<Value>().await.unwrap()["issue"].clone()
+    };
+    let patch = |expected: Value| {
+        let body = json!({ "title": "Renamed", "expected_updated_at": expected });
+        srv.client.patch(&url).bearer_auth("tok").json(&body).send()
+    };
+
+    let before = read().await;
+    let stale = patch(json!("2000-01-01T00:00:00Z")).await.unwrap();
+    assert_eq!(stale.status(), StatusCode::CONFLICT);
+    let body: Value = stale.json().await.unwrap();
+    assert_eq!(body["error"]["code"], json!("conflict"));
+    assert_eq!(read().await, before);
+
+    let fresh = patch(before["updated_at"].clone()).await.unwrap();
+    assert_eq!(fresh.status(), StatusCode::OK);
+    assert_eq!(read().await["title"], json!("Renamed"));
 }

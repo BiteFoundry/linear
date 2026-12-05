@@ -117,6 +117,52 @@ async fn cli_login_reports_when_credentials_are_saved_to_the_fallback_file() {
 }
 
 #[tokio::test]
+async fn cli_login_checks_only_the_new_key_and_keeps_saved_credentials_when_it_fails() {
+    let server = MockGraphQlServer::start(Arc::new(|_| MockResponse {
+        status: 401,
+        headers: vec![],
+        body: json!({ "error": "Unauthorized" }),
+    }))
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let saved = linear_cli::config::credentials_path_in(dir.path());
+    let existing = LinearCredentials::personal_api_key("lin_api_saved");
+    std::fs::write(&saved, serde_json::to_vec(&existing).unwrap()).unwrap();
+    let before = std::fs::read(&saved).unwrap();
+    let token_file = dir.path().join("token.txt");
+    std::fs::write(&token_file, "oauth_from_file").unwrap();
+
+    let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_linear"))
+        .env("LINEAR_DISABLE_KEYRING", "1")
+        .env("LINEAR_API_URL", &server.endpoint)
+        .env("LINEAR_API_KEY", "lin_api_from_env")
+        .env("LINEAR_TOKEN_FILE", &token_file)
+        .arg("--config-dir")
+        .arg(dir.path())
+        .args(["login", "--api-key", "lin_api_candidate", "--json"])
+        .output()
+        .await
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert_eq!(std::fs::read(&saved).unwrap(), before);
+    let headers: Vec<_> = server
+        .recorded
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|req| req.auth_header.clone())
+        .collect();
+    assert!(!headers.is_empty());
+    assert!(
+        headers
+            .iter()
+            .all(|h| h.as_deref() == Some("lin_api_candidate")),
+        "{headers:?}"
+    );
+}
+
+#[tokio::test]
 async fn http_401_and_429_map_to_canonical_errors_and_trigger_backoff() {
     let server = MockGraphQlServer::start(Arc::new(|req| {
         let auth = req.auth_header.as_deref().unwrap_or("");

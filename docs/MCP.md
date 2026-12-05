@@ -24,7 +24,7 @@
 
 ### Read-Only Mode (`--read-only`)
 
-Pass `--read-only` to expose the **31 read-only tools** in `tools/list` and reject any `tools/call` targeting the **28 write tools**.
+Pass `--read-only` to expose the **31 read-only tools** in `tools/list` and reject any `tools/call` targeting the **30 write tools**.
 
 ```sh
 linear mcp --read-only
@@ -35,16 +35,16 @@ linear mcp --read-only
 - **Bounded Stdio Framing**: Enforces an 8 MiB (`MAX_RPC_LINE_BYTES`) line cap; oversized frames receive JSON-RPC `INVALID_REQUEST` (`-32600`) and the server recovers cleanly on the next line.
 - **Lazy Backend Initialization**: `initialize`, `ping`, `tools/list`, notifications, `--read-only` rejections, and missing `confirm: true` rejections never initialize SQLite, OS keyring, or HTTP clients.
 - **Destructive Confirmation Gate** requires the JSON boolean `"confirm": true` for `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, and `delete_milestone`. All six tools declare `destructiveHint: true`.
-- **Strict Schemas** require object arguments and reject unknown top-level keys. All 59 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
+- **Strict Schemas** require object arguments and reject unknown top-level keys. All 61 tools expose the behavioral annotations `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
 - **Output Budgeting**: When a list response exceeds `--max-output-chars` (default `32000`), the server trims array items when possible and uses the same valid JSON in `content[0].text` and `structuredContent`. The `truncated` field reports omitted items. If a response cannot be trimmed this way, the server truncates the text with an omission marker and drops `structuredContent`.
 
 ---
 
-## Available Tools (59)
+## Available Tools (61)
 
 | Total | Read-only | Write | Destructive (included in write) |
 | ---: | ---: | ---: | ---: |
-| 59 | 31 | 28 | 6 |
+| 61 | 31 | 30 | 6 |
 
 ### Tool Reference
 
@@ -109,6 +109,10 @@ linear mcp --read-only
 | 57 | `get_release` | Read-only | — | Fetch a `release` by `id_or_slug`, with linked issues. |
 | 58 | `list_release_notes` | Read-only | — | List release `notes`, optionally filtered by `pipeline` and `release` IDs (`include_archived`, default false). |
 | 59 | `create_issues` | Write | — | Create 1–50 issues in a single transaction. Supply `issues` as an ordered array of `IssueCreateInput` objects with `teamId` and a `title` or a template that supplies one. To link issues created in the same batch, place the parent first and reference its supplied `id` in the child's `parentId`. [Linear GraphQL schema](https://studio.apollographql.com/public/Linear-API/variant/current/schema/reference/inputs/IssueCreateInput) |
+| 60 | `update_project` | Write | — | Change a `project`'s `name`, `description`, `lead`, `status`, `target_date`, or `start_date` (`"none"` removes the lead or clears a date). |
+| 61 | `edit_comment` | Write | — | Replace the Markdown `body` of an issue `comment` (ID from `get_issue`). |
+
+`update_issue`, `update_document`, and `update_project` accept `expected_updated_at`, the `updated_at` value from an earlier read. The server first reads the record's current `updatedAt` from Linear; if it differs, the call fails with a `conflict` error and writes nothing. Linear mutations take no such precondition, so a change that lands between that read and the write goes unnoticed.
 
 ---
 
@@ -126,13 +130,22 @@ linear serve --host 127.0.0.1 --port 8794
 - **Non-Loopback Protection**: Binding to a non-loopback IP (e.g. `0.0.0.0`) **always** requires an explicit `--token` (or `LINEAR_SERVE_TOKEN`); `--allow-keyless` is rejected on non-loopback binds.
 - **DNS-Rebinding Protection**: Rejects non-loopback `Host` headers with `403 Forbidden` unless explicitly permitted via `--allowed-host`.
 - **CSRF Protection**: Rejects browser requests carrying `Sec-Fetch-Site: cross-site` or unlisted `Origin` headers with `403 Forbidden` unless allowed via `--allow-origin`.
-- **Constant-Time Auth**: All `/api/v1/*` routes enforce constant-time `Authorization: Bearer <token>` validation; `GET /health` is exempt for liveness checks.
+- **Constant-Time Auth**: All `/api/v1/*` routes and `/mcp` enforce constant-time `Authorization: Bearer <token>` validation; `GET /health` is exempt for liveness checks.
+
+### MCP over HTTP (`POST /mcp`)
+
+`linear serve` also answers Streamable HTTP MCP clients at `POST /mcp`, behind the same Bearer token, `Host`, and `Origin` checks. `tools/list` shows the 31 read-only tools and write calls are rejected unless the server starts with `--mcp-allow-write`. `--mcp-max-output-chars` caps each tool response (default `32000`).
+
+```sh
+linear serve --mcp-allow-write
+```
 
 ### Endpoints
 
 | Method | Path | Auth | Description |
 | :--- | :--- | :---: | :--- |
 | `GET` | `/health` | No | Liveness probe returning service name, version, and demo flag. |
+| `POST` | `/mcp` | Bearer | Streamable HTTP MCP endpoint (read-only tools unless `--mcp-allow-write`). |
 | `GET` | `/api/v1/whoami` | Bearer | Current viewer & organization context. |
 | `GET` | `/api/v1/teams` | Bearer | List workspace teams. |
 | `GET` | `/api/v1/states` | Bearer | List workflow states (`?team=ENG`). |
@@ -172,3 +185,5 @@ linear serve --host 127.0.0.1 --port 8794
 | `GET` | `/api/v1/views` | Bearer | List saved views. |
 | `GET` | `/api/v1/views/{id}/issues` | Bearer | List the issues a saved view selects (`?refresh=true`). |
 | `POST` | `/api/v1/sync` | Bearer | Trigger metadata bootstrap + incremental delta sync. |
+
+The `PATCH` routes for issues, projects, and documents accept `expected_updated_at`. When the record's current `updatedAt` in Linear differs, they answer `409` with error code `conflict` and write nothing.

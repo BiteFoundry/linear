@@ -110,9 +110,9 @@ async fn transition_error_preserves_code_and_lists_valid_states() {
 #[test]
 fn curated_catalog_counts_and_create_annotations() {
     let defs = catalog::tool_defs();
-    assert_eq!(defs.len(), 59);
+    assert_eq!(defs.len(), 61);
     assert_eq!(defs.iter().filter(|tool| tool.is_read_only()).count(), 31);
-    assert_eq!(defs.iter().filter(|tool| !tool.is_read_only()).count(), 28);
+    assert_eq!(defs.iter().filter(|tool| !tool.is_read_only()).count(), 30);
     assert_eq!(defs.iter().filter(|tool| tool.requires_confirm).count(), 6);
 
     let tools = tool_catalog();

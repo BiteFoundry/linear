@@ -2,6 +2,7 @@
 //! [`super::issue_extras`].
 
 use anyhow::Result;
+use bitefoundry_runtime::cli::{read_required_text_input, read_text_input};
 use serde_json::json;
 
 use super::{
@@ -202,7 +203,7 @@ pub async fn handle_issues(
         }
         IssuesAction::Create(args) => cmd_create(service, args, out).await,
         IssuesAction::BatchCreate { from_json } => {
-            let input = super::knowledge::read_text_file(&from_json)?;
+            let input = read_required_text_input(None, Some(&from_json), "--from-json")?;
             let issues: Vec<serde_json::Value> = serde_json::from_str(&input).map_err(|err| {
                 CodedError::invalid_argument(format!("Expected a JSON issue array: {err}"))
             })?;
@@ -227,7 +228,12 @@ pub async fn handle_issues(
             }
         }
         IssuesAction::Move(args) => cmd_move(service, args, out).await,
-        IssuesAction::Comment { id_or_key, body } => {
+        IssuesAction::Comment {
+            id_or_key,
+            body,
+            body_file,
+        } => {
+            let body = read_required_text_input(body.as_deref(), body_file.as_deref(), "body")?;
             cmd_comment(service, &id_or_key, &body, out).await
         }
         IssuesAction::Archive { id_or_key, confirm } => {
@@ -299,7 +305,11 @@ async fn cmd_create(
         template_id: template.map(|t| t.id),
         team,
         title: args.title.or(defaults.title).unwrap_or_default(),
-        description: args.description.or(defaults.description),
+        description: read_text_input(
+            args.description.as_deref(),
+            args.description_file.as_deref(),
+        )?
+        .or(defaults.description),
         priority: args.priority.or(defaults.priority),
         state: args.state,
         assignee: args.assignee,
@@ -336,7 +346,10 @@ async fn cmd_update(
     .await?;
     let req = UpdateIssueRequest {
         title: args.title,
-        description: args.description,
+        description: read_text_input(
+            args.description.as_deref(),
+            args.description_file.as_deref(),
+        )?,
         state: args.state,
         priority: args.priority,
         assignee: args.assignee,
@@ -349,6 +362,7 @@ async fn cmd_update(
         due_date: args.due,
         team: args.team,
         milestone: args.milestone,
+        expected_updated_at: args.expected_updated_at,
         ..Default::default()
     };
     let updated = service.update_issue(&args.id_or_key, &req).await?;

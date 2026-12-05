@@ -28,6 +28,7 @@ pub(super) fn map_project_row(row: &Row<'_>) -> rusqlite::Result<LinearProject> 
         start_date: row.get(9)?,
         url: row.get(10)?,
         archived: row.get(11)?,
+        updated_at: None,
     })
 }
 

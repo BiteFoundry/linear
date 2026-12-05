@@ -24,7 +24,7 @@ use crate::{
     config::{self, AppConfig},
     daemon,
     linear::LinearClient,
-    models::CodedError,
+    models::{is_unauthenticated_error, CodedError},
     service::LinearService,
     updater,
 };
@@ -87,14 +87,8 @@ pub async fn handle_login(
         LinearCredentials::personal_api_key(trimmed)
     };
 
-    let verify_auth = auth.clone().with_api_key_override(match creds.kind {
-        crate::auth::LinearAuthKind::PersonalApiKey => Some(creds.token.clone()),
-        crate::auth::LinearAuthKind::OAuthBearer => None,
-    });
-    if creds.kind == crate::auth::LinearAuthKind::OAuthBearer {
-        auth.save_credentials(&creds)?;
-    }
-    let client = LinearClient::new(cfg, verify_auth)?;
+    // Verify the new credentials on their own, then save them once.
+    let client = LinearClient::new(cfg, LinearAuthManager::candidate(cfg, creds.clone()))?;
     let viewer_ctx = client.viewer_and_org().await?;
 
     creds.viewer_id = Some(viewer_ctx.viewer.id.clone());
@@ -220,12 +214,25 @@ pub async fn handle_doctor(
     out: OutputOptions,
 ) -> Result<()> {
     let auth = LinearAuthManager::new_in_dir(cfg, config_dir);
-    let cred = auth.current_credentials().await;
+    let mut warnings = Vec::new();
+    let cred = match auth.resolve_credentials().await {
+        Ok(cred) => Some(cred),
+        Err(err) => {
+            if !is_unauthenticated_error(&err) {
+                warnings.push(format!("credentials could not be read: {err:#}"));
+            }
+            None
+        }
+    };
     let tls = cfg.tls_extra_ca_config();
     let ca_reports = load_extra_cas_with(&tls.sources(), |name| tls.lookup(name))?.reports;
-    let daemon_status = daemon::query_daemon_status_at(&daemon::paths_in(config_dir))
-        .await
-        .ok();
+    let daemon_status = match daemon::query_daemon_status_at(&daemon::paths_in(config_dir)).await {
+        Ok(status) => Some(status),
+        Err(err) => {
+            warnings.push(format!("daemon status could not be read: {err:#}"));
+            None
+        }
+    };
     let credentials_path = config::credentials_path_in(config_dir);
     let default_cache = config::db_path_in(data_dir, None);
     let cache_path = if default_cache.is_file() {
@@ -270,6 +277,9 @@ pub async fn handle_doctor(
     });
     if auth_source == Some("CredentialsFile") {
         payload["credentials_path"] = json!(credentials_path);
+    }
+    if !warnings.is_empty() {
+        payload["warnings"] = json!(warnings);
     }
 
     if out.json {
@@ -340,6 +350,9 @@ pub async fn handle_doctor(
                 "stopped"
             }
         );
+        for warning in &warnings {
+            println!("  warning      : {warning}");
+        }
     }
     Ok(())
 }

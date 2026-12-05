@@ -40,6 +40,9 @@ pub struct UpdateDocumentBody {
     pub title: Option<String>,
     #[serde(default)]
     pub content: Option<String>,
+    /// `updatedAt` from an earlier read; a different current value fails with `409 conflict`.
+    #[serde(default)]
+    pub expected_updated_at: Option<String>,
 }
 
 /// `GET /api/v1/documents` — lists documents without content, or searches them with `?q=`.
@@ -122,6 +125,7 @@ pub async fn patch_document_handler(
     let req = UpdateDocumentRequest {
         title: body.title,
         content: body.content,
+        expected_updated_at: body.expected_updated_at,
     };
     let document = state
         .service

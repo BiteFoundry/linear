@@ -29,6 +29,7 @@ use std::{
 };
 
 use anyhow::Result;
+use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 
 pub use self::{
@@ -41,7 +42,7 @@ use crate::{
     config::{self, AppConfig},
     demo,
     linear::LinearClient,
-    models::{RateLimitSnapshot, ViewerContext},
+    models::{CodedError, RateLimitSnapshot, ViewerContext},
     storage::Storage,
     sync::{self, ISSUES_UPDATED_AT_CURSOR_KEY},
 };
@@ -112,6 +113,8 @@ pub struct UpdateIssueRequest {
     pub team: Option<String>,
     pub clear_estimate: bool,
     pub snoozed_until_at: Option<String>,
+    /// `updatedAt` the caller read; a different current value fails with `conflict`.
+    pub expected_updated_at: Option<String>,
 }
 
 impl UpdateIssueRequest {
@@ -249,11 +252,42 @@ impl LinearService {
 
     pub(super) async fn ensure_metadata_ready(&self) -> Result<()> {
         if let ServiceBackend::Live { client } = &self.backend {
-            if self.storage.list_teams()?.is_empty() {
+            if !self.storage.has_teams()? {
                 sync::bootstrap_workspace(client, &self.storage).await?;
             }
         }
         Ok(())
+    }
+
+    /// Fails with `conflict` before anything is written when `expected`, an `updatedAt` the
+    /// caller read, is not the record's current one. Linear mutations take no such precondition,
+    /// so this reads the value from Linear first and a write landing in between goes unnoticed;
+    /// the demo workspace compares its `stored` value.
+    pub(super) async fn check_updated_at(
+        &self,
+        expected: Option<&str>,
+        entity: &'static str,
+        id: &str,
+        stored: Option<&str>,
+    ) -> Result<()> {
+        let Some(expected) = expected else {
+            return Ok(());
+        };
+        let current = match &self.backend {
+            ServiceBackend::Live { client } => Some(client.updated_at(entity, id).await?),
+            ServiceBackend::Demo { .. } => stored.map(str::to_string),
+        };
+        if current
+            .as_deref()
+            .is_some_and(|now| same_instant(now, expected))
+        {
+            return Ok(());
+        }
+        let current = current.as_deref().unwrap_or("unknown");
+        Err(CodedError::conflict(format!(
+            "{entity} {id} changed since it was read: updatedAt is {current}, expected {expected}"
+        ))
+        .into())
     }
 
     /// Syncs documents, initiatives, and custom views once if they never were.
@@ -323,7 +357,7 @@ impl LinearService {
                     pages_fetched: 0,
                     issues_upserted: s.issues,
                     notifications: self.storage.list_notifications("", true)?.len(),
-                    documents: self.storage.list_documents(None)?.len(),
+                    documents: self.storage.count_documents()?,
                     initiatives: self.storage.list_initiatives()?.len(),
                     custom_views: self.storage.list_custom_views()?.len(),
                     previous_cursor: cursor.clone(),
@@ -356,5 +390,16 @@ impl LinearService {
                 })
             }
         }
+    }
+}
+
+/// Whether two RFC 3339 timestamps name the same instant, so `Z` and `+00:00` agree.
+fn same_instant(a: &str, b: &str) -> bool {
+    match (
+        DateTime::parse_from_rfc3339(a),
+        DateTime::parse_from_rfc3339(b),
+    ) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
     }
 }

@@ -248,7 +248,34 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             object(&["document"], json!({
                 "document": { "type": "string", "description": "Document title, slug ID, or ID." },
                 "title": { "type": "string", "description": "New title." },
-                "content": { "type": "string", "description": "New Markdown content, replacing the current one." }
+                "content": { "type": "string", "description": "New Markdown content, replacing the current one." },
+                "expected_updated_at": { "type": "string", "description": "updatedAt from an earlier read; if the document changed since, the call fails with a conflict and writes nothing." }
+            })),
+        ),
+        write(
+            "update_project",
+            "Update Project",
+            true,
+            "Change a project's name, description, lead, status, or dates; \"none\" removes the lead or clears a date.",
+            object(&["project"], json!({
+                "project": { "type": "string", "description": "Project name or ID." },
+                "name": { "type": "string", "description": "New name." },
+                "description": { "type": "string", "description": "New Markdown description." },
+                "lead": { "type": "string", "description": "Lead's name, email, or user ID, or \"none\"." },
+                "status": { "type": "string", "description": "Status name, ID, or category (e.g. started, completed)." },
+                "target_date": { "type": "string", "description": "Target date as YYYY-MM-DD, or \"none\"." },
+                "start_date": { "type": "string", "description": "Start date as YYYY-MM-DD, or \"none\"." },
+                "expected_updated_at": { "type": "string", "description": "updatedAt from an earlier read; if the project changed since, the call fails with a conflict and writes nothing." }
+            })),
+        ),
+        write(
+            "edit_comment",
+            "Edit Comment",
+            true,
+            "Replace the Markdown body of an issue comment.",
+            object(&["comment", "body"], json!({
+                "comment": { "type": "string", "description": "Comment ID from get_issue." },
+                "body": { "type": "string", "description": "New non-empty Markdown body." }
             })),
         ),
     ]

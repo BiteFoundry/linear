@@ -1,6 +1,6 @@
 # linear (`@bitefoundry/linear`)
 
-Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **59 typed MCP tools**.
+Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **61 typed MCP tools**.
 
 ## Highlights
 
@@ -10,7 +10,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 - **10-Second Sign-In (In-TUI, CLI & CI)**: Press Enter on the TUI sign-in screen to approve access in your browser (OAuth 2.0 PKCE, no app registration needed), paste a Linear Personal API key (`lin_api_...`) instead, or supply an environment/external token broker.
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
-- **59 MCP tools** include 31 available in `--read-only` mode. Six of the 28 write tools require literal `confirm: true`. `bitefoundry-mcp` provides 8 MiB bounded stdio framing and lazy initialization.
+- **61 MCP tools** include 31 available in `--read-only` mode. Six of the 30 write tools require literal `confirm: true`. `bitefoundry-mcp` provides 8 MiB bounded stdio framing and lazy initialization.
 - **Hardened Local HTTP API (`127.0.0.1:8794`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
 - **Script-Ready CLI Contract**: `--json` / `-j` always emits structured `JsonErrorEnvelope` payloads on `stdout` with exit code `1` (canonical `"not_authenticated"` code, zero interactive prompts in non-TTY mode).
 
@@ -142,6 +142,7 @@ linear projects post-update "Offline SQLite Sync" "Search is in review." --healt
 linear documents search "delta sync"
 linear documents get sync-design -p > sync-design.md
 linear documents update sync-design --content-file sync-design.md
+git log -1 --format=%B | linear issues comment ENG-12 --body-file -
 linear initiatives get "Offline-first terminal"
 linear views issues "My issues" --json
 linear views create --name "Urgent bugs" --priority 1 --label bug
@@ -150,10 +151,10 @@ linear favorites add --issue ENG-12
 
 ### MCP Server
 
-`linear mcp` exposes 59 tools over bounded stdio JSON-RPC 2.0.
+`linear mcp` exposes 61 tools over bounded stdio JSON-RPC 2.0.
 
 - **31 read-only tools** include `whoami`, `list_teams`, `list_workflow_states`, `list_cycles`, `list_projects`, `list_labels`, `list_issues`, `list_my_issues`, `list_triage`, `get_issue`, `search_issues`, `get_rate_limit_status`, `list_inbox`, `get_project`, `list_documents`, `get_document`, `search_documents`, `list_initiatives`, `list_custom_views`, `get_view_issues`, `search_remote`, `get_branch_issue`, `find_issues_by_url`, `semantic_search`, `suggest_issue_filter`, `list_agent_sessions`, `get_agent_session`, `list_release_pipelines`, `list_releases`, `get_release`, and `list_release_notes`.
-- **22 non-destructive write tools** include `create_issue`, `create_issues`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `update_issues`, `unarchive_issue`, `link_issues`, `attach_link`, `mark_notification_read`, `post_project_update`, `create_document`, `update_document`, `subscribe_issue`, `add_issue_label`, `remove_issue_label`, `mark_all_notifications_read`, `create_milestone`, and `update_milestone`.
+- **24 non-destructive write tools** include `create_issue`, `create_issues`, `update_issue`, `transition_issue`, `assign_issue`, `move_issue_to_cycle`, `move_issue_to_project`, `add_comment`, `update_issues`, `unarchive_issue`, `link_issues`, `attach_link`, `mark_notification_read`, `post_project_update`, `create_document`, `update_document`, `subscribe_issue`, `add_issue_label`, `remove_issue_label`, `mark_all_notifications_read`, `create_milestone`, `update_milestone`, `update_project`, and `edit_comment`.
 - **Six destructive tools** require literal `confirm: true` to run `archive_issue`, `unlink_issues`, `archive_notification`, `delete_issue`, `archive_all_notifications`, or `delete_milestone`.
 
 Add this configuration to a stdio MCP client such as Claude Desktop or Cursor.
@@ -182,7 +183,12 @@ linear serve
 
 # Bind with an explicit Bearer token
 linear serve --port 8794 --token "$LINEAR_SERVE_TOKEN"
+
+# Also run MCP write tools at POST /mcp (read-only tools by default)
+linear serve --mcp-allow-write
 ```
+
+The same server answers Streamable HTTP MCP clients at `POST /mcp` with the session's Bearer token.
 
 See the HTTP endpoint reference and architecture guide. [HTTP endpoints](https://github.com/BiteFoundry/linear/blob/master/docs/MCP.md#endpoints) · [Architecture](https://github.com/BiteFoundry/linear/blob/master/docs/design.md)
 
