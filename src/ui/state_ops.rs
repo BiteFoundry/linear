@@ -76,17 +76,27 @@ impl TuiState {
     /// unread notifications.
     #[must_use]
     pub fn count_for_nav(&self, nav: &NavItem) -> usize {
-        match nav {
-            NavItem::Inbox => return self.unread_notification_count(),
-            NavItem::Catalog(Catalog::Projects) => return self.projects.len(),
-            NavItem::Catalog(Catalog::Documents) => return self.documents.len(),
-            NavItem::Catalog(Catalog::Initiatives) => return self.initiatives.len(),
-            _ => {}
-        }
-        self.issues
+        self.nav_counts(&[nav])[0]
+    }
+
+    /// [`Self::count_for_nav`] of each of `navs`, from one pass over the issues.
+    pub(crate) fn nav_counts(&self, navs: &[&NavItem]) -> Vec<usize> {
+        let mut counts: Vec<usize> = navs
             .iter()
-            .filter(|i| !i.archived && self.matches_nav(i, nav))
-            .count()
+            .map(|nav| match nav {
+                NavItem::Inbox => self.unread_notification_count(),
+                NavItem::Catalog(Catalog::Projects) => self.projects.len(),
+                NavItem::Catalog(Catalog::Documents) => self.documents.len(),
+                NavItem::Catalog(Catalog::Initiatives) => self.initiatives.len(),
+                _ => 0,
+            })
+            .collect();
+        for issue in self.issues.iter().filter(|i| !i.archived) {
+            for (count, nav) in counts.iter_mut().zip(navs) {
+                *count += usize::from(self.matches_nav(issue, nav));
+            }
+        }
+        counts
     }
 
     #[must_use]
@@ -123,7 +133,7 @@ impl TuiState {
                         .snoozed_until_at
                         .as_deref()
                         .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
-                        .is_none_or(|at| at <= chrono::Utc::now())
+                        .is_none_or(|at| at <= self.frame_utc)
                     && self
                         .teams
                         .iter()
@@ -267,11 +277,7 @@ impl TuiState {
             }
             ViewMode::Board => {
                 let cols = self.board_columns();
-                let col = cols.get(self.board_col)?;
-                col.issues
-                    .get(self.board_row.min(col.issues.len().saturating_sub(1)))
-                    .cloned()
-                    .or_else(|| cols.into_iter().flat_map(|c| c.issues).next())
+                board_pick(&cols, self.board_col, self.board_row).cloned()
             }
         }
     }
@@ -279,32 +285,38 @@ impl TuiState {
     /// Builds full [`IssueDetail`] for the selected issue from what is held in memory.
     #[must_use]
     pub fn selected_issue_detail(&self) -> Option<IssueDetail> {
-        let issue = self.selected_issue()?;
+        self.selected_issue().map(|issue| self.issue_detail(issue))
+    }
+
+    /// Builds full [`IssueDetail`] for `issue` from what is held in memory.
+    pub(crate) fn issue_detail(&self, issue: LinearIssue) -> IssueDetail {
         let comments = self
             .comments_by_issue
             .get(&issue.id)
             .cloned()
             .unwrap_or_default();
-        let mut sub_issues: Vec<_> = self
-            .issues
-            .iter()
-            .filter(|i| !i.archived && i.parent_id.as_deref() == Some(issue.id.as_str()))
-            .cloned()
-            .collect();
+        let mut sub_issues: Vec<_> = self.child_issues(&issue.id).cloned().collect();
         sub_issues.sort_by(crate::models::issue_order::compare_child_ranks);
         let extras = self
             .extras_by_issue
             .get(&issue.id)
             .cloned()
             .unwrap_or_default();
-        Some(IssueDetail {
+        IssueDetail {
             issue,
             comments,
             sub_issues,
             relations: extras.relations,
             attachments: extras.attachments,
             reactions: extras.reactions,
-        })
+        }
+    }
+
+    /// The non-archived sub-issues of issue `id`, unordered.
+    pub(crate) fn child_issues<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a LinearIssue> {
+        self.issues
+            .iter()
+            .filter(move |i| !i.archived && i.parent_id.as_deref() == Some(id))
     }
 
     /// Clamps list and board selection indices within bounds.
@@ -394,4 +406,13 @@ impl TuiState {
         self.onboarding_submitting = false;
         self.onboarding_browser_pending = false;
     }
+}
+
+/// The card the board selects: `row` of column `col`, or else the first card on the board.
+pub(crate) fn board_pick(cols: &[BoardColumnData], col: usize, row: usize) -> Option<&LinearIssue> {
+    let column = cols.get(col)?;
+    column
+        .issues
+        .get(row.min(column.issues.len().saturating_sub(1)))
+        .or_else(|| cols.iter().flat_map(|c| &c.issues).next())
 }

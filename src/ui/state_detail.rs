@@ -66,16 +66,18 @@ impl CachedDetails {
             ..Self::default()
         };
         for issue in issues {
-            let Ok(Some(detail)) = storage.get_issue_detail(&issue.id) else {
+            let Ok((comments, (relations, attachments, reactions))) =
+                storage.get_issue_comments_and_extras(&issue.id)
+            else {
                 continue;
             };
-            if !detail.comments.is_empty() {
-                out.comments.insert(issue.id.clone(), detail.comments);
+            if !comments.is_empty() {
+                out.comments.insert(issue.id.clone(), comments);
             }
             let extras = IssueExtras {
-                relations: detail.relations,
-                attachments: detail.attachments,
-                reactions: detail.reactions,
+                relations,
+                attachments,
+                reactions,
             };
             if extras != IssueExtras::default() {
                 out.extras.insert(issue.id.clone(), extras);

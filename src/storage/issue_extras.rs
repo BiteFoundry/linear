@@ -15,7 +15,7 @@ use crate::models::{
     IssueAttachment, IssueDetail, IssueReaction, IssueRelation, IssueRelationKind, LinearComment,
 };
 
-type IssueExtras = (Vec<IssueRelation>, Vec<IssueAttachment>, Vec<IssueReaction>);
+pub(super) type IssueExtras = (Vec<IssueRelation>, Vec<IssueAttachment>, Vec<IssueReaction>);
 
 impl Storage {
     /// Caches a freshly fetched issue detail. The issue's comments, relations, attachments,

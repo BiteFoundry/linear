@@ -199,6 +199,11 @@ pub struct TuiState {
     // Session & workspace data
     pub viewer: Option<ViewerContext>,
     pub(crate) frame_utc: chrono::DateTime<chrono::Utc>,
+    /// Id of the issue the list or board drew as selected this frame, for the inspector
+    /// drawn after it; cleared as each frame starts.
+    pub(crate) frame_selected: Option<String>,
+    /// Next SLA badge change among the issues the last frame drew.
+    pub(crate) sla_wake: Option<chrono::DateTime<chrono::Utc>>,
     pub(crate) view_pref_storage: Option<crate::storage::Storage>,
     pub authenticated: bool,
     pub demo_mode: bool,

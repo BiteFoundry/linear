@@ -37,6 +37,8 @@ impl TuiState {
         Self {
             viewer: None,
             frame_utc: chrono::Utc::now(),
+            frame_selected: None,
+            sla_wake: None,
             view_pref_storage: None,
             authenticated: false,
             demo_mode: false,

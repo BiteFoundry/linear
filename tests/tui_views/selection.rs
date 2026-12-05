@@ -394,3 +394,27 @@ fn ctrl_click_marks_a_row_and_board_cards_can_be_marked() {
     assert!(text.contains("2 selected  [Esc: clear]"), "{text}");
     assert!(text.contains('✓'), "{text}");
 }
+
+#[test]
+fn pointer_moves_repaint_only_when_they_reach_another_row() {
+    let mut state = demo_state();
+    draw(&mut state, 120, 36);
+    let row = state
+        .hitmap
+        .find_rect(|t| *t == HitTarget::ListRow(1))
+        .unwrap();
+    let mut move_to = |x, y| {
+        let event = MouseEvent {
+            kind: MouseEventKind::Moved,
+            column: x,
+            row: y,
+            modifiers: KeyModifiers::NONE,
+        };
+        handle_mouse_event(&mut state, event)
+    };
+    assert!(move_to(row.x + 2, row.y));
+    assert!(!move_to(row.x + 8, row.y));
+    assert!(move_to(row.x + 8, row.y + 1));
+    let pos = state.hover.pos.map(|p| (p.x, p.y));
+    assert_eq!(pos, Some((row.x + 8, row.y + 1)));
+}
