@@ -1,6 +1,6 @@
 {
   "name": "@bitefoundry/linear-linux-arm64",
-  "version": "0.4.6",
+  "version": "0.5.0",
   "description": "Prebuilt linear binary for Linux arm64",
   "repository": {
     "type": "git",
