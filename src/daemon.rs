@@ -44,6 +44,7 @@ pub struct TuiDaemonConnection {
 
 struct LinearDaemonBackend {
     sync_ctrl: SyncController,
+    storage: Storage,
 }
 
 impl DaemonBackend<SyncCommand, FocusTarget, SyncEvent> for LinearDaemonBackend {
@@ -84,6 +85,10 @@ impl DaemonBackend<SyncCommand, FocusTarget, SyncEvent> for LinearDaemonBackend 
     fn on_client_detached(&self, _client_id: u64, remaining_clients: usize) {
         if remaining_clients == 0 {
             self.sync_ctrl.set_focus(FocusTarget::default());
+            let storage = self.storage.clone();
+            tokio::task::spawn_blocking(move || {
+                let _ = storage.shrink_memory();
+            });
         }
     }
 
@@ -193,6 +198,7 @@ pub async fn run_daemon_at(
     enable_signals: bool,
 ) -> Result<()> {
     let (event_tx, event_rx) = mpsc::unbounded_channel::<SyncEvent>();
+    let backend_storage = storage.clone();
     let sync_ctrl = sync::spawn_sync_engine(cfg, client, storage, event_tx);
     if run_bootstrap {
         sync_ctrl.request(SyncCommand::BootstrapWorkspace);
@@ -204,6 +210,7 @@ pub async fn run_daemon_at(
         .with_signals(enable_signals);
     let backend = LinearDaemonBackend {
         sync_ctrl: sync_ctrl.clone(),
+        storage: backend_storage,
     };
     match DaemonHost::try_bind(host_cfg, backend).await? {
         DaemonBindOutcome::AlreadyRunning(_) => {
@@ -211,5 +218,33 @@ pub async fn run_daemon_at(
             Ok(())
         }
         DaemonBindOutcome::Bound(host) => host.serve_with_events(event_rx).await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn last_client_detach_closes_idle_readers() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Storage::open(dir.path().join("linear.db")).unwrap();
+        storage.count_issues().unwrap();
+        assert_eq!(storage.pool.idle_reader_count(), 1);
+
+        let (focus_tx, _focus_rx) = tokio::sync::watch::channel(FocusTarget::default());
+        let (cmd_tx, _cmd_rx) = mpsc::unbounded_channel();
+        let backend = LinearDaemonBackend {
+            sync_ctrl: SyncController::from_channels(focus_tx, cmd_tx),
+            storage: storage.clone(),
+        };
+        backend.on_client_detached(1, 0);
+        for _ in 0..200 {
+            if storage.pool.idle_reader_count() == 0 {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        panic!("idle readers were not closed after the last client detached");
     }
 }

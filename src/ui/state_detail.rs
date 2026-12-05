@@ -65,19 +65,19 @@ impl CachedDetails {
             initiatives: storage.list_initiatives().unwrap_or_default(),
             ..Self::default()
         };
+        let Ok((mut comments, (mut relations, mut attachments, mut reactions))) =
+            storage.all_comments_and_extras()
+        else {
+            return out;
+        };
         for issue in issues {
-            let Ok((comments, (relations, attachments, reactions))) =
-                storage.get_issue_comments_and_extras(&issue.id)
-            else {
-                continue;
-            };
-            if !comments.is_empty() {
+            if let Some(comments) = comments.remove(&issue.id) {
                 out.comments.insert(issue.id.clone(), comments);
             }
             let extras = IssueExtras {
-                relations,
-                attachments,
-                reactions,
+                relations: relations.remove(&issue.id).unwrap_or_default(),
+                attachments: attachments.remove(&issue.id).unwrap_or_default(),
+                reactions: reactions.remove(&issue.id).unwrap_or_default(),
             };
             if extras != IssueExtras::default() {
                 out.extras.insert(issue.id.clone(), extras);
@@ -554,5 +554,74 @@ impl TuiState {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The batched load holds exactly what per-item reads of the same cache return, and
+    /// only for the issues it was given.
+    #[test]
+    fn load_matches_per_item_reads() {
+        let storage = crate::demo::load_demo_storage().unwrap();
+        let all = crate::demo::demo_issues();
+        let issues: Vec<LinearIssue> = all.iter().step_by(2).cloned().collect();
+        let details = CachedDetails::load(&storage, &issues);
+
+        let mut comments = HashMap::new();
+        let mut extras = HashMap::new();
+        for issue in &issues {
+            let detail = storage.get_issue_detail(&issue.id).unwrap().unwrap();
+            if !detail.comments.is_empty() {
+                comments.insert(issue.id.clone(), detail.comments);
+            }
+            let e = IssueExtras {
+                relations: detail.relations,
+                attachments: detail.attachments,
+                reactions: detail.reactions,
+            };
+            if e != IssueExtras::default() {
+                extras.insert(issue.id.clone(), e);
+            }
+        }
+        let skipped_has_comments = all.iter().skip(1).step_by(2).any(|issue| {
+            let detail = storage.get_issue_detail(&issue.id).unwrap().unwrap();
+            !detail.comments.is_empty()
+        });
+        assert!(skipped_has_comments && !comments.is_empty() && !extras.is_empty());
+        assert_eq!(details.comments, comments);
+        assert_eq!(details.extras, extras);
+
+        let projects: HashMap<String, ProjectExtras> = storage
+            .list_projects()
+            .unwrap()
+            .iter()
+            .filter_map(|p| storage.get_project_detail(&p.id).unwrap())
+            .map(|d| {
+                let e = ProjectExtras {
+                    overview: d.overview,
+                    milestones: d.milestones,
+                    updates: d.updates,
+                };
+                (d.project.id, e)
+            })
+            .filter(|(_, e)| *e != ProjectExtras::default())
+            .collect();
+        assert!(projects.values().any(|e| !e.milestones.is_empty()));
+        assert!(projects.values().any(|e| !e.updates.is_empty()));
+        assert_eq!(details.projects, projects);
+
+        let documents: Vec<LinearDocument> = storage
+            .list_documents(None)
+            .unwrap()
+            .iter()
+            .map(|d| storage.get_document(&d.id).unwrap().unwrap())
+            .collect();
+        assert!(documents
+            .iter()
+            .any(|d| d.content.as_deref().is_some_and(|c| !c.is_empty())));
+        assert_eq!(details.documents, documents);
     }
 }

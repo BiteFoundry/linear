@@ -62,11 +62,9 @@ impl ProjectExtras {
     /// Reads what the cache holds for every project; projects never opened are left out.
     #[must_use]
     pub fn load_all(storage: &Storage) -> HashMap<String, Self> {
-        let projects = storage.list_projects().unwrap_or_default();
-        let details = projects
-            .iter()
-            .filter_map(|project| storage.get_project_detail(&project.id).ok().flatten());
+        let details = storage.list_project_details().unwrap_or_default();
         details
+            .into_iter()
             .map(|detail| {
                 let extras = Self {
                     overview: detail.overview,

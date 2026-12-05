@@ -3,7 +3,7 @@
 use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 
-use super::Storage;
+use super::{group_rows, Storage};
 use crate::models::{
     LinearProject, ProjectDetail, ProjectHealth, ProjectLabel, ProjectLink, ProjectMilestone,
     ProjectOverview, ProjectUpdate,
@@ -11,6 +11,8 @@ use crate::models::{
 
 pub(super) const PROJECT_SELECT_COLS: &str = "id, name, state, progress, target_date, lead_name, \
      description, status_name, health, start_date, url, archived";
+const OVERVIEW_COLS: &str = "content, members_json, external_links_json, label_ids_json, \
+     label_names_json, scope_history_json, completed_scope_history_json";
 
 pub(super) fn map_project_row(row: &Row<'_>) -> rusqlite::Result<LinearProject> {
     Ok(LinearProject {
@@ -32,6 +34,25 @@ pub(super) fn map_project_row(row: &Row<'_>) -> rusqlite::Result<LinearProject> 
 fn health_from_row(row: &Row<'_>, idx: usize) -> rusqlite::Result<Option<ProjectHealth>> {
     let raw: Option<String> = row.get(idx)?;
     Ok(raw.as_deref().and_then(ProjectHealth::parse))
+}
+
+/// Reads the [`OVERVIEW_COLS`] starting at column `at`.
+fn map_overview(row: &Row<'_>, at: usize) -> rusqlite::Result<ProjectOverview> {
+    fn json<T: serde::de::DeserializeOwned>(row: &Row<'_>, idx: usize) -> rusqlite::Result<T> {
+        let raw: String = row.get(idx)?;
+        serde_json::from_str(&raw).map_err(|e| {
+            rusqlite::Error::FromSqlConversionFailure(idx, rusqlite::types::Type::Text, e.into())
+        })
+    }
+    Ok(ProjectOverview {
+        content: row.get(at)?,
+        members: json(row, at + 1)?,
+        external_links: json(row, at + 2)?,
+        label_ids: json(row, at + 3)?,
+        label_names: json(row, at + 4)?,
+        scope_history: json(row, at + 5)?,
+        completed_scope_history: json(row, at + 6)?,
+    })
 }
 
 pub(super) fn upsert_project_conn(conn: &Connection, p: &LinearProject) -> rusqlite::Result<()> {
@@ -182,37 +203,56 @@ impl Storage {
             .query_map([&project.id], map_update)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
 
-        let (content, members, links, label_ids, label_names, scope, completed_scope) = conn
-            .query_row(
-            "SELECT content, members_json, external_links_json, label_ids_json, label_names_json,
-             scope_history_json, completed_scope_history_json FROM projects WHERE id = ?1",
+        let overview = conn.query_row(
+            &format!("SELECT {OVERVIEW_COLS} FROM projects WHERE id = ?1"),
             [&project.id],
-            |row| {
-                Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, String>(4)?,
-                    row.get::<_, String>(5)?,
-                    row.get::<_, String>(6)?,
-                ))
-            },
+            |row| map_overview(row, 0),
         )?;
         Ok(Some(ProjectDetail {
-            overview: ProjectOverview {
-                content,
-                members: serde_json::from_str(&members)?,
-                external_links: serde_json::from_str(&links)?,
-                label_ids: serde_json::from_str(&label_ids)?,
-                label_names: serde_json::from_str(&label_names)?,
-                scope_history: serde_json::from_str(&scope)?,
-                completed_scope_history: serde_json::from_str(&completed_scope)?,
-            },
+            overview,
             project,
             milestones,
             updates,
         }))
+    }
+
+    /// Every unarchived cached project with its milestones (in order) and updates (newest
+    /// first): one query per table.
+    pub(crate) fn list_project_details(&self) -> Result<Vec<ProjectDetail>> {
+        let conn = self.pool.read_conn()?;
+        let mut milestones = group_rows(
+            &conn,
+            "SELECT id, project_id, name, description, target_date, sort_order, progress
+             FROM project_milestones ORDER BY sort_order ASC, name ASC",
+            map_milestone,
+            |m| m.project_id.as_str(),
+        )?;
+        let mut updates = group_rows(
+            &conn,
+            "SELECT id, project_id, body, health, user_name, created_at, url
+             FROM project_updates ORDER BY created_at DESC, id ASC",
+            map_update,
+            |u| u.project_id.as_str(),
+        )?;
+        let sql = format!(
+            "SELECT {PROJECT_SELECT_COLS}, {OVERVIEW_COLS} FROM projects
+             WHERE archived = 0 ORDER BY name ASC"
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        // The overview columns follow the 12 project columns.
+        let rows = stmt.query_map([], |row| {
+            Ok((map_project_row(row)?, map_overview(row, 12)?))
+        })?;
+        rows.map(|row| -> Result<ProjectDetail> {
+            let (project, overview) = row?;
+            Ok(ProjectDetail {
+                milestones: milestones.remove(&project.id).unwrap_or_default(),
+                updates: updates.remove(&project.id).unwrap_or_default(),
+                overview,
+                project,
+            })
+        })
+        .collect()
     }
 
     pub fn insert_project_update(&self, update: &ProjectUpdate) -> Result<()> {

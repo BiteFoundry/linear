@@ -99,6 +99,17 @@ impl Storage {
         Ok(rows)
     }
 
+    /// Lists cached documents with their content, most recently updated first.
+    pub(crate) fn list_documents_with_content(&self) -> Result<Vec<LinearDocument>> {
+        let conn = self.pool.read_conn()?;
+        let mut stmt = conn.prepare_cached(&format!(
+            "SELECT {DOCUMENT_COLS}, content FROM documents WHERE archived = 0
+             ORDER BY updated_at DESC, title ASC"
+        ))?;
+        let rows = stmt.query_map([], map_document_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Returns a cached document with its content, by ID or slug ID.
     pub fn get_document(&self, id_or_slug: &str) -> Result<Option<LinearDocument>> {
         let conn = self.pool.read_conn()?;

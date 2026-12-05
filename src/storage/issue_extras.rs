@@ -1,10 +1,13 @@
 //! Cache for what an opened issue carries beyond its fields: relations, attachments,
 //! reactions, and comment threads.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result};
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 
 use super::{
+    group_rows,
     issues::{
         get_issue_by_id_conn, map_comment_row, refresh_issue_fts, upsert_comments_conn,
         COMMENT_SELECT_COLS,
@@ -16,6 +19,13 @@ use crate::models::{
 };
 
 pub(super) type IssueExtras = (Vec<IssueRelation>, Vec<IssueAttachment>, Vec<IssueReaction>);
+
+type ByIssue<T> = HashMap<String, Vec<T>>;
+type ExtrasByIssue = (
+    ByIssue<IssueRelation>,
+    ByIssue<IssueAttachment>,
+    ByIssue<IssueReaction>,
+);
 
 impl Storage {
     /// Caches a freshly fetched issue detail. The issue's comments, relations, attachments,
@@ -93,6 +103,42 @@ impl Storage {
         Ok(conn
             .query_row(&sql, [id.trim()], map_comment_row)
             .optional()?)
+    }
+
+    /// Every cached comment, relation, attachment, and reaction, grouped by issue id: one
+    /// query per table, each in the order the per-issue reads use.
+    pub(crate) fn all_comments_and_extras(
+        &self,
+    ) -> Result<(ByIssue<LinearComment>, ExtrasByIssue)> {
+        let conn = self.pool.read_conn()?;
+        let comments = group_rows(
+            &conn,
+            &format!("SELECT {COMMENT_SELECT_COLS} FROM issue_comments ORDER BY created_at ASC"),
+            map_comment_row,
+            |c| c.issue_id.as_str(),
+        )?;
+        let relations = group_rows(
+            &conn,
+            "SELECT id, issue_id, kind, other_issue_id, other_identifier, other_title
+             FROM issue_relations ORDER BY kind, other_identifier",
+            map_relation_row,
+            |r| r.issue_id.as_str(),
+        )?;
+        let attachments = group_rows(
+            &conn,
+            "SELECT id, issue_id, title, subtitle, url, source_type, created_at, metadata_json
+             FROM issue_attachments ORDER BY created_at, id",
+            map_attachment_row,
+            |a| a.issue_id.as_str(),
+        )?;
+        let reactions = group_rows(
+            &conn,
+            "SELECT id, issue_id, comment_id, emoji, user_id, user_name
+             FROM issue_reactions ORDER BY rowid",
+            map_reaction_row,
+            |r| r.issue_id.as_str(),
+        )?;
+        Ok((comments, (relations, attachments, reactions)))
     }
 
     pub(crate) fn upsert_comment_with_reactions(
@@ -178,19 +224,21 @@ fn list_attachments(conn: &Connection, column: &str, value: &str) -> Result<Vec<
          FROM issue_attachments WHERE {column} = ?1 ORDER BY created_at, id"
     );
     let mut stmt = conn.prepare_cached(&sql)?;
-    let attachments = stmt.query_map([value], |row| {
-        Ok(IssueAttachment {
-            id: row.get(0)?,
-            issue_id: row.get(1)?,
-            title: row.get(2)?,
-            subtitle: row.get(3)?,
-            url: row.get(4)?,
-            source_type: row.get(5)?,
-            created_at: row.get(6)?,
-            metadata_json: row.get(7)?,
-        })
-    })?;
+    let attachments = stmt.query_map([value], map_attachment_row)?;
     Ok(attachments.collect::<rusqlite::Result<_>>()?)
+}
+
+fn map_attachment_row(row: &Row<'_>) -> rusqlite::Result<IssueAttachment> {
+    Ok(IssueAttachment {
+        id: row.get(0)?,
+        issue_id: row.get(1)?,
+        title: row.get(2)?,
+        subtitle: row.get(3)?,
+        url: row.get(4)?,
+        source_type: row.get(5)?,
+        created_at: row.get(6)?,
+        metadata_json: row.get(7)?,
+    })
 }
 
 fn insert_attachment(conn: &Connection, a: &IssueAttachment) -> Result<()> {
@@ -236,17 +284,7 @@ pub(super) fn list_extras_conn(conn: &Connection, issue_id: &str) -> Result<Issu
          FROM issue_relations WHERE issue_id = ?1 ORDER BY kind, other_identifier",
     )?;
     let relations = stmt
-        .query_map([issue_id], |row| {
-            let kind: String = row.get(2)?;
-            Ok(IssueRelation {
-                id: row.get(0)?,
-                issue_id: row.get(1)?,
-                kind: IssueRelationKind::parse(&kind).unwrap_or(IssueRelationKind::Related),
-                other_issue_id: row.get(3)?,
-                other_identifier: row.get(4)?,
-                other_title: row.get(5)?,
-            })
-        })?
+        .query_map([issue_id], map_relation_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
     let attachments = list_attachments(conn, "issue_id", issue_id)?;
@@ -256,17 +294,31 @@ pub(super) fn list_extras_conn(conn: &Connection, issue_id: &str) -> Result<Issu
          FROM issue_reactions WHERE issue_id = ?1 ORDER BY rowid",
     )?;
     let reactions = stmt
-        .query_map([issue_id], |row| {
-            Ok(IssueReaction {
-                id: row.get(0)?,
-                issue_id: row.get(1)?,
-                comment_id: row.get(2)?,
-                emoji: row.get(3)?,
-                user_id: row.get(4)?,
-                user_name: row.get(5)?,
-            })
-        })?
+        .query_map([issue_id], map_reaction_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
     Ok((relations, attachments, reactions))
+}
+
+fn map_relation_row(row: &Row<'_>) -> rusqlite::Result<IssueRelation> {
+    let kind: String = row.get(2)?;
+    Ok(IssueRelation {
+        id: row.get(0)?,
+        issue_id: row.get(1)?,
+        kind: IssueRelationKind::parse(&kind).unwrap_or(IssueRelationKind::Related),
+        other_issue_id: row.get(3)?,
+        other_identifier: row.get(4)?,
+        other_title: row.get(5)?,
+    })
+}
+
+fn map_reaction_row(row: &Row<'_>) -> rusqlite::Result<IssueReaction> {
+    Ok(IssueReaction {
+        id: row.get(0)?,
+        issue_id: row.get(1)?,
+        comment_id: row.get(2)?,
+        emoji: row.get(3)?,
+        user_id: row.get(4)?,
+        user_name: row.get(5)?,
+    })
 }
