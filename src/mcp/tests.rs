@@ -13,17 +13,17 @@ pub(super) async fn rpc(handler: &dyn McpHandler, cfg: &McpServerConfig, req: Va
 }
 
 #[test]
-fn catalog_has_exact_59_tools_strict_schemas_and_annotations() {
+fn catalog_has_exact_61_tools_strict_schemas_and_annotations() {
     let defs = catalog::tool_defs();
-    assert_eq!(defs.len(), 59);
+    assert_eq!(defs.len(), 61);
 
     let read_only_count = defs.iter().filter(|d| d.is_read_only()).count();
     let write_count = defs.iter().filter(|d| !d.is_read_only()).count();
     assert_eq!(read_only_count, 31);
-    assert_eq!(write_count, 28);
+    assert_eq!(write_count, 30);
 
     let json_catalog = tool_catalog();
-    assert_eq!(json_catalog.len(), 59);
+    assert_eq!(json_catalog.len(), 61);
     assert_eq!(read_only_tool_catalog().len(), 31);
 
     for def in &json_catalog {
@@ -131,7 +131,7 @@ async fn lazy_init_defers_backend_until_first_permitted_tool_call() {
         json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 59);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 61);
     assert!(!handler.is_initialized());
 
     // Rejected archive_issue without confirm:true STILL does not initialize backend

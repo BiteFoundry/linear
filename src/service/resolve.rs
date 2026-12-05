@@ -167,7 +167,7 @@ pub fn resolve_document(storage: &Storage, spec: &str) -> Result<LinearDocument>
     if let Some(document) = storage.get_document(needle)? {
         return Ok(document);
     }
-    let documents = storage.list_documents(None)?;
+    let documents = storage.list_documents(None, None)?;
     let found = pick_by_name(&documents, needle, |d| &d.id, |d| &d.title)
         .map(|d| storage.get_document(&d.id))
         .transpose()?

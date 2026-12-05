@@ -140,6 +140,12 @@ impl Storage {
         Ok(())
     }
 
+    /// Whether any team is cached, without reading them.
+    pub fn has_teams(&self) -> Result<bool> {
+        let conn = self.pool.read_conn()?;
+        Ok(conn.query_row("SELECT EXISTS (SELECT 1 FROM teams)", [], |r| r.get(0))?)
+    }
+
     pub fn list_teams(&self) -> Result<Vec<LinearTeam>> {
         let conn = self.pool.read_conn()?;
         let mut stmt = conn.prepare_cached(

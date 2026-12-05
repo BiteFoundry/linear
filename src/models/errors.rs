@@ -19,6 +19,9 @@ pub enum CodedError {
     InvalidArgument { message: String },
 
     #[error("{message}")]
+    Conflict { message: String },
+
+    #[error("{message}")]
     RateLimited {
         message: String,
         retry_after_secs: Option<u64>,
@@ -56,6 +59,13 @@ impl CodedError {
         }
     }
 
+    /// The record changed since the caller read it; nothing was written.
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self::Conflict {
+            message: message.into(),
+        }
+    }
+
     pub fn rate_limited(message: impl Into<String>, retry_after_secs: Option<u64>) -> Self {
         Self::RateLimited {
             message: message.into(),
@@ -77,6 +87,7 @@ impl CodedError {
             Self::PermissionDenied { .. } => "permission_denied",
             Self::NotFound { .. } => "not_found",
             Self::InvalidArgument { .. } => "invalid_argument",
+            Self::Conflict { .. } => "conflict",
             Self::RateLimited { .. } => "rate_limited",
             Self::ApiError { .. } => "api_error",
         }
@@ -89,6 +100,7 @@ impl CodedError {
             Self::PermissionDenied { .. } => Some(403),
             Self::NotFound { .. } => Some(404),
             Self::InvalidArgument { .. } => Some(400),
+            Self::Conflict { .. } => Some(409),
             Self::RateLimited { .. } => Some(429),
             Self::ApiError { http_status, .. } => *http_status,
         }

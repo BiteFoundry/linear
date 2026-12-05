@@ -93,6 +93,9 @@ pub struct UpdateIssueBody {
     /// `YYYY-MM-DD`, or `"none"` to clear it.
     #[serde(default)]
     pub due_date: Option<String>,
+    /// `updatedAt` from an earlier read; a different current value fails with `409 conflict`.
+    #[serde(default)]
+    pub expected_updated_at: Option<String>,
 }
 
 impl From<UpdateIssueBody> for UpdateIssueRequest {
@@ -109,6 +112,7 @@ impl From<UpdateIssueBody> for UpdateIssueRequest {
             labels: body.labels,
             estimate: body.estimate,
             due_date: body.due_date,
+            expected_updated_at: body.expected_updated_at,
             ..Default::default()
         }
     }

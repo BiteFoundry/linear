@@ -40,6 +40,8 @@ pub struct UpdateProjectRequest {
     pub target_date: Option<String>,
     /// `YYYY-MM-DD`, or `none` to clear it.
     pub start_date: Option<String>,
+    /// `updatedAt` the caller read; a different current value fails with `conflict`.
+    pub expected_updated_at: Option<String>,
 }
 
 impl UpdateProjectRequest {
@@ -115,6 +117,7 @@ impl LinearService {
                 status: req.status.clone(),
                 target_date: req.target_date.clone(),
                 start_date: req.start_date.clone(),
+                ..Default::default()
             })
             .await?;
         input.team_ids = Some(team_ids);
@@ -134,6 +137,7 @@ impl LinearService {
                     health: None,
                     start_date: None,
                     url: None,
+                    updated_at: None,
                 };
                 apply_locally(&mut project, &input, resolved);
                 project
@@ -158,6 +162,10 @@ impl LinearService {
         self.ensure_metadata_ready().await?;
         let mut project = resolve::resolve_project(&self.storage, spec)?;
         let (input, resolved) = self.project_input(req).await?;
+        let expected = req.expected_updated_at.as_deref();
+        let stored = project.updated_at.as_deref();
+        self.check_updated_at(expected, "project", &project.id, stored)
+            .await?;
         match &self.backend {
             ServiceBackend::Demo { .. } => apply_locally(&mut project, &input, resolved),
             ServiceBackend::Live { client } => {

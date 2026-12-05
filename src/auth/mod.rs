@@ -14,8 +14,8 @@ use std::{fmt, io::IsTerminal, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use bitefoundry_auth::{
-    ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore, TokenBackend,
-    TokenStore,
+    ExternalTokenBroker, ExternalTokenConfig, KeyringStoreConfig, KeyringTokenStore,
+    MemoryTokenStore, TokenBackend, TokenStore,
 };
 use serde::{Deserialize, Serialize};
 
@@ -234,6 +234,20 @@ impl LinearAuthManager {
             tls: AppConfig::default().tls_extra_ca_config(),
             oauth_token_url: oauth::LINEAR_OAUTH_TOKEN_URL.to_string(),
             refresh_lock: Arc::new(tokio::sync::Mutex::new(())),
+        }
+    }
+
+    /// An auth manager that only knows `creds`: not `LINEAR_API_KEY`, a token file or refresh
+    /// command, or the stored token. `login` verifies new credentials with it before saving them.
+    pub fn candidate(cfg: &AppConfig, creds: LinearCredentials) -> Self {
+        let store = Arc::new(MemoryTokenStore::with_value(creds));
+        // Even without the process environment the broker reads `<PREFIX>_TOKEN_FILE`, so it
+        // gets a prefix nothing sets.
+        let broker =
+            ExternalTokenBroker::new(ExternalTokenConfig::from_prefix("LINEAR_LOGIN_CANDIDATE"));
+        Self {
+            tls: cfg.tls_extra_ca_config(),
+            ..Self::with_store(store, broker, false)
         }
     }
 

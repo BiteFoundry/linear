@@ -21,6 +21,7 @@
 //! - `GET  /api/v1/initiatives`, `GET /api/v1/initiatives/{id}`
 //! - `GET  /api/v1/views`, `GET /api/v1/views/{id}/issues`
 //! - `POST /api/v1/sync`
+//! - `POST /mcp` (Streamable HTTP MCP; read-only tools unless `--mcp-allow-write`)
 
 pub mod routes_inbox;
 pub mod routes_issue_extras;
@@ -45,12 +46,16 @@ use axum::{
 };
 pub use bitefoundry_serve::{generate_session_token, ApiError, ServeAuth};
 use bitefoundry_serve::{
-    harden_router, shutdown_signal, validate_bind_and_auth, AuthConfig, HardenedServeConfig,
-    RequestGuardConfig, ServeOptions as SharedServeOptions,
+    harden_router, mcp_router, shutdown_signal, validate_bind_and_auth, AuthConfig,
+    HardenedServeConfig, RequestGuardConfig, ServeOptions as SharedServeOptions,
 };
 use tokio::net::TcpListener;
 
-use crate::{config::DEFAULT_HTTP_PORT, service::LinearService};
+use crate::{
+    config::DEFAULT_HTTP_PORT,
+    mcp::{self, LinearMcpHandler, McpRunOptions, DEFAULT_MAX_OUTPUT_CHARS},
+    service::LinearService,
+};
 
 /// Default loopback bind address for `linear serve`.
 pub const DEFAULT_SERVE_HOST: &str = "127.0.0.1";
@@ -71,6 +76,10 @@ pub struct ServePolicy {
     pub allowed_hosts: Vec<String>,
     pub allow_origins: Vec<String>,
     pub enforce_host: bool,
+    /// Lists and runs MCP write tools on `POST /mcp` (`--mcp-allow-write`).
+    pub mcp_allow_write: bool,
+    /// Character budget for `POST /mcp` tool output (`--mcp-max-output-chars`).
+    pub mcp_max_output_chars: usize,
 }
 
 impl Default for ServePolicy {
@@ -79,6 +88,8 @@ impl Default for ServePolicy {
             allowed_hosts: Vec::new(),
             allow_origins: Vec::new(),
             enforce_host: true,
+            mcp_allow_write: false,
+            mcp_max_output_chars: DEFAULT_MAX_OUTPUT_CHARS,
         }
     }
 }
@@ -92,6 +103,8 @@ pub struct ServeRunArgs {
     pub allow_keyless: bool,
     pub allow_origins: Vec<String>,
     pub allowed_hosts: Vec<String>,
+    pub mcp_allow_write: bool,
+    pub mcp_max_output_chars: usize,
 }
 
 impl Default for ServeRunArgs {
@@ -103,6 +116,8 @@ impl Default for ServeRunArgs {
             allow_keyless: false,
             allow_origins: Vec::new(),
             allowed_hosts: Vec::new(),
+            mcp_allow_write: false,
+            mcp_max_output_chars: DEFAULT_MAX_OUTPUT_CHARS,
         }
     }
 }
@@ -290,7 +305,15 @@ pub fn build_router_with(state: Arc<ApiState>, policy: ServePolicy) -> Router {
     .with_allowed_hosts(policy.allowed_hosts);
     let auth_cfg = AuthConfig::new(auth);
     let hardened_cfg = HardenedServeConfig::new(guard, auth_cfg);
-    harden_router(build_inner_router(state), &hardened_cfg)
+    let mcp = mcp_router(
+        mcp::server_config(McpRunOptions {
+            read_only: !policy.mcp_allow_write,
+            max_output_chars: policy.mcp_max_output_chars,
+            ..McpRunOptions::default()
+        }),
+        Arc::new(LinearMcpHandler::new(state.service.clone())),
+    );
+    harden_router(build_inner_router(state).merge(mcp), &hardened_cfg)
 }
 
 /// Starts the hardened HTTP JSON API server and runs until graceful shutdown signal.
@@ -320,6 +343,8 @@ pub async fn run_http_server(service: LinearService, args: ServeRunArgs) -> Resu
         enforce_host: addr.ip().is_loopback() || !args.allowed_hosts.is_empty(),
         allowed_hosts,
         allow_origins: args.allow_origins,
+        mcp_allow_write: args.mcp_allow_write,
+        mcp_max_output_chars: args.mcp_max_output_chars,
     };
 
     let mode = if service.is_demo() { "demo" } else { "live" };

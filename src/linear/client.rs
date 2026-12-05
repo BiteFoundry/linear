@@ -241,6 +241,19 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
         Ok(issue.into())
     }
 
+    /// Reads the current `updatedAt` of an `issue`, `document`, or `project` from Linear.
+    pub async fn updated_at(&self, entity: &'static str, id: &str) -> Result<String> {
+        let query =
+            format!("query RemoteUpdatedAt($id: String!) {{ {entity}(id: $id) {{ updatedAt }} }}");
+        let data: Value = self
+            .execute_graphql(&query, Some(json!({ "id": id })))
+            .await?;
+        data[entity]["updatedAt"]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| CodedError::not_found(format!("{entity} {id} was not found")).into())
+    }
+
     /// Updates an existing Linear issue via `issueUpdate`.
     pub async fn update_issue(&self, id: &str, input: &UpdateIssueInput) -> Result<LinearIssue> {
         let query = build_update_issue_mutation();

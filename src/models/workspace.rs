@@ -218,6 +218,9 @@ pub struct LinearProject {
     pub start_date: Option<String>,
     #[serde(default)]
     pub url: Option<String>,
+    /// When the project last changed in Linear; only reads from Linear fill it in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
 }
 
 /// Workspace or team-scoped issue label.

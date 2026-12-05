@@ -271,6 +271,10 @@ impl LinearService {
             }
             None => None,
         };
+        let expected = req.expected_updated_at.as_deref();
+        let stored = Some(existing.updated_at.as_str());
+        self.check_updated_at(expected, "issue", &existing.id, stored)
+            .await?;
 
         match &self.backend {
             ServiceBackend::Demo { seq, .. } => {

@@ -76,7 +76,7 @@ mod tests {
             )
             .unwrap();
         drop(conn);
-        assert_eq!(version, 13);
+        assert_eq!(version, 14);
         assert_eq!((counts.1, counts.2), (counts.0, counts.0));
         assert_eq!(search(&storage), expected);
     }

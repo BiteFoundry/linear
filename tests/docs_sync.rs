@@ -149,7 +149,7 @@ fn invariant_1_cli_subcommands_and_global_flags_are_documented_in_readme() {
 }
 
 // ---------------------------------------------------------------------------
-// Invariant 2: MCP tool catalog (59 tools) <-> docs/MCP.md & README.md
+// Invariant 2: MCP tool catalog (61 tools) <-> docs/MCP.md & README.md
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -165,7 +165,7 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
         .iter()
         .filter(|tool| tool["annotations"]["destructiveHint"] == true)
         .count();
-    assert_eq!((total, read_only, write, destructive), (59, 31, 28, 6));
+    assert_eq!((total, read_only, write, destructive), (61, 31, 30, 6));
     assert!(mcp_md.contains(&format!(
         "| {total} | {read_only} | {write} | {destructive} |"
     )));
@@ -298,7 +298,7 @@ fn invariant_5_http_routes_are_documented_in_docs_mcp() {
     let documented = parse_markdown_table_column(&read_doc("docs/MCP.md"), "### Endpoints", 2);
 
     // Every `.route("<path>", ...)` in the router, wherever rustfmt put the path.
-    let routes: BTreeSet<String> = router_src
+    let mut routes: BTreeSet<String> = router_src
         .split(".route(")
         .skip(1)
         .filter_map(|rest| {
@@ -306,6 +306,12 @@ fn invariant_5_http_routes_are_documented_in_docs_mcp() {
             Some(path[..path.find('"')?].to_string())
         })
         .collect();
+    // `bitefoundry_serve::mcp_router` adds `POST /mcp` to the same router.
+    assert!(
+        router_src.contains("mcp_router("),
+        "src/serve/mod.rs no longer mounts /mcp"
+    );
+    routes.insert("/mcp".to_string());
     assert!(
         routes.len() >= 30,
         "expected >= 30 HTTP routes, found {}",

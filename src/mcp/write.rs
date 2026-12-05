@@ -95,6 +95,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         "labels",
         "estimate",
         "due_date",
+        "expected_updated_at",
     ])?;
     let key = args.required_str("issue")?;
     let req = UpdateIssueRequest {
@@ -109,6 +110,7 @@ async fn tool_update_issue(service: &LinearService, args: &Args<'_>) -> Result<V
         labels: args.optional_str_array("labels")?,
         estimate: parse_optional_f64(args, "estimate")?,
         due_date: args.optional_str("due_date")?,
+        expected_updated_at: args.optional_str("expected_updated_at")?,
         ..Default::default()
     };
     if req.is_empty() {

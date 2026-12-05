@@ -315,6 +315,58 @@ fn doctor_probes_corrupt_cache_without_repairing_it() {
 }
 
 #[test]
+fn doctor_warns_when_saved_credentials_cannot_be_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(config::credentials_path_in(tmp.path()), "not json").unwrap();
+    let output = linear_cmd(tmp.path())
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["authenticated"], false);
+    let warning = payload["warnings"][0].as_str().unwrap_or_default();
+    assert!(
+        warning.starts_with("credentials could not be read"),
+        "{payload}"
+    );
+}
+
+#[test]
+fn comment_body_can_be_piped_through_stdin() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut child = linear_cmd(tmp.path())
+        .args([
+            "--demo",
+            "issues",
+            "comment",
+            "ENG-1",
+            "--body-file",
+            "-",
+            "--json",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all("\u{feff}Notes from stdin".as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(payload["comment"]["body"], json!("Notes from stdin"));
+}
+
+#[test]
 fn doctor_treats_missing_cache_as_healthy() {
     let tmp = tempfile::tempdir().unwrap();
     let output = linear_cmd(tmp.path())

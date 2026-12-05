@@ -30,6 +30,23 @@ fn init_tracing() {
     }
 }
 
+/// Parses the command line on a thread with an 8 MiB stack: in debug builds clap's generated
+/// parser for this many arguments outgrows the 1 MiB main-thread stack on Windows.
+fn parse_cli() -> Result<Cli, clap::Error> {
+    std::thread::Builder::new()
+        .name("linear-cli-parse".to_string())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(Cli::try_parse)
+        .map_or_else(
+            |_| Cli::try_parse(),
+            |parser| {
+                parser
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            },
+        )
+}
+
 fn main() -> ExitCode {
     let raw_args: Vec<String> = std::env::args().collect();
     if let Some(version_line) =
@@ -40,12 +57,14 @@ fn main() -> ExitCode {
     }
 
     if has_help_or_version_flag(&raw_args) {
-        let _ = Cli::parse();
+        if let Err(err) = parse_cli() {
+            err.exit();
+        }
         return ExitCode::SUCCESS;
     }
 
     let wants_json = wants_json_from_args(&raw_args);
-    let cli = match Cli::try_parse() {
+    let cli = match parse_cli() {
         Ok(parsed) => parsed,
         Err(err) => {
             if matches!(

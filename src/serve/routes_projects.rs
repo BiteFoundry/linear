@@ -49,6 +49,9 @@ pub struct UpdateProjectBody {
     pub target_date: Option<String>,
     #[serde(default)]
     pub start_date: Option<String>,
+    /// `updatedAt` from an earlier read; a different current value fails with `409 conflict`.
+    #[serde(default)]
+    pub expected_updated_at: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -119,6 +122,7 @@ pub async fn patch_project_handler(
         status: body.status,
         target_date: body.target_date,
         start_date: body.start_date,
+        expected_updated_at: body.expected_updated_at,
     };
     let project = state
         .service

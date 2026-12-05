@@ -1,7 +1,7 @@
-//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 59 tools),
+//! Stdio JSON-RPC 2.0 Model Context Protocol (MCP) server (`linear mcp`, 61 tools),
 //! powered by [`bitefoundry_mcp`].
 //!
-//! - `--read-only` exposes 31 tools and blocks all 28 write tools.
+//! - `--read-only` exposes 31 tools and blocks all 30 write tools.
 //! - Six destructive tools require a literal `confirm: true`.
 //! - Lazy backend initialization via [`LazyMcpHandler`] ensures `initialize`, `ping`, `tools/list`,
 //!   and policy rejections never touch keychain, SQLite, or the network.

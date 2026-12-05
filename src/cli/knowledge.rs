@@ -1,8 +1,7 @@
 //! CLI handlers for `linear documents`, `linear initiatives`, and `linear views`.
 
-use std::io::Read;
-
-use anyhow::{Context, Result};
+use anyhow::Result;
+use bitefoundry_runtime::cli::read_text_input;
 use serde_json::json;
 
 use super::{
@@ -96,10 +95,12 @@ pub async fn handle_documents(
             document,
             title,
             body,
+            expected_updated_at,
         } => {
             let req = UpdateDocumentRequest {
                 title,
                 content: read_body(&body)?,
+                expected_updated_at,
             };
             let document = service.update_document(&document, &req).await?;
             report_document(&document, Some("Updated"), out)
@@ -128,21 +129,7 @@ fn report_document(
 
 /// Returns the Markdown given by `--content` or `--content-file` (`-` reads stdin).
 fn read_body(body: &DocumentBodyArgs) -> Result<Option<String>> {
-    let Some(path) = &body.content_file else {
-        return Ok(body.content.clone());
-    };
-    read_text_file(path).map(Some)
-}
-
-pub(super) fn read_text_file(path: &std::path::Path) -> Result<String> {
-    if path.as_os_str() == "-" {
-        let mut text = String::new();
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .context("failed to read stdin")?;
-        return Ok(text);
-    }
-    std::fs::read_to_string(path).with_context(|| format!("failed to read {}", path.display()))
+    read_text_input(body.content.as_deref(), body.content_file.as_deref())
 }
 
 /// Dispatches `linear initiatives [subcommand]`; no subcommand lists the initiatives.

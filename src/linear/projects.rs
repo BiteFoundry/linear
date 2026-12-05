@@ -14,7 +14,7 @@ use crate::models::{
 };
 
 pub(super) const PROJECT_FIELDS: &str =
-    "id name description progress health targetDate startDate url \
+    "id name description progress health targetDate startDate url updatedAt \
      archivedAt trashed status { name type } lead { name displayName }";
 pub(super) const PROJECT_UPDATE_FIELDS: &str =
     "id body health createdAt url user { name displayName }";
