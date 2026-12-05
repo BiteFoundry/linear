@@ -40,8 +40,9 @@ pub fn handle_mouse_event(state: &mut TuiState, mouse: MouseEvent) -> bool {
     }
 }
 
+/// Repaints only when the pointer reaches another hover target: rows, buttons and theme
+/// rows light up whole, so moving inside one changes nothing on screen.
 fn handle_hover_move(state: &mut TuiState, col: u16, row: u16) -> bool {
-    let changed = state.hover.set_coords(col, row);
     if let OverlayState::ThemePicker {
         ref layout,
         ref mut hover,
@@ -49,12 +50,14 @@ fn handle_hover_move(state: &mut TuiState, col: u16, row: u16) -> bool {
     } = state.overlay
     {
         let next = layout.row_at(col, row);
-        if *hover != next {
-            *hover = next;
-            return true;
-        }
+        let changed = *hover != next;
+        *hover = next;
+        state.hover.set_coords(col, row);
+        return changed;
     }
-    changed
+    state
+        .hover
+        .set_pos_changed_target(Some((col, row)), &state.hitmap)
 }
 
 fn handle_left_down(state: &mut TuiState, col: u16, row: u16, mods: KeyModifiers) -> bool {

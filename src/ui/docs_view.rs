@@ -54,14 +54,14 @@ pub(super) fn selected_document_inspector(
     width: u16,
     ascii: bool,
 ) -> Option<(DetailCacheKey, impl FnOnce(&TuiState) -> DetailStream)> {
-    let document = state.selected_document()?.clone();
+    let document = state.selected_document()?;
     let key = DetailCacheKey {
         issue_id: format!("document:{}", document.id),
         updated_at: format!(
             "{}|{}|{:?}",
             document.title,
             document.updated_at,
-            home(&document)
+            home(document)
         ),
         comment_count: document.content.as_ref().map_or(0, String::len),
         sub_issue_count: 0,
@@ -71,7 +71,8 @@ pub(super) fn selected_document_inspector(
         ascii_icons: ascii,
     };
     let build = move |state: &TuiState| {
-        build_document_stream(&document, usize::from(width), &state.palette, ascii)
+        let document = state.selected_document().expect("selected above");
+        build_document_stream(document, usize::from(width), &state.palette, ascii)
     };
     Some((key, build))
 }

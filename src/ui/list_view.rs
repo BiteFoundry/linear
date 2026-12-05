@@ -71,6 +71,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let is_ascii = state.icons.is_ascii();
     let issues = state.visible_issues();
     let total = issues.len();
+    state.sla_wake = crate::models::sla::next_sla_transition(&issues, state.frame_utc);
 
     // Header row inside list pane
     let header_rect = Rect::new(area.x, area.y, area.width, 1);
@@ -148,6 +149,7 @@ pub fn render_list_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     };
 
     state.selected_issue_idx = state.selected_issue_idx.min(total.saturating_sub(1));
+    state.frame_selected = issues.get(state.selected_issue_idx).map(|i| i.id.clone());
     let is_selected = |line: &ListLine| *line == ListLine::Issue(state.selected_issue_idx);
     let selected_row = rows.iter().position(is_selected).unwrap_or(0);
     let mut scroll = rows_offset(state, selected_row, total_rows, view_h);

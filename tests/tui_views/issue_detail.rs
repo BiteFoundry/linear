@@ -604,3 +604,66 @@ fn clicking_rendered_palette_and_scrolled_picker_rows_activates_the_displayed_it
     assert!(!state.overlay.is_open());
     assert_eq!(state.selected_issue().unwrap().priority, 3);
 }
+
+/// The inspector's first line: identifier and team key of the selected issue.
+fn inspector_header(state: &TuiState) -> String {
+    let issue = state.selected_issue().expect("selected issue");
+    format!("{}  [{}]", issue.identifier, issue.team_key)
+}
+
+#[test]
+fn inspector_follows_each_frame_selection_and_detail_change() {
+    let mut state = demo_state();
+    state.focus = FocusPane::Main;
+    let first = inspector_header(&state);
+    assert!(buffer_to_text(&draw(&mut state, 120, 36)).contains(&first));
+
+    // The list draws a new selection; the inspector drawn after it follows.
+    press(&mut state, KeyCode::Down);
+    let second = inspector_header(&state);
+    assert_ne!(first, second);
+    assert!(buffer_to_text(&draw(&mut state, 120, 36)).contains(&second));
+
+    // A realtime insert at the front of the issues shifts every index between frames.
+    let mut inserted = state.issues[0].clone();
+    inserted.id = "iss-inserted".into();
+    inserted.identifier = "ENG-900".into();
+    state.issues.insert(0, inserted);
+    let text = buffer_to_text(&draw(&mut state, 120, 36));
+    assert!(text.contains(&inspector_header(&state)), "{text}");
+
+    // New comments and sub-issues of the shown issue rebuild its cached lines.
+    let issue = state.selected_issue().unwrap();
+    let mut child = issue.clone();
+    child.id = "iss-child".into();
+    child.identifier = "ENG-901".into();
+    child.title = "Freshly added sub-issue".into();
+    child.parent_id = Some(issue.id.clone());
+    state.issues.push(child);
+    state
+        .comments_by_issue
+        .entry(issue.id.clone())
+        .or_default()
+        .push(LinearComment {
+            id: "cmt-new".into(),
+            issue_id: issue.id.clone(),
+            body: "Freshly added comment".into(),
+            user_id: None,
+            user_name: Some("Minji Park".into()),
+            created_at: "2026-12-01T09:00:00Z".into(),
+            updated_at: "2026-12-01T09:00:00Z".into(),
+            parent_id: None,
+            edited_at: None,
+            resolved_at: None,
+            resolving_user_name: None,
+        });
+    let text = buffer_to_text(&draw(&mut state, 120, 80));
+    assert!(text.contains("Freshly added sub-issue"), "{text}");
+    assert!(text.contains("Freshly added comment"), "{text}");
+
+    // The board picks its own card for the inspector.
+    state.view_mode = linear_cli::ui::state::ViewMode::Board;
+    state.board_col = 1;
+    let text = buffer_to_text(&draw(&mut state, 200, 40));
+    assert!(text.contains(&inspector_header(&state)), "{text}");
+}

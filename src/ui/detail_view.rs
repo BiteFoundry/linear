@@ -163,22 +163,27 @@ fn inspector_stream(state: &mut TuiState, width: u16, ascii: bool) -> Option<Det
         }
         None => {}
     }
-    let detail = state.selected_issue_detail()?;
+    // The list or board drawn before this pane already picked the issue.
+    let id = match state.frame_selected.clone() {
+        Some(id) => id,
+        None => state.selected_issue()?.id,
+    };
+    let pos = state.issues.iter().position(|i| i.id == id)?;
+    let extras = state.extras_by_issue.get(&id);
     let key = DetailCacheKey {
-        issue_id: detail.issue.id.clone(),
-        updated_at: detail.issue.updated_at.clone(),
-        comment_count: detail.comments.len(),
-        sub_issue_count: detail.sub_issues.len(),
-        extras_count: (
-            detail.relations.len(),
-            detail.attachments.len(),
-            detail.reactions.len(),
-        ),
+        updated_at: state.issues[pos].updated_at.clone(),
+        comment_count: state.comments_by_issue.get(&id).map_or(0, Vec::len),
+        sub_issue_count: state.child_issues(&id).count(),
+        extras_count: extras.map_or((0, 0, 0), |e| {
+            (e.relations.len(), e.attachments.len(), e.reactions.len())
+        }),
+        issue_id: id,
         width,
         theme_id: state.palette.resolved_id.clone(),
         ascii_icons: ascii,
     };
     Some(cached_stream(state, key, |state| {
+        let detail = state.issue_detail(state.issues[pos].clone());
         let estimate = state.issue_estimate_label(&detail.issue);
         let activity = (state.activity.open.as_ref() == Some(&detail.issue.id)).then(|| {
             state

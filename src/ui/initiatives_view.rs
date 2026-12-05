@@ -52,9 +52,9 @@ pub(super) fn selected_initiative_inspector(
     width: u16,
     ascii: bool,
 ) -> Option<(DetailCacheKey, impl FnOnce(&TuiState) -> DetailStream)> {
-    let initiative = state.selected_initiative()?.clone();
+    let initiative = state.selected_initiative()?;
     let grouped = |p: &&LinearProject| initiative.project_ids.contains(&p.id);
-    let projects: Vec<LinearProject> = state.projects.iter().filter(grouped).cloned().collect();
+    let projects: Vec<&LinearProject> = state.projects.iter().filter(grouped).collect();
     let key = DetailCacheKey {
         issue_id: format!("initiative:{}", initiative.id),
         // Everything the lines show.
@@ -67,8 +67,11 @@ pub(super) fn selected_initiative_inspector(
         ascii_icons: ascii,
     };
     let build = move |state: &TuiState| {
+        let initiative = state.selected_initiative().expect("selected above");
+        let grouped = |p: &&LinearProject| initiative.project_ids.contains(&p.id);
+        let projects: Vec<_> = state.projects.iter().filter(grouped).cloned().collect();
         let width = usize::from(width);
-        build_initiative_stream(&initiative, &projects, width, &state.palette, ascii)
+        build_initiative_stream(initiative, &projects, width, &state.palette, ascii)
     };
     Some((key, build))
 }

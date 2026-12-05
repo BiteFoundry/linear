@@ -11,6 +11,7 @@ use crate::{
         hitmap::HitTarget,
         list_view::{priority_glyph, state_glyph},
         state::{BoardColumnData, FocusPane, TuiState},
+        state_ops::board_pick,
     },
 };
 
@@ -27,11 +28,15 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     let focused = state.focus == FocusPane::Main;
     let is_ascii = state.icons == ASCII_ICONS;
     let cols = state.board_columns();
+    let all_cards = cols.iter().flat_map(|c| &c.issues);
+    state.sla_wake = crate::models::sla::next_sla_transition(all_cards, state.frame_utc);
     if cols.is_empty() {
         return;
     }
 
     state.board_col = state.board_col.min(cols.len().saturating_sub(1));
+    let selected = board_pick(&cols, state.board_col, state.board_row);
+    state.frame_selected = selected.map(|i| i.id.clone());
     if state.board_col_scrolls.len() < cols.len() {
         state.board_col_scrolls.resize(cols.len(), 0);
     }

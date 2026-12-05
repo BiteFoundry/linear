@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use bitefoundry_media::pixel_layer::{flush_kitty_cleanup_if_used, PixelLayerTracker};
 use bitefoundry_tui_chrome::{
-    draw_synchronized, install_panic_hook, next_loop_deadline, open_resilient_terminal,
+    draw_synchronized, install_panic_hook, next_loop_deadline, open_resilient_stdout,
     register_panic_cleanup, EventReader, FramePacer, SafeCursorBackend, TermEventBacklog,
     TerminalGuard, TerminalOptions, BATCH_EVENT_CAP, BATCH_TIME_CAP,
 };
@@ -20,7 +20,6 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use crate::{
     config::AppConfig,
-    models::sla::next_sla_transition,
     service::LinearService,
     tui::{
         effects::{apply_async_result, dispatch_effects, AsyncResult, TerminalHandles},
@@ -38,7 +37,7 @@ mod quit_tests;
 mod realtime_tests;
 
 /// Resilient Ratatui terminal type immune to DSR cursor-query timeouts (QA #4).
-pub type TuiTerminal = Terminal<SafeCursorBackend<CrosstermBackend<io::Stdout>>>;
+pub type TuiTerminal = Terminal<SafeCursorBackend<CrosstermBackend<io::BufWriter<io::Stdout>>>>;
 
 const SPINNER_TICK_INTERVAL: Duration = Duration::from_millis(80);
 
@@ -56,7 +55,7 @@ pub async fn run_event_loop(
     });
 
     let mut guard = TerminalGuard::enter_with_options(TerminalOptions::default())?;
-    let mut terminal = open_resilient_terminal(io::stdout())?;
+    let mut terminal = open_resilient_stdout()?;
     terminal.clear()?;
     let (term_ev_tx, mut term_ev_rx) = unbounded_channel();
     let event_reader = EventReader::spawn(move |ev| term_ev_tx.send(ev).is_ok())?;
@@ -181,17 +180,13 @@ pub fn compute_loop_deadline(
         now,
     )
     .into_iter()
-    .chain(next_sla_wake(state, now))
+    .chain(next_sla_wake(state, dirty, now))
     .min()
 }
 
-fn next_sla_wake(state: &TuiState, now: Instant) -> Option<Instant> {
-    let inbox_issue = state
-        .inbox_active()
-        .then(|| state.selected_issue())
-        .flatten();
-    let issues = state.visible_issue_refs().chain(inbox_issue.as_ref());
-    let next = next_sla_transition(issues, state.frame_utc)?;
+/// When the next SLA badge the last frame drew changes; a pending frame recomputes it.
+fn next_sla_wake(state: &TuiState, dirty: bool, now: Instant) -> Option<Instant> {
+    let next = state.sla_wake.filter(|_| !dirty)?;
     let delay = (next - chrono::Utc::now()).to_std().unwrap_or_default();
     now.checked_add(delay)
 }
@@ -259,4 +254,24 @@ async fn wait_into_backlog(
         }
     }
     WaitOutcome::Events
+}
+
+#[cfg(test)]
+mod sla_wake_tests {
+    use super::*;
+
+    #[test]
+    fn a_pending_frame_waits_for_the_pacer_instead_of_a_passed_sla_wake() {
+        let mut state = TuiState::new_demo("linear-dark", false, false);
+        let now = Instant::now();
+        let mut pacer = FramePacer::default();
+        pacer.mark_rendered(now);
+        state.sla_wake = Some(chrono::Utc::now() - chrono::Duration::seconds(1));
+
+        assert_eq!(compute_loop_deadline(&state, false, &pacer, now), Some(now));
+        assert_eq!(
+            compute_loop_deadline(&state, true, &pacer, now),
+            pacer.next_render_deadline(now)
+        );
+    }
 }

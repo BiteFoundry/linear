@@ -86,9 +86,8 @@ pub(super) fn selected_project_inspector(
     width: u16,
     ascii: bool,
 ) -> Option<(DetailCacheKey, impl FnOnce(&TuiState) -> DetailStream)> {
-    let project = state.selected_project()?.clone();
+    let project = state.selected_project()?;
     let extras = state.project_extras.get(&project.id);
-    let extras = extras.cloned().unwrap_or_default();
     let in_project = |i: &&crate::models::LinearIssue| {
         !i.archived && i.project_id.as_deref() == Some(project.id.as_str())
     };
@@ -110,17 +109,19 @@ pub(super) fn selected_project_inspector(
             project.target_date,
             project.description
         ),
-        comment_count: extras.updates.len(),
-        sub_issue_count: extras.milestones.len(),
+        comment_count: extras.map_or(0, |e| e.updates.len()),
+        sub_issue_count: extras.map_or(0, |e| e.milestones.len()),
         extras_count: (counts.0, counts.1, 0),
         width,
         theme_id: state.palette.resolved_id.clone(),
         ascii_icons: ascii,
     };
     let build = move |state: &TuiState| {
+        let project = state.selected_project().expect("selected above");
+        let extras = state.project_extras.get(&project.id);
         build_project_stream(
-            &project,
-            &extras,
+            project,
+            &extras.cloned().unwrap_or_default(),
             counts,
             usize::from(width),
             &state.palette,

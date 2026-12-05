@@ -326,6 +326,7 @@ async fn run_bootstrap_step(
                 busy: false,
                 summary: "Idle".to_string(),
             });
+            shrink_memory(storage);
         }
         Err(err) => {
             handle_sync_failure(
@@ -362,6 +363,9 @@ async fn run_delta_step(
             breaker.record_success(&SyncLane::Issues);
             if let Err(err) = super::inbox::sync_inbox(client, storage).await {
                 warn!(error = %err, "Linear inbox sync failed");
+            }
+            if report.issues_upserted > 0 {
+                shrink_memory(storage);
             }
             let _ = event_tx.send(SyncEvent::IssuesDeltaSynced {
                 report,
@@ -412,6 +416,12 @@ async fn run_issue_detail_step(
             );
         }
     }
+}
+
+/// Hands SQLite's spare page cache back to the OS after a sync wrote rows.
+fn shrink_memory(storage: &Storage) {
+    let storage = storage.clone();
+    tokio::task::spawn_blocking(move || storage.shrink_memory());
 }
 
 fn handle_sync_failure(

@@ -52,7 +52,16 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
         ascii: is_ascii,
         ..state.palette.frame_styles()
     };
-    for (vis_idx, line) in rows.iter().skip(state.nav_scroll).take(view_h).enumerate() {
+    let shown: Vec<_> = rows.iter().skip(state.nav_scroll).take(view_h).collect();
+    let navs: Vec<_> = shown
+        .iter()
+        .filter_map(|line| match line {
+            RailLine::Item(idx) => state.nav_items.get(*idx),
+            RailLine::Header(_) => None,
+        })
+        .collect();
+    let mut counts = state.nav_counts(&navs).into_iter();
+    for (vis_idx, line) in shown.into_iter().enumerate() {
         let y = area.y.saturating_add(vis_idx as u16);
         let row_rect = Rect::new(area.x, y, content_w, 1);
         match line {
@@ -67,7 +76,8 @@ pub fn render_nav_pane(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
                 );
             }
             RailLine::Item(idx) => {
-                render_nav_item_row(buf, row_rect, *idx, focused, is_ascii, state);
+                let count = counts.next().unwrap_or_default();
+                render_nav_item_row(buf, row_rect, *idx, count, focused, is_ascii, state);
             }
         }
     }
@@ -136,6 +146,7 @@ fn render_nav_item_row(
     buf: &mut Buffer,
     row_rect: Rect,
     idx: usize,
+    count: usize,
     focused: bool,
     is_ascii: bool,
     state: &mut TuiState,
@@ -160,7 +171,7 @@ fn render_nav_item_row(
     let label = state.nav_label(item);
     let count_str = match item {
         NavItem::Favorite { .. } => String::new(),
-        _ => format!(" {}", state.count_for_nav(item)),
+        _ => format!(" {count}"),
     };
     let w = usize::from(row_rect.width);
     let cw = UnicodeWidthStr::width(count_str.as_str());
