@@ -163,7 +163,7 @@ fn search_via_fts5(
     let mut hits = Vec::new();
     let rows = stmt.query_map(params_from_iter(vals), |row| {
         let issue = map_issue_row(row)?;
-        let rank: f64 = row.get(25).unwrap_or(0.0);
+        let rank: f64 = row.get("rank")?;
         Ok((issue, rank, row.get::<_, String>("comments_text")?))
     })?;
     for row in rows {

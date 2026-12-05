@@ -194,6 +194,21 @@ See the HTTP endpoint reference and architecture guide. [HTTP endpoints](https:/
 - The npm `postinstall` script runs offline. It hardlinks the native binary already installed by the `@bitefoundry/linear-<os>-<arch>` optional dependency, with a symlink fallback on Unix and a copy fallback on Windows.
 - The SQLite cache stays on your machine and uses mode `0600` on Unix. `linear logout` stops the background daemon and removes the cache from the selected data directory.
 
+### Verifying Release Binaries
+
+Download the release asset and its matching `SHA256SUMS.txt` from the same GitHub Release. Current releases publish `SHA256SUMS.txt` and GitHub build-provenance attestations for release archives (`.tar.gz`/`.zip`), standalone Windows x64 `linear.exe`, and `SHA256SUMS.txt` itself (npm packages also publish with `--provenance`):
+
+```sh
+# Verify build provenance for a downloaded archive or linear.exe (and optionally SHA256SUMS.txt)
+gh attestation verify linear.exe --repo BiteFoundry/linear
+gh attestation verify SHA256SUMS.txt --repo BiteFoundry/linear
+
+# Verify SHA-256 checksum (confirm your downloaded filename prints "OK")
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+Windows executables are not yet Authenticode-signed; verify downloaded binaries with `gh attestation verify` or `SHA256SUMS.txt` before running.
+
 ## License
 
 MIT — Copyright (c) 2026 BiteFoundry.

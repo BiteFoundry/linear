@@ -1,6 +1,6 @@
 {
   "name": "@bitefoundry/linear-win32-arm64",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Prebuilt linear binary for Windows arm64",
   "repository": {
     "type": "git",
