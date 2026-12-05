@@ -316,6 +316,9 @@ impl Storage {
 }
 
 fn upsert_workflow_states(tx: &Transaction<'_>, states: &[WorkflowState]) -> Result<()> {
+    if states.is_empty() {
+        return Ok(());
+    }
     let mut stmt = tx.prepare_cached(
         "INSERT INTO workflow_states (id, name, state_type, color, position, team_id)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)

@@ -84,3 +84,45 @@ fn group_rows<T>(
     }
     Ok(groups)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Storage;
+    use crate::{
+        demo::{demo_issues, load_demo_storage},
+        models::{LinearIssue, WorkspaceMetadata},
+    };
+
+    #[test]
+    fn fts_title_match_returns_positive_score() -> anyhow::Result<()> {
+        let storage = Storage::open_in_memory()?;
+        let issue = LinearIssue {
+            title: "Investigate latency".into(),
+            due_date: Some("2026-12-31".into()),
+            ..demo_issues().remove(0)
+        };
+        storage.upsert_issues_batch(&[issue])?;
+        let hits = storage.search_issues("latency", None, 1)?;
+        let hit = hits.first().expect("title matches latency");
+        assert!(hit.score > 0.0, "FTS score was {}", hit.score);
+        Ok(())
+    }
+
+    #[test]
+    fn empty_workflow_states_skip_issue_updates() -> anyhow::Result<()> {
+        let storage = load_demo_storage()?;
+        storage.pool.write_conn().execute_batch(
+            "CREATE TEMP TABLE issue_updates (issue_id TEXT);
+             CREATE TEMP TRIGGER count_issue_updates AFTER UPDATE ON issues
+             BEGIN INSERT INTO issue_updates VALUES (NEW.id); END;",
+        )?;
+        storage.upsert_workspace_metadata(&WorkspaceMetadata::default())?;
+        let updates: i64 = storage.pool.write_conn().query_row(
+            "SELECT COUNT(*) FROM issue_updates",
+            [],
+            |row| row.get(0),
+        )?;
+        assert_eq!(updates, 0);
+        Ok(())
+    }
+}
