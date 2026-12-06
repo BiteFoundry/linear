@@ -210,7 +210,7 @@ fn list_lines(issues: &[LinearIssue], group: GroupKey) -> Vec<ListLine> {
 
 pub(super) fn rows_offset(state: &TuiState, selected: usize, total: usize, view_h: usize) -> usize {
     if state.list_follow_selection {
-        selection_offset(selected, total, state.list_scroll, view_h)
+        selection_offset(selected, total, view_h, state.list_scroll)
     } else {
         state.list_scroll.min(total.saturating_sub(view_h))
     }

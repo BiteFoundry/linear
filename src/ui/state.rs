@@ -203,7 +203,7 @@ pub struct TuiState {
     /// drawn after it; cleared as each frame starts.
     pub(crate) frame_selected: Option<String>,
     /// Next SLA badge change among the issues the last frame drew.
-    pub(crate) sla_wake: Option<chrono::DateTime<chrono::Utc>>,
+    pub sla_wake: Option<chrono::DateTime<chrono::Utc>>,
     pub(crate) view_pref_storage: Option<crate::storage::Storage>,
     pub authenticated: bool,
     pub demo_mode: bool,

@@ -99,8 +99,8 @@ pub fn render_board_view(buf: &mut Buffer, area: Rect, state: &mut TuiState) {
     state.board_horiz_offset = selection_offset(
         state.board_col,
         cols.len(),
-        state.board_horiz_offset,
         max_visible_cols,
+        state.board_horiz_offset,
     );
 
     let visible_count = max_visible_cols;
@@ -203,7 +203,7 @@ fn render_board_column(
     let scroll_ref = &mut state.board_col_scrolls[col_idx];
     if is_active_col {
         let sel = state.board_row.min(col.issues.len().saturating_sub(1));
-        *scroll_ref = selection_offset(sel, col.issues.len(), *scroll_ref, slots);
+        *scroll_ref = selection_offset(sel, col.issues.len(), slots, *scroll_ref);
     } else if *scroll_ref >= col.issues.len() {
         *scroll_ref = 0;
     }

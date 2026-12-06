@@ -400,6 +400,13 @@ async fn mcp_endpoint_serves_read_only_tools_until_writes_are_allowed() {
     assert_eq!(teams["result"]["isError"], json!(false));
     let (_, blocked) = post_mcp(&srv, token, tool_call("update_project", rename.clone())).await;
     assert_eq!(blocked["result"]["isError"], json!(true));
+    let reason = blocked["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        reason.contains("read-only")
+            && reason.contains("--mcp-allow-write")
+            && !reason.contains("--read-only"),
+        "{reason}"
+    );
 
     let policy = ServePolicy {
         mcp_allow_write: true,

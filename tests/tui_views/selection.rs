@@ -10,8 +10,9 @@ use linear_cli::{
     tui::effects::{apply_async_result, AsyncResult},
     ui::{
         action::{handle_key_event, handle_mouse_event, overlays_v03::IssueOperation},
+        filter_bar::{GroupKey, SortKey},
         hitmap::{HitTarget, ScrollbarId},
-        state::{FocusPane, NavItem, OverlayState, TuiState, UiEffect},
+        state::{FocusPane, NavItem, OverlayState, TuiState, UiEffect, ViewMode},
     },
 };
 
@@ -417,4 +418,159 @@ fn pointer_moves_repaint_only_when_they_reach_another_row() {
     assert!(move_to(row.x + 8, row.y + 1));
     let pos = state.hover.pos.map(|p| (p.x, p.y));
     assert_eq!(pos, Some((row.x + 8, row.y + 1)));
+}
+
+fn on_screen(state: &TuiState, target: HitTarget) -> bool {
+    state.hitmap.find_rect(|t| *t == target).is_some()
+}
+
+#[test]
+fn keyboard_moves_scroll_the_row_card_column_and_rail_item_into_view() {
+    let mut state = demo_state();
+    draw(&mut state, 120, 14);
+    for _ in 0..19 {
+        type_keys(&mut state, "j");
+        draw(&mut state, 120, 14);
+        let row = state.selected_issue_idx;
+        assert!(on_screen(&state, HitTarget::ListRow(row)), "row {row}");
+    }
+    assert_eq!(state.selected_issue_idx, 19);
+
+    state.view_mode = ViewMode::Board;
+    let cols = state.board_columns();
+    let tallest = (0..cols.len()).max_by_key(|&c| cols[c].issues.len());
+    (state.board_col, state.board_row) = (tallest.expect("board columns"), 0);
+    for _ in 1..cols[state.board_col].issues.len() {
+        type_keys(&mut state, "j");
+        draw(&mut state, 120, 14);
+        let (col, row) = (state.board_col, state.board_row);
+        assert!(
+            on_screen(&state, HitTarget::BoardCard { col, row }),
+            "card {row}"
+        );
+    }
+    assert_eq!(state.board_row + 1, cols[state.board_col].issues.len());
+
+    // Narrow enough that the columns scroll sideways.
+    state.board_col = 0;
+    for _ in 1..cols.len() {
+        press(&mut state, KeyCode::Right);
+        draw(&mut state, 60, 14);
+        let col = state.board_col;
+        assert!(
+            on_screen(&state, HitTarget::BoardColumn(col)),
+            "column {col}"
+        );
+    }
+    assert_eq!(state.board_col + 1, cols.len());
+
+    let mut state = demo_state();
+    state
+        .nav_items
+        .extend(std::iter::repeat_n(NavItem::AllIssues, 24));
+    state.focus = FocusPane::Nav;
+    draw(&mut state, 120, 14);
+    for _ in 1..state.nav_items.len() {
+        type_keys(&mut state, "j");
+        draw(&mut state, 120, 14);
+        let nav = state.selected_nav;
+        assert!(on_screen(&state, HitTarget::NavRow(nav)), "nav {nav}");
+    }
+    assert_eq!(state.selected_nav + 1, state.nav_items.len());
+}
+
+fn select(state: &mut TuiState, identifier: &str) {
+    let visible = state.visible_issues();
+    let idx = visible.iter().position(|i| i.identifier == identifier);
+    state.selected_issue_idx = idx.expect("visible issue");
+}
+
+fn selected(state: &TuiState) -> String {
+    state.selected_issue().expect("selected issue").identifier
+}
+
+#[test]
+fn priority_and_status_changes_keep_the_cursor_on_the_moved_issue() {
+    // Sorted by priority, Urgent moves ENG-5 up the list.
+    let mut state = demo_state();
+    state.view.sort = SortKey::Priority;
+    select(&mut state, "ENG-5");
+    let row = state.selected_issue_idx;
+    type_keys(&mut state, "p1");
+    press(&mut state, KeyCode::Enter);
+    assert_eq!(issue(&state, "ENG-5").priority, 1);
+    assert_ne!(state.selected_issue_idx, row);
+    assert_eq!(selected(&state), "ENG-5");
+
+    // Grouped by status, a new status moves ENG-5 into another group.
+    let mut state = demo_state();
+    state.view.group = GroupKey::Status;
+    select(&mut state, "ENG-5");
+    let (row, status) = (state.selected_issue_idx, issue(&state, "ENG-5").state_id);
+    type_keys(&mut state, "sj");
+    press(&mut state, KeyCode::Enter);
+    assert_ne!(issue(&state, "ENG-5").state_id, status);
+    assert_ne!(state.selected_issue_idx, row);
+    assert_eq!(selected(&state), "ENG-5");
+}
+
+#[test]
+fn a_cursor_moved_during_the_write_stays_put_when_it_lands_or_rolls_back() {
+    for accept in [true, false] {
+        let mut state = demo_state();
+        state.view.sort = SortKey::Priority;
+        select(&mut state, "ENG-5");
+        type_keys(&mut state, "p1");
+        press(&mut state, KeyCode::Enter);
+        let (issue_id, _, prev_snapshot) = updates(&mut state).remove(0);
+
+        // While ENG-5 is in flight the user moves on to the issue below it.
+        state.focus = FocusPane::Main;
+        type_keys(&mut state, "j");
+        let (other, row) = (selected(&state), state.selected_issue_idx);
+        assert_ne!(other, "ENG-5");
+        let result = if accept {
+            // The server's record wins: someone lowered the priority meanwhile.
+            let mut server = issue(&state, "ENG-5");
+            server.priority = 4;
+            Ok(server)
+        } else {
+            Err("429 rate limited".into())
+        };
+        apply_async_result(
+            &mut state,
+            &mut None,
+            AsyncResult::IssueUpdated {
+                task_id: format!("update:{issue_id}"),
+                prev_snapshot,
+                result,
+            },
+        );
+        assert_ne!(state.selected_issue_idx, row, "accept={accept}");
+        assert_eq!(selected(&state), other, "accept={accept}");
+    }
+}
+
+#[test]
+fn a_record_landing_in_place_leaves_a_wheel_scrolled_list_where_it_is() {
+    let mut state = demo_state();
+    draw(&mut state, 120, 14);
+    let track = state.scrollbar_geoms[&ScrollbarId::List].track;
+    assert!(handle_mouse_event(
+        &mut state,
+        MouseEvent {
+            kind: MouseEventKind::ScrollDown,
+            column: track.x,
+            row: track.y,
+            modifiers: KeyModifiers::NONE,
+        }
+    ));
+    draw(&mut state, 120, 14);
+    let scrolled = state.list_scroll;
+    assert!(scrolled > 0);
+
+    let unchanged = state.selected_issue().expect("selected issue");
+    state.upsert_issue_in_memory(unchanged);
+    draw(&mut state, 120, 14);
+    assert_eq!(state.list_scroll, scrolled);
 }

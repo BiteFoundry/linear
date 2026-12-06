@@ -773,6 +773,7 @@ fn sla_badges_schedule_a_one_shot_wake_and_render_the_exact_deadline() {
     let pacer = FramePacer::default();
     let breach = chrono::Utc::now() + chrono::Duration::hours(3);
     let deadline = breach.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let expected_wake: chrono::DateTime<chrono::Utc> = deadline.parse().unwrap();
     state.issues[0].sla_type = Some("all".into());
     assert_eq!(compute_loop_deadline(&state, false, &pacer, now), None);
 
@@ -784,8 +785,14 @@ fn sla_badges_schedule_a_one_shot_wake_and_render_the_exact_deadline() {
         text.contains("SLA~") && text.contains("SLA deadline") && text.contains(&deadline),
         "{text}"
     );
+    assert_eq!(state.sla_wake, Some(expected_wake));
+    let before_utc = chrono::Utc::now();
     let wake = compute_loop_deadline(&state, false, &pacer, now).unwrap();
-    assert!((10_795..=10_800).contains(&wake.duration_since(now).as_secs()));
+    let after_utc = chrono::Utc::now();
+    let bounds = (expected_wake - after_utc).to_std().unwrap()
+        ..=(expected_wake - before_utc).to_std().unwrap();
+    let delay = wake.duration_since(now);
+    assert!(bounds.contains(&delay), "{delay:?} outside {bounds:?}");
 
     state.issues[0].sla_breaches_at = None;
     state.view_mode = ViewMode::Board;
