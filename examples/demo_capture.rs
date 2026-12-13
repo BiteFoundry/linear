@@ -25,8 +25,22 @@ use ratatui::{
 use serde_json::{json, Value};
 use unicode_width::UnicodeWidthStr;
 
-const WIDTH: u16 = 120;
-const HEIGHT: u16 = 34;
+const DEFAULT_WIDTH: u16 = 120;
+const DEFAULT_HEIGHT: u16 = 34;
+
+fn demo_cols() -> u16 {
+    std::env::var("DEMO_COLS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(DEFAULT_WIDTH)
+}
+
+fn demo_rows() -> u16 {
+    std::env::var("DEMO_ROWS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(DEFAULT_HEIGHT)
+}
 
 fn env_path(name: &str) -> Option<PathBuf> {
     std::env::var_os(name)
@@ -228,7 +242,7 @@ fn capture_buffer(buf: &Buffer, duration_ms: u32, bg: [u8; 3], fg: [u8; 3]) -> V
 }
 
 fn render_and_capture(state: &mut TuiState, duration_ms: u32) -> Value {
-    let backend = TestBackend::new(WIDTH, HEIGHT);
+    let backend = TestBackend::new(demo_cols(), demo_rows());
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
         .draw(|frame| render(frame, state))
@@ -431,8 +445,8 @@ fn main() {
 
     let mode_str = if light_mode { "light" } else { "dark" };
     let spec = json!({
-        "width": WIDTH,
-        "height": HEIGHT,
+        "width": demo_cols(),
+        "height": demo_rows(),
         "mode": mode_str,
         "bg": base_bg,
         "fg": base_fg,
