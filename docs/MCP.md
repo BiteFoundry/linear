@@ -1,6 +1,6 @@
-# Linear MCP Server & Local HTTP API (`:8794`)
+# Linear MCP Server & Local HTTP API (`:8798`)
 
-`BiteFoundry/linear` exposes both a hardened stdio **Model Context Protocol (MCP)** server (`linear mcp`) powered by `bitefoundry-mcp` and a hardened loopback **HTTP JSON API** (`linear serve`, default `127.0.0.1:8794`) powered by `bitefoundry-serve`.
+`BiteFoundry/linear` exposes both a hardened stdio **Model Context Protocol (MCP)** server (`linear mcp`) powered by `bitefoundry-mcp` and a hardened loopback **HTTP JSON API** (`linear serve`, default `127.0.0.1:8798`) powered by `bitefoundry-serve`.
 
 ---
 
@@ -116,17 +116,17 @@ linear mcp --read-only
 
 ---
 
-## Local HTTP API (`127.0.0.1:8794`)
+## Local HTTP API (`127.0.0.1:8798`)
 
-Start the local HTTP JSON server on port `8794`:
+Start the local HTTP JSON server on port `8798`:
 
 ```sh
-linear serve --host 127.0.0.1 --port 8794
+linear serve --host 127.0.0.1 --port 8798
 ```
 
 ### Security Model (`bitefoundry-serve`)
 
-- **Loopback-First**: Defaults to `127.0.0.1:8794`. Without `--token`, generates a random 64-hex-character Bearer token for the session (printed once to `stderr`).
+- **Loopback-First**: Defaults to `127.0.0.1:8798`. Without `--token`, generates a random 64-hex-character Bearer token for the session (printed once to `stderr`).
 - **Non-Loopback Protection**: Binding to a non-loopback IP (e.g. `0.0.0.0`) **always** requires an explicit `--token` (or `LINEAR_SERVE_TOKEN`); `--allow-keyless` is rejected on non-loopback binds.
 - **DNS-Rebinding Protection**: Rejects non-loopback `Host` headers with `403 Forbidden` unless explicitly permitted via `--allowed-host`.
 - **CSRF Protection**: Rejects browser requests carrying `Sec-Fetch-Site: cross-site` or unlisted `Origin` headers with `403 Forbidden` unless allowed via `--allow-origin`.

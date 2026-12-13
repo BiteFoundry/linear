@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 /// Default Linear GraphQL endpoint.
 pub const DEFAULT_API_BASE_URL: &str = "https://api.linear.app/graphql";
 /// Default local HTTP API port for `linear serve`.
-pub const DEFAULT_HTTP_PORT: u16 = 8794;
+pub const DEFAULT_HTTP_PORT: u16 = 8798;
 /// Default background delta sync interval in seconds.
 pub const DEFAULT_SYNC_INTERVAL_SECS: u64 = 60;
 /// Client ID of the public BiteFoundry OAuth app registered with Linear. PKCE needs no secret,

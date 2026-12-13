@@ -1,4 +1,4 @@
-//! Unified Linear domain service shared across CLI, Local HTTP API (`:8794`), and MCP tools.
+//! Unified Linear domain service shared across CLI, Local HTTP API (`:8798`), and MCP tools.
 //!
 //! Seamlessly supports both live Linear GraphQL + SQLite WAL/FTS5 sync and the deterministic
 //! zero-login `--demo` workspace fixture.

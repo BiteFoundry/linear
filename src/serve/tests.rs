@@ -41,7 +41,7 @@ pub(super) async fn spawn_demo_server(token: Option<&str>, policy: ServePolicy) 
 #[test]
 fn remote_bind_rejects_missing_token_and_allow_keyless() {
     for keyless in [false, true] {
-        let err = resolve_serve_config("0.0.0.0", 8794, None, None, keyless, &[]).unwrap_err();
+        let err = resolve_serve_config("0.0.0.0", 8798, None, None, keyless, &[]).unwrap_err();
         assert!(
             err.to_string()
                 .to_ascii_lowercase()
@@ -51,12 +51,12 @@ fn remote_bind_rejects_missing_token_and_allow_keyless() {
     }
 
     let (_, explicit) =
-        resolve_serve_config("0.0.0.0", 8794, Some("secret-token"), None, false, &[]).unwrap();
+        resolve_serve_config("0.0.0.0", 8798, Some("secret-token"), None, false, &[]).unwrap();
     assert_eq!(explicit, ServeAuth::Token("secret-token".into()));
 
     // Loopback without token generates a 64-hex random token.
-    let (_, gen1) = resolve_serve_config("127.0.0.1", 8794, None, None, false, &[]).unwrap();
-    let (_, gen2) = resolve_serve_config("127.0.0.1", 8794, None, None, false, &[]).unwrap();
+    let (_, gen1) = resolve_serve_config("127.0.0.1", 8798, None, None, false, &[]).unwrap();
+    let (_, gen2) = resolve_serve_config("127.0.0.1", 8798, None, None, false, &[]).unwrap();
     assert!(gen1.is_generated());
     let tok1 = gen1.token().expect("generated token");
     assert_eq!(tok1.len(), 64);
@@ -64,7 +64,7 @@ fn remote_bind_rejects_missing_token_and_allow_keyless() {
     assert_ne!(gen1.token(), gen2.token());
 
     // Loopback with --allow-keyless succeeds.
-    let (_, keyless) = resolve_serve_config("127.0.0.1", 8794, None, None, true, &[]).unwrap();
+    let (_, keyless) = resolve_serve_config("127.0.0.1", 8798, None, None, true, &[]).unwrap();
     assert!(keyless.is_keyless());
 }
 
@@ -133,7 +133,7 @@ async fn dns_rebinding_host_and_csrf_cross_site_requests_are_rejected() {
     let bad_host = srv
         .client
         .get(format!("{}/health", srv.base_url))
-        .header(header::HOST, "evil.example:8794")
+        .header(header::HOST, "evil.example:8798")
         .send()
         .await
         .unwrap();
@@ -189,7 +189,7 @@ async fn dns_rebinding_host_and_csrf_cross_site_requests_are_rejected() {
     let allowed = custom_srv
         .client
         .get(format!("{}/health", custom_srv.base_url))
-        .header(header::HOST, "linear.internal:8794")
+        .header(header::HOST, "linear.internal:8798")
         .header(header::ORIGIN, "https://app.example.com")
         .send()
         .await

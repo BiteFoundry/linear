@@ -2,7 +2,7 @@
 
 ## Overview
 
-`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8794`), 61 MCP tools (stdio and `POST /mcp`), offline SQLite WAL + FTS5 search, realtime WebSocket subscriptions, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
+`BiteFoundry/linear` is a single-binary Rust terminal client and AI agent toolkit for Linear built directly on the **BiteFoundry 11-Crate Starter Pack**, delivering CLI, local HTTP JSON API (`127.0.0.1:8798`), 61 MCP tools (stdio and `POST /mcp`), offline SQLite WAL + FTS5 search, realtime WebSocket subscriptions, 2-lane delta sync, single-instance IPC daemon, and a 60fps List/Kanban TUI.
 
 ## BiteFoundry Starter Pack Mapping
 
@@ -12,7 +12,7 @@
 | `bitefoundry-auth` | OS keyring (`bitefoundry-linear`) with 800ms D-Bus hang guard & `0600` atomic fallback, `LINEAR_*` external token broker, OAuth 2.0 PKCE loopback login. |
 | `bitefoundry-sqlite` | 4-reader WAL `SqlitePool`, migrations, trigram → unicode61 FTS5 tokenizer selection, CJK `LIKE` fallback, UTF-8 safe contextual snippets. |
 | `bitefoundry-mcp` | Bounded 8 MiB stdio JSON-RPC 2.0 loop, protocol negotiation, `LazyMcpHandler`, `--read-only` policy, literal `confirm: true` gate, UTF-8 output truncation. |
-| `bitefoundry-serve` | Loopback-first Axum `0.8` hardening on `127.0.0.1:8794` — DNS-rebinding `Host` guard, `Sec-Fetch-Site` / `Origin` CSRF guard, constant-time 64-hex Bearer token auth. |
+| `bitefoundry-serve` | Loopback-first Axum `0.8` hardening on `127.0.0.1:8798` — DNS-rebinding `Host` guard, `Sec-Fetch-Site` / `Origin` CSRF guard, constant-time 64-hex Bearer token auth. |
 | `bitefoundry-theme` | `linear-dark` / `linear-light` semantic presets (`#5E6AD2` Linear indigo) and live Theme Picker (`t`). |
 | `bitefoundry-tui-mouse` | `HitMap`, divider/scrollbar drags, text selection + OSC52 copy, Day-1 native Kanban/sidebar drag-and-drop. |
 | `bitefoundry-tui-chrome` | `SafeCursorBackend`, 0% idle `EventReader`, `FramePacer`, `ActionRegistry` + `which-key`, `Ctrl+K` `PaletteState`, confirm/help/context/list modals. |
@@ -55,7 +55,7 @@ Non-TTY and `--json` invocations never open a browser or block on stdin prompts;
 ### 4. Security Model
 
 - `#![forbid(unsafe_code)]` and `#![cfg_attr(not(test), deny(clippy::unwrap_used))]` crate-wide.
-- **HTTP (`127.0.0.1:8794`)** continues to serve the existing route set with loopback bind by default, an auto-generated 32-byte CSPRNG Bearer token, a DNS-rebinding `Host` check, and rejection of cross-site fetches and foreign origins. Non-loopback binds require a token.
+- **HTTP (`127.0.0.1:8798`)** continues to serve the existing route set with loopback bind by default, an auto-generated 32-byte CSPRNG Bearer token, a DNS-rebinding `Host` check, and rejection of cross-site fetches and foreign origins. Non-loopback binds require a token.
 - **MCP** uses an 8 MiB RPC line cap, strict `"additionalProperties": false` input object schemas, and lazy initialization. `--read-only` lists 31 tools and hides and blocks all 30 write tools. The six destructive tools require literal `confirm: true`.
 - **CLI Destructive Guard**: `linear issues archive <ID>` refuses to run without `--confirm`.
 

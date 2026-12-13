@@ -200,12 +200,12 @@ fn invariant_2_mcp_tool_catalog_matches_docs_mcp_and_readme() {
 }
 
 // ---------------------------------------------------------------------------
-// Invariant 3: Default HTTP port (8794) consistency across code & docs
+// Invariant 3: Default HTTP port (8798) consistency across code & docs
 // ---------------------------------------------------------------------------
 
 #[test]
 fn invariant_3_default_http_port_is_consistent_across_code_and_docs() {
-    assert_eq!(DEFAULT_HTTP_PORT, 8794);
+    assert_eq!(DEFAULT_HTTP_PORT, 8798);
     assert_eq!(DEFAULT_SERVE_PORT, DEFAULT_HTTP_PORT);
 
     let mut cmd = Cli::command();

@@ -18,7 +18,7 @@ use crate::{config::DEFAULT_HTTP_PORT, linear::SemanticSearchType, service::sear
 #[command(
     name = "linear",
     version,
-    about = "Fast Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5, HTTP API (:8794) & MCP"
+    about = "Fast Linear terminal client & AI agent toolkit — Issues, Cycles, Projects, Triage, Offline SQLite FTS5, HTTP API (:8798) & MCP"
 )]
 pub struct Cli {
     /// Emit machine-readable JSON output (errors emit JsonErrorEnvelope on stdout + exit 1).
@@ -167,7 +167,7 @@ pub enum Command {
     Whoami,
     /// Inspect local config, TLS extra CAs, credentials, SQLite cache, and daemon status.
     Doctor,
-    /// Start the hardened local HTTP JSON API server (default 127.0.0.1:8794).
+    /// Start the hardened local HTTP JSON API server (default 127.0.0.1:8798).
     Serve(ServeCmdArgs),
     /// Start the stdio JSON-RPC 2.0 MCP server (61 tools).
     Mcp {
