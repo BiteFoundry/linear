@@ -1,6 +1,6 @@
 # linear (`@bitefoundry/linear`)
 
-Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8794`), and **61 typed MCP tools**.
+Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8798`), and **61 typed MCP tools**.
 
 ## Highlights
 
@@ -11,7 +11,7 @@ Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https:/
 - **Offline SQLite WAL + FTS5 Search**: Trigram FTS5 full-text index with automatic CJK/Korean & short-token `LIKE` fallback plus case-insensitive issue identifier lookup (`eng-12` → `ENG-12`).
 - **2-Lane Incremental Delta Sync**: Tracks `updatedAt` Relay cursors and Linear's `X-RateLimit-*` / complexity budget headers with exponential 429 backoff and a single-instance IPC daemon.
 - **61 MCP tools** include 31 available in `--read-only` mode. Six of the 30 write tools require literal `confirm: true`. `bitefoundry-mcp` provides 8 MiB bounded stdio framing and lazy initialization.
-- **Hardened Local HTTP API (`127.0.0.1:8794`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
+- **Hardened Local HTTP API (`127.0.0.1:8798`)**: Powered by `bitefoundry-serve` (DNS-rebinding `Host` guard, `Sec-Fetch-Site: cross-site` CSRF rejection, strict CORS allowlist, and constant-time 64-hex Bearer token auth).
 - **Script-Ready CLI Contract**: `--json` / `-j` always emits structured `JsonErrorEnvelope` payloads on `stdout` with exit code `1` (canonical `"not_authenticated"` code, zero interactive prompts in non-TTY mode).
 
 Open issue activity with `I` and jump to the current Git branch’s issue with `g .`. In the new issue form (`c`), use the Template field to fill the draft. In the comment composer (`m`), type `@` and select a user with `Tab` or `Enter`.
@@ -92,7 +92,7 @@ linear search "cursor pagination" --remote --scope issues --json
 | `linear logout` | Remove saved credentials and the local SQLite cache. |
 | `linear whoami` | Show authenticated Linear viewer, organization, and rate-limit status. |
 | `linear doctor` | Inspect config paths, TLS extra CAs, credentials, SQLite cache, and daemon status. |
-| `linear serve` | Start the hardened local HTTP API server (default `127.0.0.1:8794`). |
+| `linear serve` | Start the hardened local HTTP API server (default `127.0.0.1:8798`). |
 | `linear mcp` | Start the stdio JSON-RPC 2.0 MCP server (`--read-only`, `--max-output-chars`). |
 | `linear daemon` | Control background sync daemon (`start`, `stop`, `status`). |
 | `linear update` | Check for (`--check`) or install SHA-256 verified GitHub Releases updates. |
@@ -175,14 +175,14 @@ Add this configuration to a stdio MCP client such as Claude Desktop or Cursor.
 
 See the MCP guide for tool schemas, read-only mode, and confirmation requirements. [MCP guide](https://github.com/BiteFoundry/linear/blob/master/docs/MCP.md)
 
-### Local HTTP API (`127.0.0.1:8794`)
+### Local HTTP API (`127.0.0.1:8798`)
 
 ```sh
 # Loopback bind generates a per-session 64-hex Bearer token automatically
 linear serve
 
 # Bind with an explicit Bearer token
-linear serve --port 8794 --token "$LINEAR_SERVE_TOKEN"
+linear serve --port 8798 --token "$LINEAR_SERVE_TOKEN"
 
 # Also run MCP write tools at POST /mcp (read-only tools by default)
 linear serve --mcp-allow-write

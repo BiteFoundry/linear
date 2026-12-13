@@ -99,7 +99,7 @@ const SEEDS: &[ProjectSeed] = &[
         start_date: "2026-12-01",
         target_date: "2027-01-10",
         lead: "Jordan Lee",
-        description: "20 hardened stdio MCP tools + local HTTP API on :8794.",
+        description: "20 hardened stdio MCP tools + local HTTP API on :8798.",
         milestones: &[],
         updates: &[],
     },

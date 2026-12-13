@@ -1,4 +1,4 @@
-//! Hardened local HTTP JSON API server (`linear serve`, default `127.0.0.1:8794`)
+//! Hardened local HTTP JSON API server (`linear serve`, default `127.0.0.1:8798`)
 //! powered by `axum` and [`bitefoundry_serve`].
 //!
 //! Endpoints:
@@ -59,7 +59,7 @@ use crate::{
 
 /// Default loopback bind address for `linear serve`.
 pub const DEFAULT_SERVE_HOST: &str = "127.0.0.1";
-/// Default TCP port for `linear serve` (`8794`).
+/// Default TCP port for `linear serve` (`8798`).
 pub const DEFAULT_SERVE_PORT: u16 = DEFAULT_HTTP_PORT;
 /// Environment variable consulted when `--token` is omitted.
 pub const SERVE_TOKEN_ENV: &str = "LINEAR_SERVE_TOKEN";

@@ -1,4 +1,4 @@
-//! Request/query DTOs and error mapping for the local Linear HTTP API (`:8794`).
+//! Request/query DTOs and error mapping for the local Linear HTTP API (`:8798`).
 
 use axum::http::StatusCode;
 use bitefoundry_serve::ApiError;

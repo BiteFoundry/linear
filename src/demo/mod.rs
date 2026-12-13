@@ -374,8 +374,8 @@ const DEMO_ISSUES: &[DemoIssueSpec] = &[
     },
     DemoIssueSpec {
         id: "iss-eng-8", identifier: "ENG-8",
-        title: "Expose local HTTP REST API on :8794 with DNS-rebinding & CSRF protection",
-        description: "Bind strictly to `127.0.0.1:8794` via `bitefoundry-serve::harden_router` with constant-time 64-hex Bearer token.",
+        title: "Expose local HTTP REST API on :8798 with DNS-rebinding & CSRF protection",
+        description: "Bind strictly to `127.0.0.1:8798` via `bitefoundry-serve::harden_router` with constant-time 64-hex Bearer token.",
         priority: 2, estimate: Some(3.0), state: ST_TODO, team: "ENG", assignee: ALEX, cycle: CYC_ENG, project: P_MCP, parent: Some(("iss-eng-7", "ENG-7")),
         labels: &[("lbl-security", "security"), ("lbl-feature", "feature")], updated_at: "2026-11-30T10:50:00Z",
     },

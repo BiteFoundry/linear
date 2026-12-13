@@ -12,7 +12,7 @@ expression: buffer_to_text(&buf)
 ─ FAVORITES ───────────   #perf             │  #feature          │  #feature         │  #feature           Priority  ▫ Low
  ★ Bugs                 │ ▫ ENG-14          ││ ▂ ENG-8         AK││ ▂ ENG-5        JL││ ▂ ENG-6        AK  Assignee  Sora Tanaka
  ★ Kanban Polish        │ Add GitHub        ││ Expose local HTTP ││ Add 429          ││ Wire               Project   Offline SQLite Sync
-─ SAVED VIEWS ───────── │ Releases SHA-256  ││ REST API on :8794 ││ exponential      ││ single-instance    Labels    #perf
+─ SAVED VIEWS ───────── │ Releases SHA-256  ││ REST API on :8798 ││ exponential      ││ single-instance    Labels    #perf
  ◇ Bugs               2   #infra            │  #security         │  #infra           │  #infra             Estimate  2 pts
  ◇ My issues          5 │ ▪ DES-6         ST││ ▲ DES-2         MP││ ▂ DES-1        MP││ ▪ DES-3        ST  ────────────────────────────────
  ◇ Urgent             4 │ Capture 12        ││ Optimistic        ││ Design 3-pane    ││ Create             Verify 4-reader WAL pool stays
