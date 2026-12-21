@@ -2,6 +2,8 @@
 
 Fast, single-binary Rust terminal client & AI agent toolkit for [Linear](https://linear.app) — Issues, Inbox, Cycles, Projects, Documents, Initiatives, Triage, Offline SQLite FTS5 search, hardened local HTTP API (`127.0.0.1:8798`), and **61 typed MCP tools**.
 
+[![BiteFoundry/linear MCP server](https://glama.ai/mcp/servers/BiteFoundry/linear/badges/score.svg)](https://glama.ai/mcp/servers/BiteFoundry/linear)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://bitefoundry.dev/assets/demos/linear-dark.avif?v=20261221-4" type="image/avif">
   <source media="(prefers-color-scheme: light)" srcset="https://bitefoundry.dev/assets/demos/linear-light.avif?v=20261221-4" type="image/avif">
