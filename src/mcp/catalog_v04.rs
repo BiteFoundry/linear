@@ -21,7 +21,11 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "semantic_search",
             "Search Linear Semantically",
-            "Search Linear issues, projects, initiatives, and documents in relevance order.",
+            "Enter natural-language text in query to rank results by semantic relevance. \
+             Use types to select any of issue, project, initiative, document (default all). \
+             Set limit for total hits (default 20) and include_archived to include archived \
+             items (default false). Use search_issues or search_documents for cached text \
+             matches, or search_remote for live text results grouped by type.",
             object(&["query"], json!({
                 "query": { "type": "string" },
                 "types": { "type": "array", "items": { "enum": ["issue", "project", "initiative", "document"] } },
@@ -31,7 +35,10 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "suggest_issue_filter",
             "Suggest Issue Filter",
-            "Generate a Linear IssueFilter from a natural-language prompt. Set execute to true or provide a limit to return matching issues. Set execute to false to return the filter only.",
+            "Generate a Linear IssueFilter from a natural-language prompt, optionally scoped \
+             by team or project. Supplying limit runs the filter immediately unless you set \
+             execute=false to preview the suggestion. Without limit, the tool previews the \
+             filter unless you set execute=true to fetch up to 25 issues.",
             object(&["prompt"], json!({
                 "prompt": { "type": "string" },
                 "team": { "type": "string", "description": "Team key, name, or ID." },
@@ -43,13 +50,17 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "list_agent_sessions",
             "List Agent Sessions",
-            "List Linear Agent Sessions.",
+            "List agent sessions with optional include_archived (default false). Returns \
+             { count, sessions } for the first page only, truncated at limit (default 20). \
+             Use get_agent_session for one session and its nested activities.",
             object(&[], json!({ "limit": limit, "include_archived": archived })),
         ),
         read(
             "get_agent_session",
             "Get Agent Session",
-            "Get an Agent Session and its nested activities.",
+            "Get one agent session by id_or_slug (UUID or slug). Set activities_limit to cap \
+             the number of nested activities returned (default 20). Use list_agent_sessions \
+             to find session IDs.",
             object(&["id_or_slug"], json!({
                 "id_or_slug": { "type": "string" }, "activities_limit": limit
             })),
@@ -57,19 +68,25 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "list_release_pipelines",
             "List Release Pipelines",
-            "List Linear release pipelines.",
+            "List release pipelines and their IDs. Set include_archived to include archived \
+             pipelines (default false). Returns { count, pipelines }. Use list_releases to \
+             browse releases by pipeline or get_release for one release and its linked issues.",
             object(&[], json!({ "include_archived": archived })),
         ),
         read(
             "list_releases",
             "List Releases",
-            "List Linear releases, optionally filtered by pipeline ID.",
+            "List releases across all pipelines or set pipeline to a pipeline ID from \
+             list_release_pipelines. Set include_archived to include archived releases (default \
+             false). Automatically collects pages of 50 into { count, releases }. Use \
+             get_release for linked issues.",
             object(&[], json!({ "pipeline": { "type": "string" }, "include_archived": archived })),
         ),
         read(
             "get_release",
             "Get Release",
-            "Get a Linear release and its linked issues.",
+            "Get one release by id_or_slug (UUID or slug). Returns { release } with the first \
+             50 linked issues. Use list_releases to find releases across pipelines.",
             object(&["id_or_slug"], json!({ "id_or_slug": { "type": "string" } })),
         ),
         read(

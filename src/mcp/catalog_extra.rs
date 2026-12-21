@@ -87,7 +87,9 @@ pub(super) fn extra_read_tools() -> Vec<McpToolDef> {
         read(
             "search_documents",
             "Search Documents",
-            "Search cached Linear documents by title and content; returns matches with the text around each hit.",
+            "Search locally cached documents with SQLite LIKE. Each query term must appear \
+             in the title or content. An empty cache may trigger an initial remote sync. \
+             Returns matches with snippets. Use search_issues for cached issues.",
             object(&["query"], json!({
                 "query": { "type": "string", "description": "Search text." },
                 "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20, "description": "Maximum matches to return (default 20)." }

@@ -10,7 +10,10 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "search_remote",
             "Search Linear Workspace",
-            "Search Linear on the server for issues (including archived issues and comment matches), projects, and documents.",
+            "Search the workspace through Linear's live GraphQL API. Results are grouped by \
+             issues (including archived issues and comment matches), projects, and documents. \
+             Use search_issues for cached issues or semantic_search for a single list ranked \
+             by meaning.",
             object(&["query"], json!({
                 "query": { "type": "string", "description": "Search text." },
                 "scope": { "type": "string", "enum": ["all", "issues", "projects", "documents"], "default": "all" },
@@ -80,7 +83,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
             "create_milestone",
             "Create Project Milestone",
             false,
-            "Create a milestone in a project.",
+            "Create a named milestone in a project and return { ok, milestone }. Names are \
+             not deduplicated, so retries can create duplicates. Use update_milestone or \
+             delete_milestone with the milestone ID to change or remove an existing milestone.",
             object(
                 &["project", "name"],
                 json!({
