@@ -184,7 +184,10 @@ fn issue_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "search_issues",
-            "Search Linear issues offline via SQLite FTS5 with automatic CJK/short-token LIKE fallback and exact identifier matching.",
+            "Search locally cached issues with SQLite FTS5, exact identifier matching, and a \
+             LIKE fallback for CJK or short tokens. An empty cache may trigger an initial \
+             remote sync. Use search_remote for live API results or semantic_search to rank \
+             matches by meaning.",
             json!({
                 "type": "object",
                 "required": ["query"],
@@ -285,7 +288,8 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "add_comment",
-            "Post a Markdown comment on a Linear issue.",
+            "Post a new Markdown comment on an issue identified by key or UUID. Returns \
+             { ok, comment }. Use edit_comment with a comment ID to replace existing text.",
             json!({
                 "type": "object",
                 "required": ["issue", "body"],
