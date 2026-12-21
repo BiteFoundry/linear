@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.BiteFoundry/linear",
   "title": "Linear (TUI, CLI & MCP)",
-  "description": "Linear MCP server, CLI, local HTTP API, and TUI in Rust with offline SQLite FTS5 sync & Kanban board.",
+  "description": "Linear MCP server, CLI, local HTTP API, and TUI in Rust with offline SQLite FTS5 & Kanban board.",
   "version": "0.6.3",
   "websiteUrl": "https://bitefoundry.dev/#app-linear",
   "repository": {
