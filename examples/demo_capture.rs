@@ -303,8 +303,8 @@ fn polish_english_demo_state(state: &mut TuiState) {
 
     if let Some(comments) = state.comments_by_issue.get_mut("iss-eng-3") {
         for c in comments.iter_mut() {
-            c.body = "Verified multi-token FTS5 and 2-char prefix queries locally on 10k issues."
-                .into();
+            c.body =
+                "Verified multi-token FTS5 and 2-char prefix queries locally on 10k issues.".into();
         }
     }
     state.comments_by_issue.insert(
