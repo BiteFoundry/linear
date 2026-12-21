@@ -251,7 +251,7 @@ fn render_and_capture(state: &mut TuiState, duration_ms: u32) -> Value {
     capture_buffer(terminal.backend().buffer(), duration_ms, bg, fg)
 }
 
-/// Ensures 100% English demo copy with accurate `linear v0.6.2` facts
+/// Ensures 100% English demo copy with accurate `linear v0.6.3` facts
 /// (61 MCP tools, `:8798` local HTTP API, WebSocket live sync, Kanban DnD, SQLite FTS5).
 fn polish_english_demo_state(state: &mut TuiState) {
     for issue in &mut state.issues {
@@ -260,7 +260,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
                 issue.title =
                     "WebSocket real-time sync + Relay cursor incremental delta sync".into();
                 issue.description = Some(
-                    "## Sync Engine (v0.6.2)\n\
+                    "## Sync Engine (v0.6.3)\n\
                      Stream live workspace mutations over WebSocket and persist `issues_updated_at` \
                      watermarks in SQLite WAL so incremental delta sync preserves API quota.\n\n\
                      ## Highlights\n\
@@ -273,14 +273,14 @@ fn polish_english_demo_state(state: &mut TuiState) {
                 issue.title = "Add trigram SQLite FTS5 index with short-token LIKE fallback".into();
                 issue.description = Some(
                     "Combine SQLite WAL trigram FTS5 indexing with a short-token LIKE fallback \
-                     so offline workspace queries return in < 1ms across 10k+ cached issues."
+                     so offline workspace queries run locally across 10k+ cached issues."
                         .into(),
                 );
             }
             "ENG-7" => {
                 issue.title = "Ship 61 stdio MCP tools with confirm:true destructive guards".into();
                 issue.description = Some(
-                    "## Linear v0.6.2 MCP Suite\n\
+                    "## Linear v0.6.3 MCP Suite\n\
                      31 read-only tools + 30 write tools over `bitefoundry-mcp` with 8 MiB \
                      bounded framing, `--read-only` mode, and literal `confirm: true` guards."
                         .into(),
@@ -290,7 +290,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
                 issue.title =
                     "Expose local HTTP REST API on :8798 with CSRF & Host hardening".into();
                 issue.description = Some(
-                    "## Local HTTP API (v0.6.2)\n\
+                    "## Local HTTP API (v0.6.3)\n\
                      Bind strictly to `127.0.0.1:8798` via `bitefoundry-serve::harden_router` \
                      with DNS-rebinding `Host` guards, `Sec-Fetch-Site` CSRF rejection, and \
                      constant-time 64-hex Bearer token auth (zero collision with gdocs :8794)."
@@ -303,7 +303,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
 
     if let Some(comments) = state.comments_by_issue.get_mut("iss-eng-3") {
         for c in comments.iter_mut() {
-            c.body = "Verified multi-token FTS5 and 2-char prefix queries return in < 1ms on 10k issues."
+            c.body = "Verified multi-token FTS5 and 2-char prefix queries locally on 10k issues."
                 .into();
         }
     }
@@ -312,7 +312,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
         vec![LinearComment {
             id: "cmt-eng8-1".into(),
             issue_id: "iss-eng-8".into(),
-            body: "Port :8798 verified clean alongside gdocs :8794 and 61 MCP tools in v0.6.2."
+            body: "Port :8798 verified clean alongside gdocs :8794 and 61 MCP tools in v0.6.3."
                 .into(),
             user_id: Some("usr-alex".into()),
             user_name: Some("Alex Kim".into()),
@@ -328,7 +328,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
     for project in &mut state.projects {
         if project.id == "proj-mcp" {
             project.description =
-                Some("61 hardened stdio MCP tools + local HTTP API on :8798 (v0.6.2).".into());
+                Some("61 hardened stdio MCP tools + local HTTP API on :8798 (v0.6.3).".into());
         }
     }
 
@@ -336,7 +336,7 @@ fn polish_english_demo_state(state: &mut TuiState) {
         if !doc.title.is_ascii() {
             doc.title = "Team Onboarding Guide".into();
             doc.content = Some(
-                "# Team Onboarding Guide\n\nFirst-week checklist for new engineers using linear v0.6.2."
+                "# Team Onboarding Guide\n\nFirst-week checklist for new engineers using linear v0.6.3."
                     .into(),
             );
         }
@@ -405,7 +405,7 @@ fn main() {
     state.board_row = 0;
     frames.push(render_and_capture(&mut state, 2200));
 
-    // Frame 4: Status Picker (`s`) on ENG-8 (:8798 HTTP API v0.6.2) in List view
+    // Frame 4: Status Picker (`s`) on ENG-8 (:8798 HTTP API v0.6.3) in List view
     state.view_mode = ViewMode::List;
     select_issue_by_identifier(&mut state, "ENG-8");
     state.open_property_picker(PickerKind::Status);
