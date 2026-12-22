@@ -13,6 +13,23 @@ pub(super) async fn rpc(handler: &dyn McpHandler, cfg: &McpServerConfig, req: Va
 }
 
 #[test]
+fn every_tool_documents_its_parameters() {
+    let tools = catalog::tool_defs();
+    assert_eq!(tools.len(), 61);
+    for tool in tools {
+        for (key, param) in tool.input_schema["properties"].as_object().unwrap() {
+            assert!(
+                param["description"]
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty()),
+                "{}.{key}",
+                tool.name
+            );
+        }
+    }
+}
+
+#[test]
 fn catalog_has_exact_61_tools_strict_schemas_and_annotations() {
     let defs = catalog::tool_defs();
     assert_eq!(defs.len(), 61);

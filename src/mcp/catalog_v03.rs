@@ -16,7 +16,7 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
              by meaning.",
             object(&["query"], json!({
                 "query": { "type": "string", "description": "Search text." },
-                "scope": { "type": "string", "enum": ["all", "issues", "projects", "documents"], "default": "all" },
+                "scope": { "type": "string", "enum": ["all", "issues", "projects", "documents"], "default": "all", "description": "Search one resource type or all three." },
                 "limit": { "type": "integer", "minimum": 0, "default": 25, "description": "Maximum results per kind (0 uses the default of 25)." }
             })),
         ),
@@ -42,7 +42,7 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
                 &["issue"],
                 json!({
                     "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
-                    "subscribed": { "type": "boolean", "default": true }
+                    "subscribed": { "type": "boolean", "default": true, "description": "Subscribe the viewer by default or set false to unsubscribe." }
                 }),
             ),
         ),
@@ -100,7 +100,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
             "update_milestone",
             "Update Project Milestone",
             true,
-            "Change a milestone's name, target date, or description.",
+            "Edit a milestone by ID from get_project and return { ok, milestone }. Change its name, \
+             description or target date (YYYY-MM-DD). Set target_date to 'none' to clear the date. \
+             Use create_milestone to add a milestone or delete_milestone to remove it.",
             object(
                 &["milestone"],
                 json!({
@@ -114,7 +116,8 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
         destructive(
             "delete_issue",
             "Move Issue To Trash",
-            "Move an issue to the trash. Requires literal confirm: true.",
+            "Move one issue to Linear's trash. Requires literal confirm: true. Returns { ok, id, \
+             identifier, deleted }. For reversible removal via unarchive_issue, use archive_issue instead.",
             object(
                 &["issue", "confirm"],
                 json!({

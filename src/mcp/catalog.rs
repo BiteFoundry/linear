@@ -221,7 +221,8 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
     vec![
         McpToolDef::write(
             "create_issue",
-            "Create a new Linear issue in a team with title and optional description, priority (0..4), state, assignee, cycle, project, parent (making it a sub-issue), labels, estimate, and due date.",
+            "Create one issue with a team key or ID and a nonempty title. Set parent to make a sub-issue. \
+             Returns { ok, issue } with the new identifier. Use create_issues for a batch of GraphQL inputs.",
             json!({
                 "type": "object",
                 "required": ["team", "title"],
@@ -254,7 +255,9 @@ fn issue_crud_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "update_issue",
-            "Update one or more fields on an existing Linear issue (title, description, priority, state, assignee, cycle, project, parent, labels, estimate, due date).",
+            "Change one or more fields on one issue and return { ok, issue }. Pass expected_updated_at \
+             from a prior read to reject stale edits. Use update_issues for a shared patch across issues, \
+             or transition_issue, assign_issue, move_issue_to_cycle or move_issue_to_project for one field.",
             json!({
                 "type": "object",
                 "required": ["issue"],
@@ -333,7 +336,8 @@ fn issue_workflow_write_tools() -> Vec<McpToolDef> {
     vec![
         McpToolDef::write(
             "transition_issue",
-            "Transition an issue to a target workflow state by state name (e.g. \"In Progress\", \"Done\") or state ID.",
+            "Set only the workflow state of one issue and return { ok, issue }. Choose a state name, \
+             type or ID from list_workflow_states for its team. Use update_issue to change other fields too.",
             json!({
                 "type": "object",
                 "required": ["issue", "state"],
@@ -371,7 +375,8 @@ fn issue_workflow_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "move_issue_to_cycle",
-            "Move a Linear issue into a sprint cycle by cycle ID, number (e.g. \"14\"), or \"active\".",
+            "Set only the cycle of one issue and return { ok, issue }. Use a cycle ID or number from \
+             list_cycles for its team, or 'active' if a cycle is running. Use update_issue for multiple fields.",
             json!({
                 "type": "object",
                 "required": ["issue", "cycle"],
@@ -390,7 +395,8 @@ fn issue_workflow_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "move_issue_to_project",
-            "Move a Linear issue into a workspace project by project name or ID.",
+            "Set only the project of one issue and return { ok, issue }. Supply an existing project name \
+             or ID from list_projects. Use update_issue to change other fields in the same call.",
             json!({
                 "type": "object",
                 "required": ["issue", "project"],
