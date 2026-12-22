@@ -7,16 +7,21 @@ use super::catalog_extra::{object, read, write};
 use crate::service::batch::BATCH_LIMIT;
 
 pub(super) fn read_tools() -> Vec<McpToolDef> {
-    let archived = json!({ "type": "boolean", "default": false });
-    let limit = json!({ "type": "integer", "minimum": 0, "default": 20 });
+    let archived = json!({ "type": "boolean", "default": false, "description": "Include archived items in results." });
+    let limit = json!({ "type": "integer", "minimum": 0, "default": 20, "description": "Maximum number of items to return." });
     vec![
         read(
             "find_issues_by_url",
             "Find Issues By URL",
-            "Find Linear issues with an attachment matching a pull request, merge request, or external URL.",
-            object(&["url"], json!({
-                "url": { "type": "string" }, "include_archived": archived
-            })),
+            "Match a pull request, merge request or external URL against issue attachments. \
+             Returns { count, issues, attachments } and excludes archived issues by default. \
+             Use search_issues for cached text or search_remote for live workspace text.",
+            object(
+                &["url"],
+                json!({
+                    "url": { "type": "string", "description": "Full URL of the attachment to match." }, "include_archived": archived
+                }),
+            ),
         ),
         read(
             "semantic_search",
@@ -26,11 +31,14 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
              Set limit for total hits (default 20) and include_archived to include archived \
              items (default false). Use search_issues or search_documents for cached text \
              matches, or search_remote for live text results grouped by type.",
-            object(&["query"], json!({
-                "query": { "type": "string" },
-                "types": { "type": "array", "items": { "enum": ["issue", "project", "initiative", "document"] } },
-                "limit": limit, "include_archived": archived
-            })),
+            object(
+                &["query"],
+                json!({
+                    "query": { "type": "string", "description": "Natural-language description of what to find." },
+                    "types": { "type": "array", "description": "Resource types to search. Omit to search all types.", "items": { "enum": ["issue", "project", "initiative", "document"] } },
+                    "limit": limit, "include_archived": archived
+                }),
+            ),
         ),
         read(
             "suggest_issue_filter",
@@ -39,13 +47,16 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
              by team or project. Supplying limit runs the filter immediately unless you set \
              execute=false to preview the suggestion. Without limit, the tool previews the \
              filter unless you set execute=true to fetch up to 25 issues.",
-            object(&["prompt"], json!({
-                "prompt": { "type": "string" },
-                "team": { "type": "string", "description": "Team key, name, or ID." },
-                "project": { "type": "string", "description": "Project name or ID." },
-                "execute": { "type": "boolean" },
-                "limit": { "type": "integer", "minimum": 0, "description": "Maximum matching issues when executed. Defaults to 25." }
-            })),
+            object(
+                &["prompt"],
+                json!({
+                    "prompt": { "type": "string", "description": "Describe which issues the filter should match." },
+                    "team": { "type": "string", "description": "Team key, name, or ID." },
+                    "project": { "type": "string", "description": "Project name or ID." },
+                    "execute": { "type": "boolean", "description": "Fetch matching issues (true) or preview the filter (false). Defaults to true when limit is supplied." },
+                    "limit": { "type": "integer", "minimum": 0, "description": "Maximum matching issues when executed. Defaults to 25." }
+                }),
+            ),
         ),
         read(
             "list_agent_sessions",
@@ -61,9 +72,12 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
             "Get one agent session by id_or_slug (UUID or slug). Set activities_limit to cap \
              the number of nested activities returned (default 20). Use list_agent_sessions \
              to find session IDs.",
-            object(&["id_or_slug"], json!({
-                "id_or_slug": { "type": "string" }, "activities_limit": limit
-            })),
+            object(
+                &["id_or_slug"],
+                json!({
+                    "id_or_slug": { "type": "string", "description": "Agent session UUID or slug." }, "activities_limit": limit
+                }),
+            ),
         ),
         read(
             "list_release_pipelines",
@@ -80,23 +94,33 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
              list_release_pipelines. Set include_archived to include archived releases (default \
              false). Automatically collects pages of 50 into { count, releases }. Use \
              get_release for linked issues.",
-            object(&[], json!({ "pipeline": { "type": "string" }, "include_archived": archived })),
+            object(
+                &[],
+                json!({ "pipeline": { "type": "string", "description": "Restrict releases to this pipeline ID." }, "include_archived": archived }),
+            ),
         ),
         read(
             "get_release",
             "Get Release",
             "Get one release by id_or_slug (UUID or slug). Returns { release } with the first \
              50 linked issues. Use list_releases to find releases across pipelines.",
-            object(&["id_or_slug"], json!({ "id_or_slug": { "type": "string" } })),
+            object(
+                &["id_or_slug"],
+                json!({ "id_or_slug": { "type": "string", "description": "Release UUID or slug." } }),
+            ),
         ),
         read(
             "list_release_notes",
             "List Release Notes",
             "List Linear release notes, optionally filtered by pipeline or release ID.",
-            object(&[], json!({
-                "pipeline": { "type": "string" }, "release": { "type": "string" },
-                "include_archived": archived
-            })),
+            object(
+                &[],
+                json!({
+                    "pipeline": { "type": "string", "description": "Filter notes by pipeline ID." },
+                    "release": { "type": "string", "description": "Filter notes by release ID." },
+                    "include_archived": archived
+                }),
+            ),
         ),
     ]
 }
@@ -110,11 +134,12 @@ pub(super) fn create_issues() -> McpToolDef {
         object(&["issues"], json!({
             "issues": {
                 "type": "array", "minItems": 1, "maxItems": BATCH_LIMIT,
+                "description": "IssueCreateInput objects in creation order, with parents before their children.",
                 "items": {
                     "type": "object",
                     "required": ["teamId"],
                     "properties": {
-                        "teamId": { "type": "string" },
+                        "teamId": { "type": "string", "description": "Target team's ID from list_teams." },
                         "title": { "type": ["string", "null"], "description": "Optional when a template supplies the title." },
                         "templateId": { "type": ["string", "null"], "description": "Issue template ID." },
                         "id": { "type": ["string", "null"], "description": "Supply an ID for a parent referenced later in the batch." },

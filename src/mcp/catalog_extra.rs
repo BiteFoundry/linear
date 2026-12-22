@@ -63,7 +63,8 @@ pub(super) fn extra_read_tools() -> Vec<McpToolDef> {
         read(
             "get_project",
             "Get Project Detail",
-            "Get a project with its milestones and recent status updates, by project name or ID.",
+            "Fetch one project by name or ID. Returns { ok, project, milestones, updates } with recent \
+             status posts. Use list_projects to browse projects or find the ID if names overlap.",
             object(&["project"], json!({
                 "project": { "type": "string", "description": "Project name or ID." }
             })),
@@ -98,7 +99,8 @@ pub(super) fn extra_read_tools() -> Vec<McpToolDef> {
         read(
             "list_initiatives",
             "List Initiatives",
-            "List workspace initiatives with status, health, owner, target date, and the IDs of the projects each one groups.",
+            "List workspace initiatives without filters. Returns { ok, count, initiatives } with status, \
+             health, owner, target date and grouped project IDs. Pass a project ID to get_project for details.",
             object(&[], json!({})),
         ),
         read(
@@ -125,7 +127,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "update_issues",
             "Update Several Issues",
             true,
-            "Apply the same change to several issues at once (state, priority, assignee, cycle, project, labels, estimate, due date).",
+            "Apply the same patch to one or more issue IDs or keys. Supply at least one field. \
+             Returns { ok, count, issues } in input order with duplicates removed. Earlier batches remain \
+             applied if a later one fails. expected_updated_at is unsupported. Use update_issue for conflict checks.",
             object(&["issues"], json!({
                 "issues": {
                     "type": "array",
@@ -160,7 +164,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "link_issues",
             "Link Two Issues",
             false,
-            "Relate an issue to another one: blocks, blocked_by, duplicate_of, duplicated_by, or related.",
+            "Create a relation between distinct issues and return { ok, relation }. Read kind from issue \
+             to other (e.g. issue blocks other). With duplicate_of, Linear moves issue to Duplicate. \
+             Self-links fail. Use unlink_issues with the returned relation ID to remove the link.",
             object(&["issue", "other"], json!({
                 "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
                 "other": { "type": "string", "description": "The other issue's identifier or UUID." },
@@ -196,7 +202,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "mark_notification_read",
             "Mark Notification Read",
             true,
-            "Mark an inbox notification read, or unread with read: false.",
+            "Set one notification from list_inbox to read (default) or unread (read=false). \
+             Returns { ok, notification }. Use mark_all_notifications_read for the whole inbox \
+             or archive_notification to remove an item from the inbox.",
             object(&["notification"], json!({
                 "notification": { "type": "string", "description": "Notification ID from list_inbox." },
                 "read": { "type": "boolean", "default": true, "description": "false marks it unread (default true)." }
@@ -215,7 +223,8 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "post_project_update",
             "Post Project Status Update",
             false,
-            "Post a status update to a project, optionally reporting its health (on_track, at_risk, off_track).",
+            "Publish a nonempty Markdown status post to a project by name or ID. Supplying health also \
+             sets the project's health. Returns { ok, update }. Use update_project to edit project fields.",
             object(&["project", "body"], json!({
                 "project": { "type": "string", "description": "Project name or ID." },
                 "body": { "type": "string", "description": "Non-empty Markdown body of the update." },
@@ -246,7 +255,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "update_document",
             "Update Document",
             true,
-            "Change a document's title or replace its Markdown content.",
+            "Rename an existing document, replace its entire Markdown content, or both. Supply title or \
+             content. A stale expected_updated_at rejects the edit. Returns { ok, document }. \
+             Use create_document to start a new document.",
             object(&["document"], json!({
                 "document": { "type": "string", "description": "Document title, slug ID, or ID." },
                 "title": { "type": "string", "description": "New title." },
