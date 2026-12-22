@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use bitefoundry_html::{
+    layout::{wrap_styled_spans, WrapPrefix},
     pulldown_cmark::{Event, Options, Parser, Tag},
     rich_ast::{parse_markdown_to_blocks, RichBlock, RichSpan},
 };
@@ -547,56 +548,14 @@ fn render_styled_spans(
     palette: &LinearPalette,
     out: &mut Vec<Line<'static>>,
 ) {
-    let text = flatten_spans(spans);
-    let inner_w = width.saturating_sub(prefix.len()).max(4);
-    let has_code_or_bold = spans
+    let styled: Vec<_> = spans
         .iter()
-        .any(|s| s.style.is_code() || s.style.is_bold() || s.style.is_link());
-    if !has_code_or_bold || spans.len() <= 1 {
-        let style = spans
-            .first()
-            .map_or(base, |s| map_rich_style(s, base, palette));
-        for (i, line) in wrap_plain_text(&text, inner_w).into_iter().enumerate() {
-            let pfx = if i == 0 {
-                prefix.to_string()
-            } else {
-                " ".repeat(prefix.len())
-            };
-            out.push(Line::from(vec![
-                Span::styled(pfx, palette.accent()),
-                Span::styled(line, style),
-            ]));
-        }
-        return;
-    }
-
-    // Inline multi-span rendering for short single-line rich paragraphs; wrap longer lines cleanly.
-    let total_len: usize = spans.iter().map(|s| s.text.len()).sum();
-    if total_len <= inner_w {
-        let mut line_spans = Vec::with_capacity(spans.len() + 1);
-        if !prefix.is_empty() {
-            line_spans.push(Span::styled(prefix.to_string(), palette.accent()));
-        }
-        for s in spans {
-            line_spans.push(Span::styled(
-                s.text.clone(),
-                map_rich_style(s, base, palette),
-            ));
-        }
-        out.push(Line::from(line_spans));
-    } else {
-        for (i, line) in wrap_plain_text(&text, inner_w).into_iter().enumerate() {
-            let pfx = if i == 0 {
-                prefix.to_string()
-            } else {
-                " ".repeat(prefix.len())
-            };
-            out.push(Line::from(vec![
-                Span::styled(pfx, palette.accent()),
-                Span::styled(line, base),
-            ]));
-        }
-    }
+        .map(|s| Span::styled(s.text.clone(), map_rich_style(s, base, palette)))
+        .collect();
+    let first = &[Span::styled(prefix.to_owned(), palette.accent())];
+    let cont = &[Span::raw(" ".repeat(first[0].width()))];
+    let prefix = WrapPrefix { first, cont };
+    out.extend(wrap_styled_spans(&styled, width, prefix));
 }
 
 fn map_rich_style(span: &RichSpan, base: Style, palette: &LinearPalette) -> Style {
@@ -625,4 +584,42 @@ fn flatten_spans(spans: &[RichSpan]) -> String {
         out.push_str(&s.text);
     }
     out
+}
+
+#[cfg(test)]
+mod wrap_tests {
+    use super::*;
+
+    #[test]
+    fn wrapped_rich_text_keeps_cjk_styles_and_hanging_indent() {
+        let palette = TuiState::new_demo("linear-dark", false, false).palette;
+        for (marker, prefix) in [("> ", "▎ "), ("- ", "• ")] {
+            let blocks = parse_display_markdown(&format!(
+                "{marker}**한글 굵게**, [링크](https://example.com), `code` *italic*"
+            ));
+            let mut lines = Vec::new();
+            render_rich_blocks(&blocks, 20, &palette, false, &mut lines);
+            assert!(lines.len() >= 2);
+            assert!(lines.iter().all(|l| l.width() <= 20));
+            assert!(lines[0].to_string().starts_with(prefix));
+            assert!(lines[1].to_string().starts_with("  "));
+            let spans: Vec<_> = lines.iter().flat_map(|l| &l.spans).collect();
+            for (text, style) in [
+                ("한글", palette.primary_bold()),
+                ("링크", palette.link()),
+                ("code", palette.code_bg()),
+            ] {
+                assert!(
+                    spans
+                        .iter()
+                        .any(|s| s.content.contains(text) && s.style == style),
+                    "{text}: {lines:?}"
+                );
+            }
+            assert!(spans
+                .iter()
+                .any(|s| s.content.contains("italic")
+                    && s.style.add_modifier.contains(Modifier::ITALIC)));
+        }
+    }
 }

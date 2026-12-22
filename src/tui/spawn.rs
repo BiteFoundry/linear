@@ -12,10 +12,10 @@ use crate::{
     service::{search::SearchScope, LinearService, UpdateDocumentRequest, UpdateIssueRequest},
     sync::now_rfc3339,
     ui::{
-        state::{DetailRequest, InboxWrite},
         state_catalog::ProjectRequest,
         state_detail::CachedDetails,
         state_knowledge::DocumentRequest,
+        state_types::{DetailRequest, InboxWrite, SubmittedDraft},
         TuiState,
     },
 };
@@ -98,6 +98,7 @@ pub(super) fn spawn_project_request(
     service: Option<&Arc<LinearService>>,
     project_id: String,
     request: ProjectRequest,
+    draft: Option<SubmittedDraft>,
     tx: &UnboundedSender<AsyncResult>,
 ) {
     let Some(svc) = service.cloned() else {
@@ -115,13 +116,12 @@ pub(super) fn spawn_project_request(
     tokio::spawn(async move {
         let result = super::spawn_v03::perform_project_request(&svc, &project_id, request)
             .await
-            .map(Box::new)
-            .map_err(|e| format!("{e:#}"));
+            .map(Box::new);
         let _ = tx.send(AsyncResult::ProjectLoaded {
             picker,
             task_id,
             done,
-            result,
+            result: result.map_err(|e| (e, draft)),
         });
     });
 }
@@ -196,6 +196,7 @@ pub(super) fn spawn_create_issue(
     state: &mut TuiState,
     service: Option<&Arc<LinearService>>,
     req: crate::service::CreateIssueRequest,
+    draft: Option<SubmittedDraft>,
     tx: &UnboundedSender<AsyncResult>,
 ) {
     let Some(svc) = service.cloned() else {
@@ -205,10 +206,10 @@ pub(super) fn spawn_create_issue(
     state.tasks.start(&task_id, format!("Create {}", req.title));
     let tx = tx.clone();
     tokio::spawn(async move {
-        let res = svc.create_issue(&req).await.map_err(|e| format!("{e:#}"));
+        let res = svc.create_issue(&req).await;
         let _ = tx.send(AsyncResult::IssueCreated {
             task_id,
-            result: res,
+            result: res.map_err(|e| (e, draft)),
         });
     });
 }
@@ -247,6 +248,7 @@ pub(super) fn spawn_add_comment(
     issue_id: String,
     identifier: String,
     body: String,
+    draft: Option<SubmittedDraft>,
     tx: &UnboundedSender<AsyncResult>,
 ) {
     let Some(svc) = service.cloned() else {
@@ -256,15 +258,12 @@ pub(super) fn spawn_add_comment(
     state.tasks.start(&task_id, format!("Comment {identifier}"));
     let tx = tx.clone();
     tokio::spawn(async move {
-        let res = svc
-            .add_comment(&issue_id, &body)
-            .await
-            .map_err(|e| format!("{e:#}"));
+        let res = svc.add_comment(&issue_id, &body).await;
         let _ = tx.send(AsyncResult::CommentAdded {
             task_id,
             issue_id,
             identifier,
-            result: res,
+            result: res.map_err(|e| (e, draft)),
         });
     });
 }
@@ -304,6 +303,7 @@ pub(super) fn spawn_detail_request(
     service: Option<&Arc<LinearService>>,
     issue_id: String,
     request: DetailRequest,
+    draft: Option<SubmittedDraft>,
     tx: &UnboundedSender<AsyncResult>,
 ) {
     let Some(svc) = service.cloned() else {
@@ -352,15 +352,14 @@ pub(super) fn spawn_detail_request(
                 }
                 DetailRequest::Unreact { reaction_id } => svc.remove_reaction(reaction_id).await?,
             }
-            svc.get_issue(&issue_id).await
+            svc.after_write(svc.get_issue(&issue_id).await)
         }
         .await
-        .map(Box::new)
-        .map_err(|e| format!("{e:#}"));
+        .map(Box::new);
         let _ = tx.send(AsyncResult::IssueDetailLoaded {
             task_id,
             done: request.done_message(),
-            result: res,
+            result: res.map_err(|e| (e, draft)),
         });
     });
 }
@@ -438,7 +437,14 @@ mod tests {
     async fn request_detail(svc: &Arc<LinearService>, request: DetailRequest) -> AsyncResult {
         let mut state = TuiState::new_demo("linear-dark", true, true);
         let (tx, mut rx) = unbounded_channel();
-        spawn_detail_request(&mut state, Some(svc), "iss-eng-1".into(), request, &tx);
+        spawn_detail_request(
+            &mut state,
+            Some(svc),
+            "iss-eng-1".into(),
+            request,
+            None,
+            &tx,
+        );
         rx.recv().await.expect("detail result")
     }
 
@@ -451,7 +457,14 @@ mod tests {
             body: "Slipping a week".into(),
             health: Some(crate::models::ProjectHealth::OffTrack),
         };
-        spawn_project_request(&mut state, Some(&svc), "proj-sqlite".into(), request, &tx);
+        spawn_project_request(
+            &mut state,
+            Some(&svc),
+            "proj-sqlite".into(),
+            request,
+            None,
+            &tx,
+        );
         let Some(AsyncResult::ProjectLoaded { done, result, .. }) = rx.recv().await else {
             panic!("project requests answer with ProjectLoaded");
         };
@@ -470,6 +483,7 @@ mod tests {
             Some(&svc),
             "proj-sqlite".into(),
             ProjectRequest::Refresh,
+            None,
             &tx,
         );
         let Some(AsyncResult::ProjectLoaded { done, result, .. }) = rx.recv().await else {
@@ -587,7 +601,11 @@ mod tests {
         else {
             panic!("detail requests answer with IssueDetailLoaded");
         };
-        assert!(result.expect_err("unknown comment").contains("cmt-missing"));
+        assert!(result
+            .expect_err("unknown comment")
+            .0
+            .to_string()
+            .contains("cmt-missing"));
     }
 
     #[tokio::test]

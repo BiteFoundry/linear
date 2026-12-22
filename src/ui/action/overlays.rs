@@ -20,6 +20,7 @@ use crate::{
             DetailRequest, OverlayState, PickerKind, PromptModal, TuiState, UiEffect,
         },
         state_catalog::ProjectRequest,
+        state_types::SubmittedDraft,
         theme::LinearPalette,
     },
 };
@@ -430,10 +431,8 @@ fn handle_create_issue_key(
 ) -> bool {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
     if key.code == KeyCode::Esc || (ctrl && matches!(key.code, KeyCode::Char('c' | 'C'))) {
-        state.create_draft = modal.has_draft().then(|| modal.clone());
-        if state.create_draft.is_some() {
-            state.toast_draft_saved("press c to resume");
-        }
+        state.overlay = OverlayState::CreateIssue(modal.clone());
+        state.close_overlay();
         return false;
     }
     if ctrl {
@@ -503,7 +502,7 @@ fn submit_create_issue(state: &mut TuiState, modal: &CreateIssueModal) -> bool {
         .get(modal.team_idx)
         .map_or_else(|| "ENG".to_string(), |(k, _)| k.clone());
     let description = (!modal.description.trim().is_empty()).then(|| modal.description.clone());
-    state.push_effect(UiEffect::CreateIssue(CreateIssueRequest {
+    let request = CreateIssueRequest {
         team,
         title: title.clone(),
         description,
@@ -511,8 +510,9 @@ fn submit_create_issue(state: &mut TuiState, modal: &CreateIssueModal) -> bool {
         template_id: modal.template_id.clone(),
         labels: modal.labels.clone(),
         ..Default::default()
-    }));
-    state.create_draft = None;
+    };
+    let draft = Some(SubmittedDraft::Create(Box::new(modal.clone())));
+    state.push_effect(UiEffect::CreateIssue(request, draft));
     state.toast_info(format!("Creating issue: {title}"));
     false
 }
@@ -524,10 +524,8 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
         return true;
     }
     if interrupt || key.code == KeyCode::Esc {
-        if modal.has_draft() {
-            state.toast_comment_draft_saved(&modal.target);
-            state.comment_draft = Some(modal.clone());
-        }
+        state.overlay = OverlayState::CommentComposer(modal.clone());
+        state.close_overlay();
         return false;
     }
     if ctrl && matches!(key.code, KeyCode::Char('s' | 'S')) {
@@ -537,25 +535,31 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
             return true;
         }
         let issue_id = modal.issue_id.clone();
+        let draft = Some(SubmittedDraft::Comment(Box::new(modal.clone())));
         let effect = match modal.target.clone() {
             CommentTarget::New => UiEffect::AddComment {
+                draft,
                 issue_id,
                 identifier: modal.identifier.clone(),
                 body,
             },
             CommentTarget::Reply(comment_id) => UiEffect::Detail {
+                draft,
                 issue_id,
                 request: DetailRequest::Reply { comment_id, body },
             },
             CommentTarget::Edit(comment_id) => UiEffect::Detail {
+                draft,
                 issue_id,
                 request: DetailRequest::EditComment { comment_id, body },
             },
             CommentTarget::EditProjectUpdate { id, health } => UiEffect::Project {
+                draft,
                 project_id: issue_id,
                 request: ProjectRequest::EditUpdate { id, body, health },
             },
             CommentTarget::ProjectUpdate(health) => UiEffect::Project {
+                draft,
                 project_id: issue_id,
                 request: ProjectRequest::PostUpdate { body, health },
             },
@@ -565,9 +569,6 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
             CommentTarget::ProjectUpdate(_) => "Posting update",
             _ => "Posting comment",
         };
-        state
-            .comment_draft
-            .take_if(|draft| draft.issue_id == modal.issue_id && draft.target == modal.target);
         state.push_effect(effect);
         state.toast_info(format!("{verb} on {}…", modal.identifier));
         return false;
@@ -576,9 +577,6 @@ fn handle_comment_key(state: &mut TuiState, modal: &mut CommentModal, key: KeyEv
         KeyCode::Char('u' | 'U') if ctrl => {
             modal.body.clear();
             modal.mention_selection = None;
-            state
-                .comment_draft
-                .take_if(|draft| draft.issue_id == modal.issue_id && draft.target == modal.target);
         }
         KeyCode::Enter => {
             modal.body.push('\n');

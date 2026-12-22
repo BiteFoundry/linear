@@ -205,10 +205,10 @@ impl LinearService {
                     .await?
             }
         };
-        self.storage.insert_project_update(&update)?;
+        self.after_write(self.storage.insert_project_update(&update))?;
         if update.health.is_some() && update.health != project.health {
             project.health = update.health;
-            self.storage.upsert_project(&project)?;
+            self.after_write(self.storage.upsert_project(&project))?;
         }
         Ok(update)
     }

@@ -17,17 +17,17 @@ expression: text
  ◇ My issues          5                                                                      Subscribers: Alex Kim
  ◇ Urgent             4                                                                      Parent    ENG-2
 ─ WORKSPACE ───────────                                                                      ──────────────────────────────────────────────
- ▣ Projects           3                                                                      한 국 어  결 제  오 류  및  짧 은  2글 자  토 큰  검 색 도  오
- ▣ Documents          3                                                                      프 라 인  SQLite에 서  1ms 내 에  반 환 되 도 록  LIKE 폴
- ▣ Initiatives        2                                                                      백 을  결 합 합 니 다 .
+ ▣ Projects           3                                                                      한 국 어  결 제  오 류  및  짧 은  2글 자  토 큰  검 색 도
+ ▣ Documents          3                                                                      오 프 라 인  SQLite에 서  1ms 내 에  반 환 되 도 록  LIKE
+ ▣ Initiatives        2                                                                      폴 백 을  결 합 합 니 다 .
 ─ TEAMS ───────────────
  ■ ENG · Backend & … 14                                                                      Relations (1)
  ■ DES · Design Syst… 6                                                                       Related to ENG-2 Implement Relay cursor incr…
 ─ PROJECTS ────────────
  ◆ Offline SQLite S… 10                                                                      Comments (1)  [m: add · M: more]
  ◆ Kanban Board & Dr… 6                                                                       Minji Park · 2026-11-30
- ◆ AI Agent MCP Suite 4                                                                      한 국 어  복 합 어  테 스 트  케 이 스  (결 제  오 류 , 오 프
-                                                                                             라 인  동 기 화 ) 통 과  확 인  완 료 !
+ ◆ AI Agent MCP Suite 4                                                                      한 국 어  복 합 어  테 스 트  케 이 스  (결 제  오 류 ,
+                                                                                             오 프 라 인  동 기 화 ) 통 과  확 인  완 료 !
 
 
 

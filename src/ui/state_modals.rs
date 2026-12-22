@@ -180,6 +180,7 @@ impl TuiState {
     /// Opens the `c` Create Issue modal pre-seeded with the active team.
     pub fn open_create_issue_modal(&mut self) {
         if let Some(draft) = self.create_draft.take() {
+            self.create_draft = self.recovered_create_drafts.pop_front();
             self.open_overlay(OverlayState::CreateIssue(draft));
             let sep = if self.icons.is_ascii() { "|" } else { "·" };
             self.toast_info(format!("Draft restored {sep} Ctrl+U clears"));
@@ -224,9 +225,13 @@ impl TuiState {
     }
 
     pub(crate) fn open_comment_composer(&mut self, modal: CommentModal) {
-        let draft = self
-            .comment_draft
-            .take_if(|draft| draft.target == modal.target && draft.issue_id == modal.issue_id);
+        let matches = |d: &CommentModal| d.target == modal.target && d.issue_id == modal.issue_id;
+        let q = &mut self.recovered_comment_drafts;
+        let draft = self.comment_draft.take_if(|d| matches(d));
+        let draft = draft.or_else(|| q.remove(q.iter().position(matches)?));
+        if self.comment_draft.is_none() {
+            self.comment_draft = q.pop_front();
+        }
         if draft.is_some() {
             self.toast_info("Draft restored · Ctrl+U clears");
         }

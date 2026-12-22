@@ -34,7 +34,9 @@ fn detail_requests(state: &mut TuiState) -> Vec<(String, DetailRequest)> {
         .take_effects()
         .into_iter()
         .filter_map(|effect| match effect {
-            UiEffect::Detail { issue_id, request } => Some((issue_id, request)),
+            UiEffect::Detail {
+                issue_id, request, ..
+            } => Some((issue_id, request)),
             _ => None,
         })
         .collect()
@@ -185,7 +187,7 @@ fn prompts_set_due_date_and_estimate_and_create_a_sub_issue() {
         ]
     );
     let created = effects.iter().find_map(|effect| match effect {
-        UiEffect::CreateIssue(req) => Some(req),
+        UiEffect::CreateIssue(req, _) => Some(req),
         _ => None,
     });
     let created = created.expect("sub-issue request");
@@ -374,7 +376,7 @@ fn failed_detail_request_leaves_the_issue_as_it_was() {
         AsyncResult::IssueDetailLoaded {
             task_id: "detail:iss-eng-1".into(),
             done: Some("Relation added"),
-            result: Err("Issue not found: ENG-99".into()),
+            result: Err((anyhow::anyhow!("Issue not found: ENG-99"), None)),
         },
     );
     assert_eq!(state.selected_issue_detail(), before);

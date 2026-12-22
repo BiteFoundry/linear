@@ -22,6 +22,7 @@ use super::{
         spawn_inbox_write, spawn_remote_search, spawn_sync, spawn_update_issue, spawn_view_issues,
     },
 };
+use crate::ui::state_types::{CommentTarget, SubmittedDraft as Draft};
 use crate::{
     auth::oauth::NO_BROWSER_ENV,
     config::{self, AppConfig},
@@ -57,6 +58,7 @@ pub struct SyncSnapshot {
     pub rate_limit: RateLimitSnapshot,
 }
 
+type WriteError = (anyhow::Error, Option<Draft>);
 /// Result delivered asynchronously from a background `tokio::spawn` task back to the TUI loop.
 pub enum AsyncResult {
     RemoteSearchLoaded {
@@ -80,7 +82,7 @@ pub enum AsyncResult {
     },
     IssueCreated {
         task_id: String,
-        result: Result<LinearIssue, String>,
+        result: Result<LinearIssue, WriteError>,
     },
     IssueUpdated {
         task_id: String,
@@ -91,7 +93,7 @@ pub enum AsyncResult {
         task_id: String,
         issue_id: String,
         identifier: String,
-        result: Result<LinearComment, String>,
+        result: Result<LinearComment, WriteError>,
     },
     IssueArchived {
         task_id: String,
@@ -104,7 +106,7 @@ pub enum AsyncResult {
     IssueDetailLoaded {
         task_id: String,
         done: Option<&'static str>,
-        result: Result<Box<IssueDetail>, String>,
+        result: Result<Box<IssueDetail>, WriteError>,
     },
     /// An Inbox write finished. Failures carry the cached inbox for rollback.
     InboxWritten {
@@ -117,7 +119,7 @@ pub enum AsyncResult {
         picker: Option<crate::ui::action::overlays_projects::CatalogPicker>,
         task_id: String,
         done: Option<&'static str>,
-        result: Result<Box<ProjectDetail>, String>,
+        result: Result<Box<ProjectDetail>, WriteError>,
     },
     /// A document request finished; on success it carries the document as the cache now
     /// holds it and the toast to show, if any.
@@ -268,8 +270,12 @@ pub fn dispatch_effects(
                 spawn_view_issues(state, service, view_id, tx);
                 mutated = true;
             }
-            UiEffect::Detail { issue_id, request } => {
-                spawn_detail_request(state, service, issue_id, request, tx);
+            UiEffect::Detail {
+                issue_id,
+                request,
+                draft,
+            } => {
+                spawn_detail_request(state, service, issue_id, request, draft, tx);
                 mutated = true;
             }
             effect => {
@@ -321,10 +327,7 @@ pub fn apply_async_result(
                     state.toast_info(msg);
                 }
             }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("Issue update failed: {err}"));
-            }
+            Err(e) => write_failed(state, &task_id, "Issue update", e),
         },
         AsyncResult::InboxWritten { task_id, result } => {
             apply_inbox_result(state, &task_id, result);
@@ -352,10 +355,7 @@ pub fn apply_async_result(
                     state.toast_info(msg);
                 }
             }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("Project update failed: {err}"));
-            }
+            Err(e) => write_failed(state, &task_id, "Project update", e),
         },
         AsyncResult::DocumentLoaded {
             task_id,
@@ -465,8 +465,8 @@ fn spawn_issue_write(
     async_tx: &UnboundedSender<AsyncResult>,
 ) {
     match effect {
-        UiEffect::CreateIssue(req) => {
-            spawn_create_issue(state, service, req, async_tx);
+        UiEffect::CreateIssue(req, draft) => {
+            spawn_create_issue(state, service, req, draft, async_tx);
         }
         UiEffect::UpdateIssue {
             issue_id,
@@ -486,12 +486,11 @@ fn spawn_issue_write(
             );
         }
         UiEffect::AddComment {
+            draft,
             issue_id,
             identifier,
             body,
-        } => {
-            spawn_add_comment(state, service, issue_id, identifier, body, async_tx);
-        }
+        } => spawn_add_comment(state, service, issue_id, identifier, body, draft, async_tx),
         UiEffect::ArchiveIssue {
             issue_id,
             identifier,
@@ -510,6 +509,38 @@ fn spawn_issue_write(
     }
 }
 
+fn write_failed(state: &mut TuiState, id: &str, label: &str, (err, draft): WriteError) {
+    if err.is::<crate::service::SavedRemotely>() {
+        state.tasks.finish(id);
+        state.toast_warn(format!("{err:#}"));
+        return;
+    }
+    state.tasks.fail(id, format!("{err:#}"));
+    let hint = match draft {
+        None => "",
+        Some(Draft::Create(m)) if state.create_draft.is_none() => {
+            state.create_draft = Some(*m);
+            " · press c to resume"
+        }
+        Some(Draft::Comment(m)) if state.comment_draft.is_none() => {
+            match &state.comment_draft.insert(*m).target {
+                CommentTarget::New => " · press m to resume",
+                CommentTarget::Edit(_) | CommentTarget::Reply(_) => " · Shift+M to resume",
+                CommentTarget::ProjectUpdate(_) => " · press u to resume",
+                CommentTarget::EditProjectUpdate { .. } => " · Shift+U to resume",
+            }
+        }
+        Some(other) => {
+            match other {
+                Draft::Create(m) => state.recovered_create_drafts.push_back(*m),
+                Draft::Comment(m) => state.recovered_comment_drafts.push_back(*m),
+            }
+            " · kept behind current draft"
+        }
+    };
+    state.toast_error(format!("{label} failed: {err:#}{hint}"));
+}
+
 /// Applies the result of an issue write; a failed optimistic one is rolled back.
 fn apply_issue_write_result(state: &mut TuiState, msg: AsyncResult) {
     match msg {
@@ -523,10 +554,7 @@ fn apply_issue_write_result(state: &mut TuiState, msg: AsyncResult) {
                 }
                 state.toast_info(message);
             }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("Create failed: {err}"));
-            }
+            Err(e) => write_failed(state, &task_id, "Create", e),
         },
         AsyncResult::IssueUpdated {
             task_id,
@@ -558,10 +586,7 @@ fn apply_issue_write_result(state: &mut TuiState, msg: AsyncResult) {
                 state.detail_cache.clear();
                 state.toast_info(format!("Comment posted on {identifier}"));
             }
-            Err(err) => {
-                state.tasks.fail(&task_id, err.clone());
-                state.toast_error(format!("Comment failed: {err}"));
-            }
+            Err(e) => write_failed(state, &task_id, "Comment", e),
         },
         AsyncResult::IssueArchived {
             task_id,
@@ -663,4 +688,195 @@ fn handle_print_issue(state: &mut TuiState, term: &mut TerminalHandles<'_>, _iss
     let _ = run_with_suspended_tui(term.terminal, term.guard, Some(term.event_reader), || {
         print_lines_with_pager(&lines, tier, true)
     });
+}
+
+#[cfg(test)]
+mod draft_tests {
+    use super::*;
+    use crate::ui::{action::overlays::handle_overlay_key, state::OverlayState};
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    fn state() -> TuiState {
+        TuiState::new_demo("linear-dark", false, false)
+    }
+
+    fn compose(state: &mut TuiState, create: bool, text: &str, submit: bool) {
+        if create {
+            state.open_create_issue_modal();
+        } else {
+            state.open_comment_modal();
+        }
+        match &mut state.overlay {
+            OverlayState::CreateIssue(m) => m.title = text.into(),
+            OverlayState::CommentComposer(m) => m.body = text.into(),
+            _ => panic!("expected composer"),
+        }
+        let key = if submit {
+            KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL)
+        } else {
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)
+        };
+        handle_overlay_key(state, key);
+    }
+
+    #[tokio::test]
+    async fn overlapping_creates_and_comments_keep_b_then_recover_failed_a() {
+        for create in [true, false] {
+            for fail in [true, false] {
+                let mut state = state();
+                let mut svc = Some(Arc::new(LinearService::demo().unwrap()));
+                let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                compose(&mut state, create, "A", true);
+                let mut effect = state.take_effects().pop().unwrap();
+                if fail {
+                    match &mut effect {
+                        UiEffect::CreateIssue(req, _) => req.team = "MISSING".into(),
+                        UiEffect::AddComment { issue_id, .. } => *issue_id = "missing".into(),
+                        _ => panic!("expected submission"),
+                    }
+                }
+                spawn_issue_write(&mut state, svc.as_ref(), effect, &tx);
+                compose(&mut state, create, "B", false);
+                apply_async_result(&mut state, &mut svc, rx.recv().await.unwrap());
+                if fail {
+                    assert!(state
+                        .toasts
+                        .current()
+                        .unwrap()
+                        .message
+                        .contains("kept behind current draft"));
+                }
+                if create {
+                    state.open_create_issue_modal();
+                    assert!(matches!(&state.overlay,OverlayState::CreateIssue(m) if m.title=="B"));
+                    assert_eq!(
+                        state.create_draft.as_ref().map(|d| d.title.as_str()),
+                        fail.then_some("A")
+                    );
+                } else {
+                    state.open_comment_modal();
+                    assert!(
+                        matches!(&state.overlay,OverlayState::CommentComposer(m) if m.body=="B")
+                    );
+                    assert_eq!(
+                        state.comment_draft.as_ref().map(|d| d.body.as_str()),
+                        fail.then_some("A")
+                    );
+                }
+                handle_overlay_key(
+                    &mut state,
+                    KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL),
+                );
+                if fail {
+                    if create {
+                        state.open_create_issue_modal();
+                        assert!(
+                            matches!(&state.overlay,OverlayState::CreateIssue(m) if m.title=="A")
+                        );
+                    } else {
+                        state.open_comment_modal();
+                        assert!(
+                            matches!(&state.overlay,OverlayState::CommentComposer(m) if m.body=="A")
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn failed_replies_edits_and_updates_restore_the_exact_composer() {
+        for target in [
+            CommentTarget::Reply("missing".into()),
+            CommentTarget::Edit("missing".into()),
+            CommentTarget::ProjectUpdate(None),
+            CommentTarget::EditProjectUpdate {
+                id: "missing".into(),
+                health: None,
+            },
+        ] {
+            let mut state = state();
+            state.open_comment_modal();
+            let OverlayState::CommentComposer(m) = &mut state.overlay else {
+                panic!()
+            };
+            m.target = target.clone();
+            m.issue_id = "missing".into();
+            m.body = " original ".into();
+            let original = m.clone();
+            handle_overlay_key(
+                &mut state,
+                KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL),
+            );
+            let mut svc = Some(Arc::new(LinearService::demo().unwrap()));
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            match state.take_effects().pop().unwrap() {
+                UiEffect::Detail {
+                    issue_id,
+                    request,
+                    draft,
+                } => spawn_detail_request(&mut state, svc.as_ref(), issue_id, request, draft, &tx),
+                UiEffect::Project {
+                    project_id,
+                    request,
+                    draft,
+                } => crate::tui::spawn::spawn_project_request(
+                    &mut state,
+                    svc.as_ref(),
+                    project_id,
+                    request,
+                    draft,
+                    &tx,
+                ),
+                _ => panic!(),
+            }
+            apply_async_result(&mut state, &mut svc, rx.recv().await.unwrap());
+            assert_eq!(state.comment_draft.as_ref().unwrap().target, target);
+            state.open_comment_composer(crate::ui::state::CommentModal {
+                body: String::new(),
+                ..original
+            });
+            assert!(
+                matches!(&state.overlay,OverlayState::CommentComposer(m) if m.body==" original ")
+            );
+        }
+    }
+
+    #[test]
+    fn create_failure_recovers_but_post_write_sync_failure_only_warns() {
+        let cfg = AppConfig::default();
+        let client =
+            crate::linear::LinearClient::new(&cfg, crate::auth::LinearAuthManager::new(&cfg))
+                .unwrap();
+        let svc =
+            LinearService::live_with(client, crate::storage::Storage::open_in_memory().unwrap());
+        for saved in [false, true] {
+            let mut state = state();
+            compose(&mut state, true, "original", true);
+            let UiEffect::CreateIssue(_, draft) = state.take_effects().pop().unwrap() else {
+                panic!()
+            };
+            let err = anyhow::anyhow!("read failed");
+            let err = if saved {
+                svc.after_write::<()>(Err(err)).unwrap_err()
+            } else {
+                err
+            };
+            apply_async_result(
+                &mut state,
+                &mut None,
+                AsyncResult::IssueCreated {
+                    task_id: "create".into(),
+                    result: Err((err, draft)),
+                },
+            );
+            assert_eq!(state.create_draft.is_none(), saved);
+            let toast = &state.toasts.current().unwrap().message;
+            assert_eq!(
+                toast.contains("Saved remotely; local sync failed: read failed"),
+                saved
+            );
+            assert_eq!(toast.contains("press c"), !saved);
+        }
+    }
 }

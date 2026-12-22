@@ -284,6 +284,8 @@ pub struct TuiState {
     pub syncing: bool,
     pub leader: Option<LeaderState>,
     pub overlay: OverlayState,
+    pub recovered_create_drafts: std::collections::VecDeque<CreateIssueModal>,
+    pub recovered_comment_drafts: std::collections::VecDeque<CommentModal>,
     pub create_draft: Option<CreateIssueModal>,
     pub comment_draft: Option<CommentModal>,
     pub pending_effects: Vec<UiEffect>,
@@ -362,12 +364,16 @@ impl TuiState {
     pub fn close_overlay(&mut self) {
         match std::mem::take(&mut self.overlay) {
             OverlayState::CreateIssue(modal) if modal.has_draft() => {
-                self.create_draft = Some(modal);
+                if let Some(old) = self.create_draft.replace(modal) {
+                    self.recovered_create_drafts.push_front(old);
+                }
                 self.toast_draft_saved("press c to resume");
             }
             OverlayState::CommentComposer(modal) if modal.has_draft() => {
                 self.toast_comment_draft_saved(&modal.target);
-                self.comment_draft = Some(modal);
+                if let Some(old) = self.comment_draft.replace(modal) {
+                    self.recovered_comment_drafts.push_front(old);
+                }
             }
             _ => {}
         }

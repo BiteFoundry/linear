@@ -90,7 +90,7 @@ fn template_prefills_fields_and_submits_defaults() {
     let request = effects
         .iter()
         .find_map(|effect| match effect {
-            UiEffect::CreateIssue(request) => Some(request),
+            UiEffect::CreateIssue(request, _) => Some(request),
             _ => None,
         })
         .expect("create request");
@@ -177,6 +177,7 @@ async fn go_branch_and_attach_file_work_through_the_demo_service() {
             UiEffect::Detail {
                 issue_id,
                 request: DetailRequest::AttachFile(path),
+                ..
             } => Some((issue_id, path)),
             _ => None,
         })

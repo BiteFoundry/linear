@@ -386,6 +386,7 @@ impl TuiState {
 
     pub(super) fn project_request(&mut self, project_id: String, request: ProjectRequest) {
         self.push_effect(UiEffect::Project {
+            draft: None,
             project_id,
             request,
         });

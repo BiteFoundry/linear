@@ -193,7 +193,18 @@ pub struct LinearService {
     demo_history: Arc<demo::v03::DemoHistory>,
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("Saved remotely; local sync failed")]
+pub(crate) struct SavedRemotely;
+
 impl LinearService {
+    pub(crate) fn after_write<T>(&self, result: Result<T>) -> Result<T> {
+        match self.backend {
+            ServiceBackend::Demo { .. } => result,
+            ServiceBackend::Live { .. } => result.map_err(|e| e.context(SavedRemotely)),
+        }
+    }
+
     /// Creates an offline in-memory `--demo` service seeded with the 20-issue fixture.
     pub fn demo() -> Result<Self> {
         let storage = demo::load_demo_storage()?;

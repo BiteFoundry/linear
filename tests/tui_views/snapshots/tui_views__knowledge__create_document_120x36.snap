@@ -19,15 +19,15 @@ expression: screen
 ─ WORKSPACE ───────────     ╭ Create document ─────────────────────────────────────────────╮
  ▣ Projects           3     │ Title          Launch plan                                   │
 ┃▣ Documents          3     │ Project        Kanban Board & Drag-Drop                      │r is the newest updatedAt
- ▣ Initiatives        2     │                                                              │ far.
+ ▣ Initiatives        2     │                                                              │ar.
 ─ TEAMS ───────────────     │                                                              │r uses gte, so the newest
- ■ ENG · Backend & … 14     │ Tab Field | Left/Right Project | Enter Open editor | Esc Ca… │s fetched again; upserts
- ■ DES · Design Syst… 6     ╰──────────────────────────────────────────────────────────────╯at harmless.
+ ■ ENG · Backend & … 14     │ Tab Field | Left/Right Project | Enter Open editor | Esc Ca… │fetched again; upserts make
+ ■ DES · Design Syst… 6     ╰──────────────────────────────────────────────────────────────╯less.
 ─ PROJECTS ────────────
  ◆ Offline SQLite S… 10                                                          Open questions
  ◆ Kanban Board & Dr… 6
  ◆ AI Agent MCP Suite 4                                                          • How far back should a cold start
-                                                                                     page?
+                                                                                   page?
 
 
 

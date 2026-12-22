@@ -111,6 +111,7 @@ fn u_posts_a_status_update_with_the_chosen_health() {
     let [UiEffect::Project {
         project_id,
         request,
+        ..
     }] = effects.as_slice()
     else {
         panic!("one project effect, got {effects:?}");
@@ -188,7 +189,7 @@ fn opening_a_project_refreshes_it_from_linear_when_signed_in() {
     assert!(
         matches!(
             effects.as_slice(),
-            [UiEffect::Project { project_id, request: ProjectRequest::Refresh }]
+            [UiEffect::Project { project_id, request: ProjectRequest::Refresh, .. }]
                 if project_id == "proj-kanban"
         ),
         "{effects:?}"
@@ -242,7 +243,7 @@ fn project_forms_submit_the_selected_project_data() {
     type_keys(&mut state, " v2");
     press(&mut state, KeyCode::Enter);
     assert!(matches!(state.take_effects().as_slice(),
-        [UiEffect::Project { project_id, request: ProjectRequest::Update(req) }]
+        [UiEffect::Project { project_id, request: ProjectRequest::Update(req), .. }]
         if project_id == "proj-sqlite" && req.name.as_deref() == Some("Offline SQLite Sync v2") && req.lead.is_none()));
 }
 
@@ -258,7 +259,7 @@ fn project_delete_and_restore_are_outside_the_issue_actions() {
     type_keys(&mut state, "X");
     press(&mut state, KeyCode::Enter);
     assert!(matches!(state.take_effects().as_slice(),
-        [UiEffect::Project { project_id, request: ProjectRequest::Delete }] if project_id == "proj-sqlite"));
+        [UiEffect::Project { project_id, request: ProjectRequest::Delete, .. }] if project_id == "proj-sqlite"));
 
     state.open_command_palette();
     type_keys(&mut state, "Restore project");
@@ -266,7 +267,7 @@ fn project_delete_and_restore_are_outside_the_issue_actions() {
     type_keys(&mut state, "Offline SQLite Sync");
     press(&mut state, KeyCode::Enter);
     assert!(matches!(state.take_effects().as_slice(),
-        [UiEffect::Project { project_id, request: ProjectRequest::Restore }] if project_id == "Offline SQLite Sync"));
+        [UiEffect::Project { project_id, request: ProjectRequest::Restore, .. }] if project_id == "Offline SQLite Sync"));
 }
 
 #[test]

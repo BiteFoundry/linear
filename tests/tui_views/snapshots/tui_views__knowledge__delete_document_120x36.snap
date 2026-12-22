@@ -19,15 +19,15 @@ expression: text
 ─ WORKSPACE ───────────                                                          Cursor
  ▣ Projects           3                ▎ Delete document Delta sync design? Esc
 ┃▣ Documents          3                                                          • The cursor is the newest updatedAt
- ▣ Initiatives        2                  Move this document to trash.                seen so far.
+ ▣ Initiatives        2                  Move this document to trash.              seen so far.
 ─ TEAMS ───────────────                 ──────────────────────────────────────── • The filter uses gte, so the newest
- ■ ENG · Backend & … 14                   Enter/y Confirm    Esc/n Cancel            issue is fetched again; upserts
- ■ DES · Design Syst… 6                                                              make that harmless.
+ ■ ENG · Backend & … 14                   Enter/y Confirm    Esc/n Cancel          issue is fetched again; upserts make
+ ■ DES · Design Syst… 6                                                            that harmless.
 ─ PROJECTS ────────────
  ◆ Offline SQLite S… 10                                                          Open questions
  ◆ Kanban Board & Dr… 6
  ◆ AI Agent MCP Suite 4                                                          • How far back should a cold start
-                                                                                     page?
+                                                                                   page?
 
 
 
