@@ -112,7 +112,11 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "list_release_notes",
             "List Release Notes",
-            "List Linear release notes, optionally filtered by pipeline or release ID.",
+            "List release note metadata without document bodies. Filter by pipeline ID from \
+             list_release_pipelines or release ID from list_releases. If supplied together, both \
+             must match. Archived notes are excluded by default. Set include_archived to boolean \
+             true to include them. String flags fail. Collects all pages of 50 into { count, notes } \
+             with IDs, slugs, titles and timestamps.",
             object(
                 &[],
                 json!({

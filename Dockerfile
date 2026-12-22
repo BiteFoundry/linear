@@ -5,7 +5,7 @@
 # seconds and match the published release artifact.
 FROM debian:bookworm-slim
 
-ARG LINEAR_VERSION=0.6.6
+ARG LINEAR_VERSION=0.6.7
 ARG TARGETARCH
 
 LABEL org.opencontainers.image.title="linear" \

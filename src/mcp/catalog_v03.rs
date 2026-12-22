@@ -23,7 +23,7 @@ pub(super) fn read_tools() -> Vec<McpToolDef> {
         read(
             "get_branch_issue",
             "Get Issue For Git Branch",
-            "Get the Linear issue linked to a Git branch. Defaults to the current branch in the server's working directory.",
+            "Return { issue } for a Git branch. Omit branch to detect it in the server's working directory. Detection fails on detached HEAD. A branch with no linked issue also fails. Use get_issue for a known issue key.",
             object(&[], json!({
                 "branch": { "type": "string", "description": "Git branch name." }
             })),
@@ -50,7 +50,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
             "add_issue_label",
             "Add Issue Label",
             true,
-            "Add a label to an issue while keeping its existing labels.",
+            "Add one existing label to an issue by key or UUID, preserving its other labels. Supply \
+             a label ID or case-insensitive name from list_labels for the issue's team. Unavailable \
+             labels fail. Returns { ok, issue }. Use remove_issue_label to undo the addition.",
             object(
                 &["issue", "label"],
                 json!({
@@ -63,7 +65,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
             "remove_issue_label",
             "Remove Issue Label",
             true,
-            "Remove one label from an issue while keeping its other labels.",
+            "Detach one label from an issue by key or UUID, keeping its other labels and the label \
+             definition. Supply an ID or case-insensitive name from list_labels. Labels unavailable \
+             to the issue's team fail. Returns { ok, issue }. Use add_issue_label to reapply it.",
             object(
                 &["issue", "label"],
                 json!({
@@ -76,7 +80,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
             "mark_all_notifications_read",
             "Mark Inbox Read",
             true,
-            "Mark all active inbox notifications read.",
+            "Mark every unread notification in the active inbox as read without archiving it. Takes \
+             no arguments and returns { ok: true }. If a group update fails, earlier groups may \
+             already be read. Use mark_notification_read to change just one notification.",
             object(&[], json!({})),
         ),
         write(
@@ -140,7 +146,9 @@ pub(super) fn write_tools() -> Vec<McpToolDef> {
         destructive(
             "delete_milestone",
             "Delete Project Milestone",
-            "Delete a project milestone. Requires literal confirm: true.",
+            "Delete one project milestone by ID from get_project. Requires literal confirm: true. \
+             Missing or string confirmation fails. Returns { ok, id, deleted: true }. Use \
+             update_milestone to change the name or target date while keeping the milestone.",
             object(
                 &["milestone", "confirm"],
                 json!({
