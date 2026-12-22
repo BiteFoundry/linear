@@ -22,7 +22,15 @@ pub(super) const MIGRATIONS: &[(i64, MigrationFn)] = &[
     (12, super::schema_v12::migrate_v12),
     (13, super::schema_v13::migrate_v13),
     (14, super::schema_v14::migrate_v14),
+    (15, migrate_v15),
 ];
+
+fn migrate_v15(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE issues ADD COLUMN truncated_collections TEXT NOT NULL DEFAULT '[]'",
+    )?;
+    Ok(())
+}
 
 /// Runs all pending schema migrations and ensures the `issues_fts` FTS5 table exists.
 pub fn migrate_and_ensure_fts(conn: &mut Connection) -> Result<FtsTokenizer> {

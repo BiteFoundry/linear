@@ -177,7 +177,7 @@ impl TuiState {
     }
 
     /// Puts the cursor back on issue `id` when an update re-sorted it out from under it.
-    fn reselect(&mut self, id: Option<String>) {
+    pub(super) fn reselect(&mut self, id: Option<String>) {
         let moved = id.filter(|id| self.selected_issue().is_none_or(|i| i.id != *id));
         if let Some(id) = moved {
             self.select_visible_issue(&id);

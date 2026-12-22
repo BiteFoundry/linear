@@ -128,6 +128,8 @@ pub struct IssueDetail {
     pub issue: LinearIssue,
     pub comments: Vec<LinearComment>,
     pub sub_issues: Vec<LinearIssue>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub truncated_collections: Vec<String>,
     #[serde(default)]
     pub relations: Vec<IssueRelation>,
     #[serde(default)]

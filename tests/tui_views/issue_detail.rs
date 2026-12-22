@@ -71,6 +71,30 @@ fn click(state: &mut TuiState, target: HitTarget) {
 }
 
 #[test]
+fn refreshed_detail_renders_new_children_and_clears_truncation_notice() {
+    let mut state = state_on("ENG-2");
+    let mut detail = state.selected_issue_detail().unwrap();
+    let mut new_child = detail.sub_issues[0].clone();
+    new_child.id = "new-child".into();
+    new_child.identifier = "ENG-101".into();
+    detail.sub_issues.push(new_child);
+    detail.truncated_collections.push("comments".into());
+    state.apply_issue_detail(detail.clone());
+    let text = buffer_to_text(&draw(&mut state, 140, 60));
+    assert!(text.contains("Truncated collections: comments"), "{text}");
+    assert!(
+        text.contains("Sub-issues (3)") && text.contains("ENG-101"),
+        "{text}"
+    );
+    detail.truncated_collections.clear();
+    detail.sub_issues.pop();
+    state.apply_issue_detail(detail);
+    let text = buffer_to_text(&draw(&mut state, 140, 60));
+    assert!(!text.contains("Truncated collections"));
+    assert!(text.contains("Sub-issues (2)"));
+}
+
+#[test]
 fn snapshot_issue_detail_sections_100x44() {
     let mut state = state_on("ENG-2");
     type_keys(&mut state, "D2026-12-24");

@@ -259,6 +259,15 @@ fn build_issue_stream(
     }
     header_lines.push(Line::from(Span::styled(rule_str.clone(), palette.rule())));
 
+    if !detail.truncated_collections.is_empty() {
+        let notice = format!(
+            "Truncated collections: {}",
+            detail.truncated_collections.join(", ")
+        );
+        for line in wrap_plain_text(&notice, width) {
+            header_lines.push(Line::styled(line, palette.badge_warn()));
+        }
+    }
     let p_glyph = priority_glyph(issue.priority, ascii);
     header_lines.push(meta_line(
         "Status",

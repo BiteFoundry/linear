@@ -256,7 +256,13 @@ impl Storage {
             .query_map([&issue.id], map_issue_row)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         let (relations, attachments, reactions) = list_extras_conn(&conn, &issue.id)?;
+        let truncated: String = conn.query_row(
+            "SELECT truncated_collections FROM issues WHERE id = ?1",
+            [&issue.id],
+            |row| row.get(0),
+        )?;
         Ok(Some(IssueDetail {
+            truncated_collections: serde_json::from_str(&truncated)?,
             issue,
             comments,
             sub_issues,

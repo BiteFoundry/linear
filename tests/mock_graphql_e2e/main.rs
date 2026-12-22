@@ -9,6 +9,7 @@ mod issue_fields;
 mod issue_ops;
 mod issue_stage3;
 mod knowledge;
+mod pagination;
 mod projects;
 mod projects_docs_v03;
 mod search;

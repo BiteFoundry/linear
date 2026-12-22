@@ -183,15 +183,9 @@ async fn tool_get_issue(service: &LinearService, args: &Args<'_>) -> Result<Valu
         service.get_issue(&key).await
     }
     .map_err(tool_err)?;
-    Ok(json!({
-        "ok": true,
-        "issue": detail.issue,
-        "comments": detail.comments,
-        "sub_issues": detail.sub_issues,
-        "relations": detail.relations,
-        "attachments": detail.attachments,
-        "reactions": detail.reactions,
-    }))
+    let mut payload = json!(detail);
+    payload["ok"] = json!(true);
+    Ok(payload)
 }
 
 async fn tool_search_issues(service: &LinearService, args: &Args<'_>) -> Result<Value, McpError> {

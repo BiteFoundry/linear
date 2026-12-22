@@ -67,6 +67,12 @@ pub(crate) struct NodeConnection<T> {
     pub page_info: Option<PageInfo>,
 }
 
+impl<T> NodeConnection<T> {
+    pub(crate) fn has_next_page(&self) -> bool {
+        self.page_info.as_ref().is_some_and(|p| p.has_next_page)
+    }
+}
+
 impl<T> Default for NodeConnection<T> {
     fn default() -> Self {
         Self {
