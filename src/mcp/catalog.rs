@@ -61,7 +61,9 @@ fn workspace_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "list_cycles",
-            "List sprint cycles with active status, dates, and progress, optionally filtered by team key or ID.",
+            "List sprint cycles across teams or pass a team key or ID from list_teams. Unknown \
+             teams fail. Returns { ok, count, cycles } with dates, active status and progress. Use \
+             a cycle ID or number with move_issue_to_cycle to schedule an issue.",
             json!({
                 "type": "object",
                 "properties": {
@@ -87,7 +89,10 @@ fn workspace_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "list_labels",
-            "List issue labels across the workspace or scoped to a specific team.",
+            "List all issue labels or pass a team key or ID to include that team's labels and \
+             workspace-wide labels. Unknown teams fail. Returns { ok, count, labels } with IDs, \
+             names and colors. Use the ID with add_issue_label or remove_issue_label when names \
+             overlap.",
             json!({
                 "type": "object",
                 "properties": {
@@ -206,7 +211,10 @@ fn issue_read_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::read_only(
             "get_rate_limit_status",
-            "Return the latest observed Linear GraphQL API request and complexity rate-limit headers.",
+            "Check the latest observed Linear GraphQL request and complexity budgets without making \
+             a new API call. Pass no arguments. Returns { ok, demo, rate_limit } with limits, \
+             remaining amounts and request reset time in milliseconds. Unobserved fields are null. \
+             Demo values are simulated.",
             json!({ "type": "object", "properties": {}, "additionalProperties": false }),
         )
         .with_annotations(
@@ -356,7 +364,9 @@ fn issue_workflow_write_tools() -> Vec<McpToolDef> {
         ),
         McpToolDef::write(
             "assign_issue",
-            "Assign a Linear issue to a workspace member by display name, email, or user ID.",
+            "Set only the assignee of an issue by key or UUID. Identify the workspace member by \
+             name, email or user ID. Unknown users and ambiguous partial names fail. Returns { ok, \
+             issue }. Use update_issue to change other fields at the same time.",
             json!({
                 "type": "object",
                 "required": ["issue", "assignee"],

@@ -106,13 +106,17 @@ pub(super) fn extra_read_tools() -> Vec<McpToolDef> {
         read(
             "list_custom_views",
             "List Saved Views",
-            "List the saved (custom) views of the workspace.",
+            "List saved workspace views with their IDs, names, model types and sharing status. \
+             Takes no arguments and rejects filters. Returns { ok, count, views }. Pass the ID of a \
+             view whose model_name is 'Issue' to get_view_issues to fetch its matching issues.",
             object(&[], json!({})),
         ),
         read(
             "get_view_issues",
             "List Issues Of A Saved View",
-            "List the issues a saved view selects, by view name or ID. Linear applies the view's filter.",
+            "Return { ok, count, issues } for a saved view by name or ID from list_custom_views. \
+             Linear returns up to 100 matching issues. Set refresh to true to bypass cached results \
+             after the first fetch. Unknown views and views for other model types fail.",
             object(&["view"], json!({
                 "view": { "type": "string", "description": "Saved view name or ID." },
                 "refresh": { "type": "boolean", "description": "Ask Linear again instead of using the last result (default false)." }
@@ -155,7 +159,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "unarchive_issue",
             "Restore Archived Issue",
             true,
-            "Restore an archived Linear issue (and the sub-issues archived with it).",
+            "Undo archive_issue for an issue and the sub-issues archived with it. Pass the issue \
+             key or UUID. Use the UUID if the key is absent from the local cache. An unknown issue \
+             fails. Returns { ok, id, identifier, archived: false } for the restored issue.",
             object(&["issue"], json!({
                 "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." }
             })),
@@ -191,7 +197,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "attach_link",
             "Attach Link To Issue",
             false,
-            "Attach a web link (pull request, design, document) to a Linear issue.",
+            "Attach a web URL to an issue by key or UUID and return { ok, attachment }. The URL \
+             must start with http:// or https://. Omit title to let Linear derive it. Use \
+             link_issues to express a dependency between two Linear issues.",
             object(&["issue", "url"], json!({
                 "issue": { "type": "string", "description": "Issue identifier (e.g. ENG-12) or UUID." },
                 "url": { "type": "string", "description": "Link to attach (http:// or https://)." },
@@ -239,7 +247,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "create_document",
             "Create Document",
             false,
-            "Create a Markdown document on exactly one project or issue.",
+            "Create a document with a nonempty title and optional Markdown content. Supply exactly \
+             one project (name or ID) or issue (key or UUID). Providing both or neither fails. \
+             Returns { ok, document }. Use update_document to edit an existing document.",
             {
                 let mut schema = object(&["title"], json!({
                     "title": { "type": "string", "description": "Document title." },
@@ -269,7 +279,10 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "update_project",
             "Update Project",
             true,
-            "Change a project's name, description, lead, status, or dates; \"none\" removes the lead or clears a date.",
+            "Change at least one field of a project by name or ID. Set name, description, lead, \
+             status or dates (YYYY-MM-DD). Use 'none' to clear the lead or a date. A stale \
+             expected_updated_at rejects the edit. Returns { ok, project }. Use post_project_update \
+             for a status message.",
             object(&["project"], json!({
                 "project": { "type": "string", "description": "Project name or ID." },
                 "name": { "type": "string", "description": "New name." },
@@ -285,7 +298,9 @@ pub(super) fn extra_write_tools() -> Vec<McpToolDef> {
             "edit_comment",
             "Edit Comment",
             true,
-            "Replace the Markdown body of an issue comment.",
+            "Replace the entire Markdown body of an existing comment. Use a comment ID from \
+             get_issue. An uncached ID or blank body fails. Returns { ok, comment } with the edited \
+             text. Use add_comment to post a separate comment.",
             object(&["comment", "body"], json!({
                 "comment": { "type": "string", "description": "Comment ID from get_issue." },
                 "body": { "type": "string", "description": "New non-empty Markdown body." }
