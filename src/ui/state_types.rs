@@ -329,6 +329,12 @@ pub enum InboxWrite {
     Unarchive { id: String },
 }
 
+#[derive(Debug, Clone)]
+pub enum SubmittedDraft {
+    Create(Box<CreateIssueModal>),
+    Comment(Box<CommentModal>),
+}
+
 /// Side effect queued by pure UI reducers and executed by `src/tui/effects.rs`.
 #[derive(Debug, Clone)]
 pub enum UiEffect {
@@ -345,7 +351,7 @@ pub enum UiEffect {
         quiet: bool,
     },
     IssueOperation(String, super::action::overlays_v03::IssueOperation),
-    CreateIssue(CreateIssueRequest),
+    CreateIssue(CreateIssueRequest, Option<SubmittedDraft>),
     UpdateIssue {
         issue_id: String,
         identifier: String,
@@ -354,6 +360,7 @@ pub enum UiEffect {
         summary: String,
     },
     AddComment {
+        draft: Option<SubmittedDraft>,
         issue_id: String,
         identifier: String,
         body: String,
@@ -380,6 +387,7 @@ pub enum UiEffect {
     StartBrowserLogin,
     InboxWrite(InboxWrite),
     Project {
+        draft: Option<SubmittedDraft>,
         project_id: String,
         request: ProjectRequest,
     },
@@ -389,6 +397,7 @@ pub enum UiEffect {
         view_id: String,
     },
     Detail {
+        draft: Option<SubmittedDraft>,
         issue_id: String,
         request: DetailRequest,
     },
@@ -410,7 +419,7 @@ impl UiEffect {
 
         match self {
             Self::UpdateIssue { .. }
-            | Self::CreateIssue(_)
+            | Self::CreateIssue(..)
             | Self::AddComment { .. }
             | Self::ArchiveIssue { .. }
             | Self::InboxWrite(_)

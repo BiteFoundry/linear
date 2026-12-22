@@ -266,6 +266,7 @@ impl TuiState {
         }
         let effect = match self.active_catalog() {
             Some(Catalog::Projects) => self.selected_project().map(|p| UiEffect::Project {
+                draft: None,
                 project_id: p.id.clone(),
                 request: ProjectRequest::Refresh,
             }),
@@ -330,7 +331,7 @@ impl TuiState {
             target: CommentTarget::ProjectUpdate(health),
             mention_selection: None,
         };
-        self.open_overlay(OverlayState::CommentComposer(modal));
+        self.open_comment_composer(modal);
     }
 
     /// Replaces a project and its milestones and status updates with what Linear answered.

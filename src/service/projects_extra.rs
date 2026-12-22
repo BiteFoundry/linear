@@ -261,7 +261,7 @@ impl LinearService {
                 update
             }
         };
-        self.storage.insert_project_update(&result)?;
+        self.after_write(self.storage.insert_project_update(&result))?;
         Ok(result)
     }
 

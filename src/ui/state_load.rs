@@ -113,6 +113,8 @@ impl TuiState {
             pending_effects: Vec::new(),
             label_tasks: HashMap::new(),
             create_draft: None,
+            recovered_create_drafts: Default::default(),
+            recovered_comment_drafts: Default::default(),
             comment_draft: None,
             should_quit: false,
             quitting: false,

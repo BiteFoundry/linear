@@ -186,6 +186,7 @@ impl TuiState {
 
     pub(super) fn push_detail(&mut self, issue_id: &str, request: DetailRequest) {
         self.push_effect(UiEffect::Detail {
+            draft: None,
             issue_id: issue_id.to_string(),
             request,
         });
@@ -301,7 +302,7 @@ impl TuiState {
                     parent: Some(parent.id.clone()),
                     ..Default::default()
                 };
-                self.push_effect(UiEffect::CreateIssue(request));
+                self.push_effect(UiEffect::CreateIssue(request, None));
                 self.toast_info(format!("Creating sub-issue of {}", modal.identifier));
             }
             PromptKind::Relate(kind) => {

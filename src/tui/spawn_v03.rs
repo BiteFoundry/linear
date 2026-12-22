@@ -284,7 +284,7 @@ pub(super) async fn perform_project_request(
             svc.post_project_update(project, &body, health).await?;
         }
     }
-    svc.get_project(project).await
+    svc.after_write(svc.get_project(project).await)
 }
 
 #[cfg(test)]

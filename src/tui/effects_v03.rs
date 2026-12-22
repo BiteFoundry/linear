@@ -204,10 +204,11 @@ pub(super) fn dispatch_catalog_effect(
     use crate::ui::{state::UiEffect, state_knowledge::DocumentRequest};
     match effect {
         UiEffect::Project {
+            draft,
             project_id,
             request,
         } => {
-            spawn_project_request(state, service, project_id, request, tx);
+            spawn_project_request(state, service, project_id, request, draft, tx);
         }
         UiEffect::Document {
             document_id,

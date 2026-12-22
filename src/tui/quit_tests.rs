@@ -41,11 +41,11 @@ async fn create_and_quit_in_the_same_event_batch_drains_the_queued_write() {
     let mut service = Some(Arc::new(LinearService::demo().unwrap()));
     let (write_tx, mut write_rx) = unbounded_channel();
     let effects: [UiEffect; 1] = state.take_effects().try_into().unwrap();
-    let [UiEffect::CreateIssue(request)] = effects else {
+    let [UiEffect::CreateIssue(request, draft)] = effects else {
         panic!("expected one queued create");
     };
     assert_eq!(request.priority, Some(0));
-    spawn_create_issue(&mut state, service.as_ref(), request, &write_tx);
+    spawn_create_issue(&mut state, service.as_ref(), request, draft, &write_tx);
     let result = timeout(Duration::from_secs(5), write_rx.recv())
         .await
         .expect("create should send its result")

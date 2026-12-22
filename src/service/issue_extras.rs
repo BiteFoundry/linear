@@ -206,8 +206,8 @@ impl LinearService {
                     .await?
             }
         };
-        self.storage
-            .upsert_comments(&reply.issue_id, std::slice::from_ref(&reply))?;
+        let comments = std::slice::from_ref(&reply);
+        self.after_write(self.storage.upsert_comments(&reply.issue_id, comments))?;
         Ok(reply)
     }
 
@@ -230,8 +230,8 @@ impl LinearService {
                     .await?
             }
         };
-        self.storage
-            .upsert_comments(&edited.issue_id, std::slice::from_ref(&edited))?;
+        let comments = std::slice::from_ref(&edited);
+        self.after_write(self.storage.upsert_comments(&edited.issue_id, comments))?;
         Ok(edited)
     }
 

@@ -57,7 +57,7 @@ fn description_enter_and_cr_paste_preserve_newlines_until_ctrl_s_creates() {
     ctrl(&mut state, 's');
     assert!(matches!(
         state.take_effects().as_slice(),
-        [UiEffect::CreateIssue(request)]
+        [UiEffect::CreateIssue(request, _)]
             if request.title == "Multiline" && request.priority == Some(0)
                 && request.description.as_deref() == Some("first\nsecond\nthird\nfourth\nfifth")
     ));
@@ -70,7 +70,7 @@ fn title_enter_creates_with_no_priority() {
     press(&mut state, KeyCode::Enter);
     assert!(matches!(
         state.take_effects().as_slice(),
-        [UiEffect::CreateIssue(request)] if request.title == "Title only"
+        [UiEffect::CreateIssue(request, _)] if request.title == "Title only"
             && request.priority == Some(0) && request.description.is_none()
     ));
 }

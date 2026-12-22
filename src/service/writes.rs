@@ -1,5 +1,6 @@
 //! Mutating issue and comment operations on [`LinearService`].
 
+use std::slice::from_ref;
 use std::sync::atomic::Ordering;
 
 use anyhow::Result;
@@ -144,8 +145,7 @@ impl LinearService {
                     due_date,
                 };
                 let created = client.create_issue(&input).await?;
-                self.storage
-                    .upsert_issues_batch(std::slice::from_ref(&created))?;
+                self.after_write(self.storage.upsert_issues_batch(from_ref(&created)))?;
                 Ok(created)
             }
         }
@@ -383,8 +383,7 @@ impl LinearService {
             }
             ServiceBackend::Live { client } => {
                 let comment = client.add_comment(&issue.id, trimmed_body).await?;
-                self.storage
-                    .upsert_comments(&issue.id, std::slice::from_ref(&comment))?;
+                self.after_write(self.storage.upsert_comments(&issue.id, from_ref(&comment)))?;
                 Ok(comment)
             }
         }

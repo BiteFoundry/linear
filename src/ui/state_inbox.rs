@@ -122,6 +122,7 @@ impl TuiState {
                 if !self.demo_mode {
                     if let Some(id) = target.subject_id.or(target.issue_id) {
                         self.push_effect(UiEffect::Detail {
+                            draft: None,
                             issue_id: id,
                             request: DetailRequest::Refresh,
                         });
