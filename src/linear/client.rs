@@ -2,6 +2,7 @@
 //! and 429 exponential backoff.
 
 use std::{
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex, RwLock},
     time::{Duration, Instant},
 };
@@ -24,13 +25,13 @@ use super::{
         MUTATION_ISSUE_ARCHIVE,
     },
     queries::{
-        build_issue_detail_query, build_list_issues_query, ISSUE_FIELDS, QUERY_VIEWER_AND_ORG,
-        QUERY_WORKSPACE_METADATA,
+        self, build_issue_detail_query, build_list_issues_query, COMMENT_FIELDS, ISSUE_FIELDS,
+        QUERY_VIEWER_AND_ORG, QUERY_WORKSPACE_METADATA,
     },
     types::{
         CommentCreateData, GraphQlError, GraphQlRequest, GraphQlResponse, IssueArchiveData,
         IssueBatchUpdateData, IssueDetailData, IssueMutationData, IssuePage, IssueUnarchiveData,
-        IssuesPageData, PageInfo, ViewerOrgData, WorkspaceMetadataData,
+        IssuesPageData, NodeConnection, PageInfo, ViewerOrgData, WorkspaceMetadataData,
     },
 };
 use crate::{
@@ -118,6 +119,18 @@ impl LinearClient {
     pub async fn fetch_workspace_metadata(&self) -> Result<WorkspaceMetadata> {
         let mut data: WorkspaceMetadataData =
             self.execute_graphql(QUERY_WORKSPACE_METADATA, None).await?;
+        self.collect_pages(&mut data.teams, queries::TEAMS, None)
+            .await?;
+        self.collect_pages(&mut data.workflow_states, queries::STATES, None)
+            .await?;
+        self.collect_pages(&mut data.cycles, queries::CYCLES, None)
+            .await?;
+        self.collect_pages(&mut data.projects, queries::PROJECTS, None)
+            .await?;
+        self.collect_pages(&mut data.issue_labels, queries::LABELS, None)
+            .await?;
+        self.collect_pages(&mut data.users, queries::USERS, None)
+            .await?;
         if let Some(labels) = &mut data.project_labels {
             if let Some(cursor) = labels
                 .page_info
@@ -219,10 +232,73 @@ query FilteredIssues($filter: IssueFilter!, $archived: Boolean!, $first: Int!, $
         let data: IssueDetailData = self
             .execute_graphql(&query, Some(json!({ "id": key })))
             .await?;
-        let detail = data
+        let mut detail = data
             .issue
             .ok_or_else(|| CodedError::not_found(format!("Issue not found: {key}")))?;
+        let id = Some(detail.base.id.as_str());
+        if let Some(comments) = &mut detail.comments {
+            self.collect_pages(comments, ("comments", 100, COMMENT_FIELDS), id)
+                .await?;
+        }
+        if let Some(children) = &mut detail.children {
+            self.collect_pages(children, ("children", 100, ISSUE_FIELDS), id)
+                .await?;
+        }
         Ok(detail.into())
+    }
+
+    async fn collect_pages<T: DeserializeOwned>(
+        &self,
+        connection: &mut NodeConnection<T>,
+        (name, first, fields): (&str, usize, &str),
+        issue_id: Option<&str>,
+    ) -> Result<()> {
+        if !connection.has_next_page() {
+            return Ok(());
+        }
+        #[derive(serde::Deserialize)]
+        struct IssuePageData<T> {
+            issue: HashMap<String, NodeConnection<T>>,
+        }
+        let selection = format!(
+            "{name}(first: {first}, after: $after) {{ nodes {{ {fields} }} pageInfo {{ hasNextPage endCursor }} }}"
+        );
+        let limit = if issue_id.is_some() { 10 } else { 20 };
+        let query = if issue_id.is_some() {
+            format!("query IssuePage($id: String!, $after: String!) {{ issue(id: $id) {{ {selection} }} }}")
+        } else {
+            format!("query WorkspacePage($after: String!) {{ {selection} }}")
+        };
+        let mut seen = HashSet::new();
+        for _ in 1..limit {
+            let Some(info) = connection.page_info.as_ref().filter(|p| p.has_next_page) else {
+                break;
+            };
+            let Some(cursor) = info.end_cursor.as_ref().filter(|c| !c.trim().is_empty()) else {
+                break;
+            };
+            if !seen.insert(cursor.clone()) {
+                break;
+            }
+            let mut data = if let Some(id) = issue_id {
+                let vars = json!({"id": id, "after": cursor});
+                self.execute_graphql::<IssuePageData<T>>(&query, Some(vars))
+                    .await?
+                    .issue
+            } else {
+                self.execute_graphql(&query, Some(json!({"after": cursor})))
+                    .await?
+            };
+            let page = data
+                .remove(name)
+                .with_context(|| format!("Missing {name} page"))?;
+            connection.nodes.extend(page.nodes);
+            connection.page_info = page.page_info;
+        }
+        if issue_id.is_none() && connection.has_next_page() {
+            warn!(collection = name, "Linear workspace sync truncated {name}");
+        }
+        Ok(())
     }
 
     /// Creates a new Linear issue via `issueCreate`.

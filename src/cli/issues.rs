@@ -274,7 +274,7 @@ async fn cmd_get(
         service.get_issue(id_or_key).await?
     };
     if out.json {
-        print_json(&json!({
+        let mut payload = json!({
             "ok": true,
             "issue": issue_json(&detail.issue),
             "comments": detail.comments,
@@ -282,8 +282,18 @@ async fn cmd_get(
             "relations": detail.relations,
             "attachments": detail.attachments,
             "reactions": detail.reactions,
-        }))?;
+        });
+        if !detail.truncated_collections.is_empty() {
+            payload["truncated_collections"] = json!(detail.truncated_collections);
+        }
+        print_json(&payload)?;
     } else {
+        if !detail.truncated_collections.is_empty() {
+            println!(
+                "Truncated collections: {}",
+                detail.truncated_collections.join(", ")
+            );
+        }
         print_issue_detail(&detail, out);
     }
     Ok(())

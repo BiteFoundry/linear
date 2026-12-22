@@ -42,7 +42,10 @@ fn stage3_payload(body: &Value) -> Value {
     if query.contains("WorkspaceMetadata") {
         assert!(query.contains("templates {"));
         assert!(query.contains("users(first: 250)"));
-        assert!(query.contains("active\n      url"));
+        let fields = query.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            fields.contains("users(first: 250) { nodes { id name displayName email active url }")
+        );
         json!({
             "teams":{"nodes":[{"id":"team-eng","key":"ENG","name":"Engineering"}]},
             "users":{"nodes":[{"id":"usr-1","name":"Alex","url":"https://linear.app/acme/profiles/alex"}]},

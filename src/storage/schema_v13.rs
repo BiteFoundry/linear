@@ -56,6 +56,7 @@ mod tests {
                      (rowid, issue_id, identifier, title, description, comments_text, labels_text)
                  SELECT rowid + 1000, * FROM v12_fts;
                  DROP TABLE v12_fts;
+                 ALTER TABLE issues DROP COLUMN truncated_collections;
                  PRAGMA user_version = 12;",
             )
             .unwrap();
@@ -76,7 +77,7 @@ mod tests {
             )
             .unwrap();
         drop(conn);
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
         assert_eq!((counts.1, counts.2), (counts.0, counts.0));
         assert_eq!(search(&storage), expected);
     }

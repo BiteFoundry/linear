@@ -1,7 +1,7 @@
 //! Inspector state on [`TuiState`]: cached issue details, the property prompt, and the
 //! relation, attachment, comment, and reaction pickers.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bitefoundry_tui_chrome::{truncate_width, ConfirmSpec, ListModalItem, ListModalState};
 
@@ -65,7 +65,7 @@ impl CachedDetails {
             initiatives: storage.list_initiatives().unwrap_or_default(),
             ..Self::default()
         };
-        let Ok((mut comments, (mut relations, mut attachments, mut reactions))) =
+        let Ok((mut comments, (mut relations, mut attachments, mut reactions, mut truncated))) =
             storage.all_comments_and_extras()
         else {
             return out;
@@ -75,6 +75,7 @@ impl CachedDetails {
                 out.comments.insert(issue.id.clone(), comments);
             }
             let extras = IssueExtras {
+                truncated_collections: truncated.remove(&issue.id).unwrap_or_default(),
                 relations: relations.remove(&issue.id).unwrap_or_default(),
                 attachments: attachments.remove(&issue.id).unwrap_or_default(),
                 reactions: reactions.remove(&issue.id).unwrap_or_default(),
@@ -127,16 +128,33 @@ impl TuiState {
     /// Replaces everything known about one issue with a detail read from the cache.
     pub fn apply_issue_detail(&mut self, detail: IssueDetail) {
         let id = detail.issue.id.clone();
+        let selected = self.selected_issue().map(|i| i.id);
+        let complete = !detail.truncated_collections.iter().any(|c| c == "children");
+        let children: HashSet<_> = detail.sub_issues.iter().map(|i| &i.id).collect();
+        self.issues.retain_mut(|issue| {
+            if children.contains(&issue.id) {
+                return false;
+            }
+            if complete && !issue.archived && issue.parent_id.as_ref() == Some(&id) {
+                issue.parent_id = None;
+                issue.parent_identifier = None;
+                issue.sub_issue_sort_order = None;
+            }
+            true
+        });
+        self.issues.extend(detail.sub_issues);
         self.comments_by_issue.insert(id.clone(), detail.comments);
         self.extras_by_issue.insert(
             id,
             IssueExtras {
+                truncated_collections: detail.truncated_collections,
                 relations: detail.relations,
                 attachments: detail.attachments,
                 reactions: detail.reactions,
             },
         );
         self.upsert_issue_in_memory(detail.issue);
+        self.reselect(selected);
     }
 
     /// Moves focus to the inspector and, when signed in, re-reads the selected issue from
@@ -579,6 +597,7 @@ mod tests {
                 comments.insert(issue.id.clone(), detail.comments);
             }
             let e = IssueExtras {
+                truncated_collections: detail.truncated_collections,
                 relations: detail.relations,
                 attachments: detail.attachments,
                 reactions: detail.reactions,

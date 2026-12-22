@@ -316,6 +316,24 @@ pub(crate) struct WireIssueDetail {
 
 impl From<WireIssueDetail> for IssueDetail {
     fn from(raw: WireIssueDetail) -> Self {
+        fn more<T>(connection: &Option<NodeConnection<T>>) -> bool {
+            connection
+                .as_ref()
+                .is_some_and(NodeConnection::has_next_page)
+        }
+        let truncated_collections = [
+            ("comments", more(&raw.comments)),
+            ("children", more(&raw.children)),
+            (
+                "relations",
+                more(&raw.relations) || more(&raw.inverse_relations),
+            ),
+            ("attachments", more(&raw.attachments)),
+        ]
+        .into_iter()
+        .filter(|(_, truncated)| *truncated)
+        .map(|(name, _)| name.to_owned())
+        .collect();
         let issue: LinearIssue = raw.base.into();
         let issue_id = issue.id.clone();
         let mut reactions: Vec<IssueReaction> = raw
@@ -333,10 +351,16 @@ impl From<WireIssueDetail> for IssueDetail {
             );
             comments.push(comment.into_model(&issue_id));
         }
-        let mut sub_issues: Vec<_> = raw
+        let mut sub_issues: Vec<LinearIssue> = raw
             .children
             .map(|c| c.nodes.into_iter().map(LinearIssue::from).collect())
             .unwrap_or_default();
+        for child in &mut sub_issues {
+            if child.parent_id.is_none() {
+                child.parent_id = Some(issue_id.clone());
+                child.parent_identifier = Some(issue.identifier.clone());
+            }
+        }
         sub_issues.sort_by(crate::models::issue_order::compare_child_ranks);
         let outgoing = raw.relations.map(|c| c.nodes).unwrap_or_default();
         let incoming = raw.inverse_relations.map(|c| c.nodes).unwrap_or_default();
@@ -360,6 +384,7 @@ impl From<WireIssueDetail> for IssueDetail {
             issue,
             comments,
             sub_issues,
+            truncated_collections,
             relations,
             attachments,
             reactions,

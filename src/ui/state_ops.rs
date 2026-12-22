@@ -306,6 +306,7 @@ impl TuiState {
             issue,
             comments,
             sub_issues,
+            truncated_collections: extras.truncated_collections,
             relations: extras.relations,
             attachments: extras.attachments,
             reactions: extras.reactions,

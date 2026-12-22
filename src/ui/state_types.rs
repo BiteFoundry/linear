@@ -221,6 +221,7 @@ pub enum DetailRequest {
 /// Relations, attachments, and reactions of an issue, as far as the cache knows them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct IssueExtras {
+    pub truncated_collections: Vec<String>,
     pub relations: Vec<IssueRelation>,
     pub attachments: Vec<IssueAttachment>,
     pub reactions: Vec<IssueReaction>,

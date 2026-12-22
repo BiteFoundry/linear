@@ -19,87 +19,32 @@ query ViewerAndOrg {
 }
 "#;
 
-/// Fetches workspace metadata (teams, workflow states, cycles, projects, labels, users)
-/// in a single GraphQL round-trip for bootstrap sync.
-pub const QUERY_WORKSPACE_METADATA: &str = r#"
-query WorkspaceMetadata {
-  teams(first: 100) {
-    nodes {
-      id
-      key
-      name
-      description
-      color
-      cyclesEnabled
-      triageEnabled
-      issueEstimationType
-      issueEstimationAllowZero
-      issueEstimationExtended
-      defaultIssueState { id }
+// Keep each bootstrap selection identical to its single-connection follow-up query.
+macro_rules! workspace_connections {
+    ($($spec:ident: $name:literal, $first:literal, $fields:literal;)*) => {
+        $(pub(super) const $spec: (&str, usize, &str) = ($name, $first, $fields);)*
+        pub const QUERY_WORKSPACE_METADATA: &str = concat!(
+            "query WorkspaceMetadata {\n",
+            $($name, "(first: ", $first, ") { nodes { ", $fields,
+              " } pageInfo { hasNextPage endCursor } }\n",)*
+            "projectLabels(first: 250) { nodes { id name color isGroup } pageInfo { hasNextPage endCursor } }
+             templates { id name description templateData team { id } sortOrder }
+            }"
+        );
     }
-  }
-  workflowStates(first: 250) {
-    nodes {
-      id
-      name
-      type
-      color
-      position
-      team { id }
-    }
-  }
-  cycles(first: 100) {
-    nodes {
-      id
-      number
-      name
-      startsAt
-      endsAt
-      progress
-      isActive
-      scopeHistory
-      completedScopeHistory
-      team { id }
-    }
-  }
-  projects(first: 100) {
-    nodes {
-      id
-      name
-      description
-      progress
-      health
-      targetDate
-      startDate
-      url
-      archivedAt
-      trashed
-      status { name type }
-      lead { name displayName }
-    }
-  }
-  projectLabels(first: 250) { nodes { id name color isGroup } pageInfo { hasNextPage endCursor } }
-  issueLabels(first: 250) {
-    nodes {
-      id
-      name
-      color
-      team { id }
-    }
-  }
-  users(first: 250) {
-    nodes {
-      id
-      name
-      displayName
-      email
-      active
-      url
-    }
-  }
-  templates { id name description templateData team { id } sortOrder }
 }
-"#;
+
+workspace_connections! {
+    TEAMS: "teams", 100, "id key name description color cyclesEnabled triageEnabled
+        issueEstimationType issueEstimationAllowZero issueEstimationExtended defaultIssueState { id }";
+    STATES: "workflowStates", 250, "id name type color position team { id }";
+    CYCLES: "cycles", 100, "id number name startsAt endsAt progress isActive scopeHistory
+        completedScopeHistory team { id }";
+    PROJECTS: "projects", 100, "id name description progress health targetDate startDate url
+        archivedAt trashed status { name type } lead { name displayName }";
+    LABELS: "issueLabels", 250, "id name color team { id }";
+    USERS: "users", 250, "id name displayName email active url";
+}
 
 /// Shared GraphQL selection set for a Linear issue node.
 pub const ISSUE_FIELDS: &str = r#"
@@ -209,21 +154,26 @@ query IssueDetail($id: String!) {{
     {ISSUE_FIELDS}
     {SUBSCRIBER_FIELDS}
     comments(first: 100) {{
+      pageInfo {{ hasNextPage endCursor }}
       nodes {{ {COMMENT_FIELDS} }}
     }}
     children(first: 100) {{
+      pageInfo {{ hasNextPage endCursor }}
       nodes {{
         {ISSUE_FIELDS}
       }}
     }}
     reactions {{ id emoji user {{ id name displayName }} }}
     relations(first: 50) {{
+      pageInfo {{ hasNextPage endCursor }}
       nodes {{ id type relatedIssue {{ id identifier title }} }}
     }}
     inverseRelations(first: 50) {{
+      pageInfo {{ hasNextPage endCursor }}
       nodes {{ id type issue {{ id identifier title }} }}
     }}
     attachments(first: 50) {{
+      pageInfo {{ hasNextPage endCursor }}
       nodes {{ {attachment_fields} }}
     }}
   }}
